@@ -27,13 +27,15 @@ const CROP_HINT_BY_KIND: Record<SellerSetupImageKind, string> = {
 };
 
 export function useSellerSetupImageUpload() {
-  const [isUploading, setIsUploading] = useState(false);
+  const [uploadingKind, setUploadingKind] = useState<SellerSetupImageKind | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [uploadErrorKind, setUploadErrorKind] = useState<SellerSetupImageKind | null>(null);
   const imageUploadSheet = useImageUploadSourceSheet();
 
   const pickAndUpload = useCallback(
     async (kind: SellerSetupImageKind): Promise<string | null> => {
       setUploadError(null);
+      setUploadErrorKind(null);
 
       const { asset, error } = await imageUploadSheet.pickImage({
         title: `Upload ${UPLOAD_LABELS[kind]}`,
@@ -45,6 +47,7 @@ export function useSellerSetupImageUpload() {
 
       if (error) {
         setUploadError(error);
+        setUploadErrorKind(kind);
         return null;
       }
 
@@ -52,7 +55,7 @@ export function useSellerSetupImageUpload() {
         return null;
       }
 
-      setIsUploading(true);
+      setUploadingKind(kind);
 
       try {
         const prepared = await prepareListingImageForUpload(asset.uri);
@@ -64,19 +67,25 @@ export function useSellerSetupImageUpload() {
         return imageUrl;
       } catch (err) {
         setUploadError(getErrorMessage(err, 'Failed to upload image'));
+        setUploadErrorKind(kind);
         return null;
       } finally {
-        setIsUploading(false);
+        setUploadingKind(null);
       }
     },
     [imageUploadSheet],
   );
 
   return {
-    isUploading,
+    isUploading: uploadingKind !== null,
+    uploadingKind,
     uploadError,
+    uploadErrorKind,
     pickAndUpload,
-    clearUploadError: () => setUploadError(null),
+    clearUploadError: () => {
+      setUploadError(null);
+      setUploadErrorKind(null);
+    },
     imageUploadSheetProps: imageUploadSheet.sheetProps,
   };
 }

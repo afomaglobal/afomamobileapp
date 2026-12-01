@@ -48,7 +48,8 @@ export function AdminSellerSectionEditScreen({ navigation, route }: Props) {
     clearSaveError,
   } = useAdminSellerSectionSave(sectionId, isAuthorized ? sellerId : undefined, displaySeller);
 
-  const { isUploading, uploadError, pickAndUpload, imageUploadSheetProps } = useSellerSetupImageUpload();
+  const { isUploading, uploadingKind, uploadError, uploadErrorKind, pickAndUpload, imageUploadSheetProps } =
+    useSellerSetupImageUpload();
 
   useFocusEffect(
     useCallback(() => {
@@ -80,7 +81,9 @@ export function AdminSellerSectionEditScreen({ navigation, route }: Props) {
     fieldErrors,
     seller: displaySeller,
     isUploading,
+    uploadingKind,
     uploadError,
+    uploadErrorKind,
     onFieldChange: updateField,
     onAddressChange: (selection: {
       country: string;

@@ -26,7 +26,9 @@ export type AdminSellerSectionEditFormProps = {
   fieldErrors: Record<string, string>;
   seller?: AdminSellerListItem | null;
   isUploading: boolean;
+  uploadingKind: SellerSetupImageKind | null;
   uploadError: string | null;
+  uploadErrorKind: SellerSetupImageKind | null;
   onFieldChange: (key: string, value: unknown) => void;
   onAddressChange: (selection: {
     country: string;
@@ -74,7 +76,9 @@ export function AdminSellerSectionEditForm({
   fieldErrors,
   seller,
   isUploading,
+  uploadingKind,
   uploadError,
+  uploadErrorKind,
   onFieldChange,
   onAddressChange,
   onPickImage,
@@ -149,24 +153,27 @@ export function AdminSellerSectionEditForm({
             label="Profile image"
             kind="profile"
             imageUrl={form.userProfile || seller?.userProfile}
-            isUploading={isUploading}
-            error={uploadError}
+            isUploading={uploadingKind === 'profile'}
+            disabled={isUploading}
+            error={uploadErrorKind === 'profile' ? uploadError : null}
             onPick={handleImagePick}
           />
           <SellerSetupImageField
             label="Store banner"
             kind="banner"
             imageUrl={form.storeBanner || seller?.storeBanner}
-            isUploading={isUploading}
-            error={uploadError}
+            isUploading={uploadingKind === 'banner'}
+            disabled={isUploading}
+            error={uploadErrorKind === 'banner' ? uploadError : null}
             onPick={handleImagePick}
           />
           <SellerSetupImageField
             label="Store logo"
             kind="logo"
             imageUrl={form.storeLogo || seller?.storeLogo}
-            isUploading={isUploading}
-            error={uploadError}
+            isUploading={uploadingKind === 'logo'}
+            disabled={isUploading}
+            error={uploadErrorKind === 'logo' ? uploadError : null}
             onPick={handleImagePick}
           />
           <AppInput

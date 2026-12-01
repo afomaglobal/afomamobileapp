@@ -80,8 +80,15 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
   );
   const { initialValues, isSaving, saveError, saveSuccessMessage, saveSection, setSaveError } =
     useSellerSetupSectionSave(sellerId, section, profile, applyProfileUpdate);
-  const { isUploading, uploadError, pickAndUpload, clearUploadError, imageUploadSheetProps } =
-    useSellerSetupImageUpload();
+  const {
+    isUploading,
+    uploadingKind,
+    uploadError,
+    uploadErrorKind,
+    pickAndUpload,
+    clearUploadError,
+    imageUploadSheetProps,
+  } = useSellerSetupImageUpload();
 
   const [values, setValues] = useState(initialValues);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -347,8 +354,9 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
                 label="Profile image"
                 kind="profile"
                 imageUrl={form.userProfile}
-                isUploading={isUploading}
-                error={uploadError}
+                isUploading={uploadingKind === 'profile'}
+                disabled={isUploading}
+                error={uploadErrorKind === 'profile' ? uploadError : null}
                 onPick={handlePickImage}
                 onRemove={handleRemoveImage}
               />
@@ -356,8 +364,9 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
                 label="Store banner"
                 kind="banner"
                 imageUrl={form.storeBanner}
-                isUploading={isUploading}
-                error={uploadError}
+                isUploading={uploadingKind === 'banner'}
+                disabled={isUploading}
+                error={uploadErrorKind === 'banner' ? uploadError : null}
                 onPick={handlePickImage}
                 onRemove={handleRemoveImage}
               />
@@ -365,8 +374,9 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
                 label="Store logo"
                 kind="logo"
                 imageUrl={form.storeLogo}
-                isUploading={isUploading}
-                error={uploadError}
+                isUploading={uploadingKind === 'logo'}
+                disabled={isUploading}
+                error={uploadErrorKind === 'logo' ? uploadError : null}
                 onPick={handlePickImage}
                 onRemove={handleRemoveImage}
               />

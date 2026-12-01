@@ -15,7 +15,10 @@ export interface SellerSetupImageFieldProps {
   label: string;
   imageUrl?: string;
   kind: SellerSetupImageKind;
+  /** Shows the uploading overlay on this field. */
   isUploading?: boolean;
+  /** Blocks interaction (e.g. while another image field is uploading). */
+  disabled?: boolean;
   error?: string | null;
   onPick: (kind: SellerSetupImageKind) => void;
   onRemove?: (kind: SellerSetupImageKind) => void;
@@ -63,6 +66,7 @@ export function SellerSetupImageField({
   imageUrl,
   kind,
   isUploading = false,
+  disabled = false,
   error,
   onPick,
   onRemove,
@@ -70,6 +74,7 @@ export function SellerSetupImageField({
   const config = KIND_CONFIG[kind];
   const hasImage = Boolean(imageUrl?.trim());
   const isSquare = kind !== 'banner';
+  const isDisabled = disabled || isUploading;
 
   return (
     <View style={styles.field}>
@@ -85,7 +90,7 @@ export function SellerSetupImageField({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={hasImage ? config.changeLabel : config.emptyTitle}
-        disabled={isUploading}
+        disabled={isDisabled}
         onPress={() => onPick(kind)}
         style={({ pressed }) => [
           styles.frame,
@@ -93,7 +98,7 @@ export function SellerSetupImageField({
           {
             borderRadius: config.borderRadius,
           },
-          pressed && !isUploading && styles.framePressed,
+          pressed && !isDisabled && styles.framePressed,
           error && styles.frameError,
         ]}
       >
@@ -153,7 +158,7 @@ export function SellerSetupImageField({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Remove ${label.toLowerCase()}`}
-          disabled={isUploading}
+          disabled={isDisabled}
           onPress={() => onRemove(kind)}
           style={({ pressed }) => [styles.removeAction, pressed && styles.removeActionPressed]}
         >
