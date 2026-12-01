@@ -17,6 +17,7 @@ import {
 } from '../utils/sellerDisplay';
 import { getSellerSocialLinks } from '../utils/sellerSocialLinks';
 import { SellerSocialLinksRow } from './SellerSocialLinksRow';
+import { ShopStoreDescription } from './ShopStoreDescription';
 
 export interface ShopAboutSectionProps {
   seller: Seller;
@@ -60,9 +61,7 @@ export function ShopAboutSection({ seller }: ShopAboutSectionProps) {
         </View>
 
         {seller.storeDesc ? (
-          <AppText variant="bodySmall" color="textSecondary" style={styles.description}>
-            {seller.storeDesc}
-          </AppText>
+          <ShopStoreDescription text={seller.storeDesc} textStyle={styles.description} />
         ) : null}
 
         {socialLinks.length > 0 ? (

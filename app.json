@@ -72,13 +72,17 @@
       [
         "expo-build-properties",
         {
+          "ios": {
+            "deploymentTarget": "15.1"
+          },
           "android": {
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
             "extraProguardRules": "-dontwarn com.stripe.android.pushProvisioning.**"
           }
         }
-      ]
+      ],
+      "./plugins/withIosPodsDeploymentTarget.js"
     ],
     "scheme": "afoma",
     "extra": {

@@ -383,7 +383,6 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="TikTok profile URL" value={form.tiktok} onChangeText={(v) => updateField('tiktok', v)} onFocus={onFieldFocus} autoCapitalize="none" placeholder="Enter TikTok profile URL" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Facebook URL" value={form.facebook} onChangeText={(v) => updateField('facebook', v)} onFocus={onFieldFocus} autoCapitalize="none" placeholder="Enter Facebook profile URL" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Instagram URL" value={form.instagram} onChangeText={(v) => updateField('instagram', v)} onFocus={onFieldFocus} autoCapitalize="none" placeholder="Enter Instagram profile URL" />
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Product gallery URL" value={form.productGallery} onChangeText={(v) => updateField('productGallery', v)} onFocus={onFieldFocus} autoCapitalize="none" placeholder="Enter URL" />
           </>
         );
       }

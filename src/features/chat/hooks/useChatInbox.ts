@@ -9,6 +9,10 @@ import {
 import { connectChatSocket, getChatSocket } from '../../../services/socket/chatSocket';
 import { getErrorMessage } from '../../../services/api/errors';
 import { subscribeChatUnreadEvents } from '../utils/chatUnreadEvents';
+import {
+  dedupeChatsByCounterparty,
+  normalizeParticipantIds,
+} from '../utils/chatDisplay';
 
 function hydrateInbox(userId?: string) {
   if (!userId) {
@@ -60,11 +64,12 @@ export function useChatInbox(userId?: string) {
     connectChatSocket(userId);
 
     try {
-      const nextChats = await fetchUserChats(userId);
+      const raw = await fetchUserChats(userId);
       if (requestVersionRef.current !== version) {
         return;
       }
 
+      const nextChats = dedupeChatsByCounterparty(raw, userId);
       setChats(nextChats);
       setChatInboxCache(userId, nextChats);
       setHasLoadedOnce(true);
@@ -95,13 +100,30 @@ export function useChatInbox(userId?: string) {
       return;
     }
 
-    const handleNewMessage = (message: ChatSummary['lastMessage'] & { chatId?: string; unreadCount?: number }) => {
+    const handleNewMessage = (
+      message: ChatSummary['lastMessage'] & {
+        chatId?: string;
+        unreadCount?: number;
+        participants?: ChatSummary['participants'];
+      },
+    ) => {
       if (!message?.chatId) {
         return;
       }
 
       setChats((current) => {
-        const index = current.findIndex((chat) => chat._id === message.chatId);
+        const msgChatId = String(message.chatId);
+        let index = current.findIndex((chat) => String(chat._id) === msgChatId);
+        if (index === -1 && message.participants?.length) {
+          const msgIds = normalizeParticipantIds(message.participants);
+          const other = msgIds.find((id) => id !== userId);
+          if (other) {
+            index = current.findIndex((chat) => {
+              const ids = normalizeParticipantIds(chat.participants);
+              return ids.includes(userId) && ids.includes(other);
+            });
+          }
+        }
         if (index === -1) {
           void refresh();
           return current;
@@ -111,6 +133,7 @@ export function useChatInbox(userId?: string) {
         const existing = next[index];
         next[index] = {
           ...existing,
+          _id: msgChatId,
           lastMessage: {
             _id: message._id,
             sender: message.sender,

@@ -14,8 +14,6 @@ export interface AdminSellerShopDetailsFormValues {
   twitter: string;
   facebook: string;
   instagram: string;
-  taxVatNumber: string;
-  productGallery: string;
   storeBanner: string;
   storeLogo: string;
   userProfile: string;

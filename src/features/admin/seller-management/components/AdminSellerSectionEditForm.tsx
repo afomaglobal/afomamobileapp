@@ -204,21 +204,6 @@ export function AdminSellerSectionEditForm({
             onChangeText={(value) => onFieldChange('instagram', value)}
             autoCapitalize="none"
           />
-          <AppInput
-            tone="surface"
-            label="Tax / VAT number"
-            value={form.taxVatNumber}
-            onChangeText={(value) => onFieldChange('taxVatNumber', value)}
-            error={fieldErrors.taxVatNumber}
-            keyboardType="number-pad"
-          />
-          <AppInput
-            tone="surface"
-            label="Product gallery URL"
-            value={form.productGallery}
-            onChangeText={(value) => onFieldChange('productGallery', value)}
-            autoCapitalize="none"
-          />
         </View>
       );
     }

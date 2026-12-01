@@ -16,6 +16,7 @@ import {
 } from '../utils/sellerDisplay';
 import { getSellerSocialLinks } from '../utils/sellerSocialLinks';
 import { SellerSocialLinksRow } from './SellerSocialLinksRow';
+import { formatPlainMultilineText } from '../utils/formatPlainMultilineText';
 
 export interface ShopHeroProps {
   seller: Seller;
@@ -146,7 +147,7 @@ export function ShopHero({
                 setIsDescriptionTruncated(event.nativeEvent.lines.length >= 3);
               }}
             >
-              {seller.storeDesc}
+              {formatPlainMultilineText(seller.storeDesc)}
             </AppText>
             {isDescriptionTruncated && onReadMoreAbout ? (
               <Pressable

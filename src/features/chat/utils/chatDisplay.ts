@@ -100,6 +100,39 @@ export function findExistingChatWithReceiver(
   });
 }
 
+/** One row per other person (covers legacy duplicate Chat documents). */
+export function dedupeChatsByCounterparty(
+  chats: ChatSummary[],
+  viewerUserId: string,
+): ChatSummary[] {
+  const me = viewerUserId.trim();
+  const map = new Map<string, ChatSummary>();
+
+  for (const chat of chats) {
+    const ids = normalizeParticipantIds(chat.participants);
+    const other = ids.find((id) => id !== me);
+    if (!other) continue;
+
+    const existing = map.get(other);
+    if (!existing) {
+      map.set(other, { ...chat });
+      continue;
+    }
+
+    const existingTs = new Date(existing.updatedAt ?? existing.lastMessage?.createdAt ?? 0).getTime();
+    const chatTs = new Date(chat.updatedAt ?? chat.lastMessage?.createdAt ?? 0).getTime();
+    const chosen = chatTs >= existingTs ? { ...chat } : { ...existing };
+    chosen.unreadCount = (existing.unreadCount ?? 0) + (chat.unreadCount ?? 0);
+    map.set(other, chosen);
+  }
+
+  return Array.from(map.values()).sort((a, b) => {
+    const aTime = new Date(a.updatedAt ?? a.lastMessage?.createdAt ?? 0).getTime();
+    const bTime = new Date(b.updatedAt ?? b.lastMessage?.createdAt ?? 0).getTime();
+    return bTime - aTime;
+  });
+}
+
 export function buildTempChat(userId: string, receiverId: string): ChatSummary {
   return {
     _id: buildTempChatId(userId, receiverId),

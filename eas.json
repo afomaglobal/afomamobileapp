@@ -32,6 +32,9 @@
       "distribution": "store",
       "environment": "preview",
       "channel": "test",
+      "ios": {
+        "image": "latest"
+      },
       "android": {
         "buildType": "app-bundle"
       },
@@ -45,6 +48,9 @@
       "autoIncrement": true,
       "environment": "production",
       "channel": "production",
+      "ios": {
+        "image": "latest"
+      },
       "android": {
         "buildType": "app-bundle"
       },

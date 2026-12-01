@@ -92,8 +92,6 @@ export function adminSectionFormFromSeller(
         twitter: seller?.twitter?.trim() ?? '',
         facebook: seller?.facebook?.trim() ?? '',
         instagram: seller?.instagram?.trim() ?? '',
-        taxVatNumber: seller?.taxVatNumber?.trim() ?? '',
-        productGallery: seller?.productGallery?.trim() ?? '',
         storeBanner: seller?.storeBanner?.trim() ?? '',
         storeLogo: seller?.storeLogo?.trim() ?? '',
         userProfile: seller?.userProfile?.trim() ?? '',
@@ -155,14 +153,8 @@ export function validateAdminSellerSectionForm(
       if (!form.zipCode.trim()) errors.zipCode = 'Required';
       return errors;
     }
-    case 'shop-details': {
-      const form = values as AdminSellerShopDetailsFormValues;
-      const errors: Record<string, string> = {};
-      if (form.taxVatNumber && !NUMBERS_PATTERN.test(form.taxVatNumber.trim())) {
-        errors.taxVatNumber = 'Numbers only';
-      }
-      return errors;
-    }
+    case 'shop-details':
+      return {};
     case 'payment-information': {
       const form = values as AdminSellerPaymentFormValues;
       const errors: Record<string, string> = {};
@@ -220,8 +212,6 @@ export function buildAdminSellerSectionPayload(
         twitter: form.twitter.trim() || undefined,
         facebook: form.facebook.trim() || undefined,
         instagram: form.instagram.trim() || undefined,
-        taxVatNumber: form.taxVatNumber.trim() || undefined,
-        productGallery: form.productGallery.trim() || undefined,
         storeBanner: form.storeBanner.trim() || seller?.storeBanner,
         storeLogo: form.storeLogo.trim() || seller?.storeLogo,
         userProfile: form.userProfile.trim() || seller?.userProfile,

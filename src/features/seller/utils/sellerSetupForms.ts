@@ -34,7 +34,6 @@ export interface SellerDetailsFormValues {
   tiktok: string;
   facebook: string;
   instagram: string;
-  productGallery: string;
   storeBanner: string;
   storeLogo: string;
   userProfile: string;
@@ -96,7 +95,6 @@ export function sellerDetailsFormFromProfile(profile?: SellerProfile | null): Se
     tiktok: profile?.tiktok?.trim() ?? profile?.twitter?.trim() ?? '',
     facebook: profile?.facebook?.trim() ?? '',
     instagram: profile?.instagram?.trim() ?? '',
-    productGallery: profile?.productGallery?.trim() ?? '',
     storeBanner: profile?.storeBanner?.trim() ?? '',
     storeLogo: profile?.storeLogo?.trim() ?? '',
     userProfile: profile?.userProfile?.trim() ?? '',
@@ -257,7 +255,6 @@ export function buildSellerDetailsPayload(values: SellerDetailsFormValues, profi
     tiktok: values.tiktok.trim() || undefined,
     facebook: values.facebook.trim() || undefined,
     instagram: values.instagram.trim() || undefined,
-    productGallery: values.productGallery.trim() || undefined,
     storeBanner: values.storeBanner.trim() || profile?.storeBanner,
     storeLogo: values.storeLogo.trim() || profile?.storeLogo,
     userProfile: values.userProfile.trim() || profile?.userProfile,

@@ -12,7 +12,7 @@ export function SearchTrendingSection({ terms, onSelect }: SearchTrendingSection
   return (
     <View style={styles.section}>
       <AppText variant="h3" style={styles.title}>
-        Trending now
+        Trending Now
       </AppText>
       <View style={styles.chips}>
         {terms.map((term) => (

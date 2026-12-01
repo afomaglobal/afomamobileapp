@@ -72,8 +72,6 @@ export function AdminSellerSectionReadOnly({ sectionId, seller }: AdminSellerSec
           <ReadOnlyField label="Twitter" value={formatAdminField(form.twitter)} />
           <ReadOnlyField label="Facebook" value={formatAdminField(form.facebook)} />
           <ReadOnlyField label="Instagram" value={formatAdminField(form.instagram)} />
-          <ReadOnlyField label="Tax / VAT number" value={formatAdminField(form.taxVatNumber)} />
-          <ReadOnlyField label="Product gallery URL" value={formatAdminField(form.productGallery)} />
         </View>
       );
     }
