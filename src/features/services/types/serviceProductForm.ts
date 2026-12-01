@@ -33,7 +33,7 @@ export function createEmptyServiceProductForm(): ServiceProductFormValues {
     categoryId: '',
     subCategoryId: '',
     price: '',
-    currency: 'cad',
+    currency: 'ngn',
     currencyPrice: '',
     durationMinutes: '60',
     priceType: 'fixed',

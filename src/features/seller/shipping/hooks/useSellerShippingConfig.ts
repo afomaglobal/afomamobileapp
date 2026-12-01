@@ -86,7 +86,7 @@ export function useSellerShippingConfig(
       setProfile(sellerProfile);
       setForm(shippingConfigToFormState(shippingConfig));
       await applyCurrencyRate(
-        shippingConfig.currency ?? 'cad',
+        shippingConfig.currency || 'ngn',
         shippingConfig.conversion_rate,
       );
     } catch (err) {

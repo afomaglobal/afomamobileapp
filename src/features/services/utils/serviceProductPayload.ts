@@ -17,7 +17,7 @@ export function buildServiceProductPayload(
     Category: values.categoryId,
     SubCategory: values.subCategoryId,
     price: values.price.trim(),
-    currency: values.currency || 'cad',
+    currency: values.currency || 'ngn',
     currencyPrice: values.currencyPrice.trim() || values.price.trim() || 1,
     currencyRate: currencyRate || 1,
     inventory: 'InStock',

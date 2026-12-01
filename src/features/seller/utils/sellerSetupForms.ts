@@ -157,7 +157,7 @@ export function sellerPoliciesFormFromProfile(profile?: SellerProfile | null): S
 
 export function currencyFormFromProfile(profile?: SellerProfile | null): CurrencyFormValues {
   return {
-    currency: profile?.shippingConfigId?.currency?.trim().toLowerCase() ?? 'cad',
+    currency: profile?.shippingConfigId?.currency?.trim().toLowerCase() || 'ngn',
   };
 }
 

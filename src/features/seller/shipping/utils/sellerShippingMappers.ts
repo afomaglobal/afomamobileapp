@@ -44,7 +44,7 @@ export function emptyShippingRegionFormState(): ShippingRegionFormState {
 
 export function emptySellerShippingFormState(): SellerShippingFormState {
   return {
-    currency: 'cad',
+    currency: 'ngn',
     domestic: emptyShippingRegionFormState(),
     international: emptyShippingRegionFormState(),
   };
@@ -121,7 +121,7 @@ export function shippingConfigToFormState(config?: SellerShippingConfig | null):
   const conversionRate = Number(config.conversion_rate) || 1;
 
   return {
-    currency: config.currency?.trim().toLowerCase() || 'cad',
+    currency: config.currency?.trim().toLowerCase() || 'ngn',
     domestic: regionFromApi(config.domestic, conversionRate),
     international: regionFromApi(config.international, conversionRate),
   };

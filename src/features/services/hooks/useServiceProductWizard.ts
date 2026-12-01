@@ -47,7 +47,7 @@ function mapProductToServiceForm(product: Product): ServiceProductFormValues {
     categoryId: product.Category?._id ?? (product.Category as string | undefined) ?? '',
     subCategoryId: product.SubCategory?._id ?? (product.SubCategory as string | undefined) ?? '',
     price: String(product.price ?? product.finalPrice ?? ''),
-    currency: (product.currency ?? 'cad').toLowerCase(),
+    currency: (product.currency || 'ngn').toLowerCase(),
     currencyPrice: String(product.currencyPrice ?? product.price ?? ''),
     durationMinutes: String(sd?.durationMinutes ?? 60),
     priceType: sd?.priceType ?? 'fixed',
@@ -151,7 +151,7 @@ export function useServiceProductWizard(
   );
 
   useEffect(() => {
-    const currency = values.currency || 'cad';
+    const currency = values.currency || 'ngn';
     void fetchCurrencyRateToCad(currency)
       .then((rate) => setCurrencyRate(rate ?? 1))
       .catch(() => setCurrencyRate(1));
