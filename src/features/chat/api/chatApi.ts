@@ -1,8 +1,10 @@
+import axios from 'axios';
+
 import { apiDelete, apiGet } from '../../../services/api/request';
 import { apiClient } from '../../../services/api/client';
 import { getErrorMessage } from '../../../services/api/errors';
 import type { ChatAttachment, LocalChatFile } from '../types/chat';
-import type { ChatMessage, ChatSummary } from '../types/chat';
+import type { ChatMessage, ChatSummary, SendMessageAck } from '../types/chat';
 
 interface UserChatsResponse {
   chats: ChatSummary[];
@@ -38,6 +40,54 @@ export async function fetchChatMessages(
     undefined,
     'Could not load conversation',
   );
+}
+
+/**
+ * Send a message over plain HTTP (POST /api/chats/:chatId/messages). Unlike the live connection it
+ * always gives a clear answer, so sending works even while the connection is flapping.
+ *
+ * Returns `null` only when the live connection should be tried instead (route missing, or the
+ * sign-in token was rejected). An unclear failure (timeout, 5xx) is reported as `timedOut` so the
+ * caller checks whether the message was saved rather than sending it a second time.
+ */
+export async function postChatMessage(payload: {
+  chatId: string;
+  text: string;
+  participants: string[];
+  attachments?: ChatAttachment[];
+}): Promise<SendMessageAck | null> {
+  try {
+    const response = await apiClient.post<{ message?: ChatMessage; chatId?: string }>(
+      `/api/chats/${encodeURIComponent(payload.chatId)}/messages`,
+      {
+        text: payload.text,
+        participants: payload.participants,
+        attachments: payload.attachments,
+      },
+      { timeout: 20000 },
+    );
+    const data = response.data;
+    if (!data?.message) {
+      return null;
+    }
+    return {
+      status: 'ok',
+      message: data.message,
+      chatId: String(data.chatId ?? data.message.chatId ?? payload.chatId),
+    };
+  } catch (error) {
+    if (!axios.isAxiosError(error)) {
+      return null;
+    }
+    const status = error.response?.status;
+    if (status === 404 || status === 405 || status === 401) {
+      return null;
+    }
+    if (status && status >= 400 && status < 500 && status !== 408 && status !== 429) {
+      return { status: 'error', error: getErrorMessage(error, 'Message failed to send') };
+    }
+    return { status: 'error', error: 'No confirmation from the server', timedOut: true };
+  }
 }
 
 export async function deleteChat(chatId: string): Promise<void> {

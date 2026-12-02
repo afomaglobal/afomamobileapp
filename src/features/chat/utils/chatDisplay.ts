@@ -115,7 +115,7 @@ export function dedupeChatsByCounterparty(
 
     const existing = map.get(other);
     if (!existing) {
-      map.set(other, { ...chat });
+      map.set(other, { ...chat, mergedChatIds: [chat._id] });
       continue;
     }
 
@@ -123,6 +123,8 @@ export function dedupeChatsByCounterparty(
     const chatTs = new Date(chat.updatedAt ?? chat.lastMessage?.createdAt ?? 0).getTime();
     const chosen = chatTs >= existingTs ? { ...chat } : { ...existing };
     chosen.unreadCount = (existing.unreadCount ?? 0) + (chat.unreadCount ?? 0);
+    // Remember every copy so opening the row reads, loads and marks all of them.
+    chosen.mergedChatIds = Array.from(new Set([...(existing.mergedChatIds ?? [existing._id]), chat._id]));
     map.set(other, chosen);
   }
 

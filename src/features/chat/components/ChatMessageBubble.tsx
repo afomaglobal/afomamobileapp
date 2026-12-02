@@ -1,9 +1,10 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../design-system';
 import type { ChatAttachment, ChatMessage } from '../types/chat';
-import { ChatAttachmentView } from './ChatAttachmentView';
+import { ChatAttachmentView, IMAGE_BUBBLE_PADDING, isImageAttachment } from './ChatAttachmentView';
 
 export interface ChatMessageBubbleProps {
   message: ChatMessage;
@@ -64,6 +65,35 @@ export function ChatMessageBubble({
         ? 'Not sent · Tap to retry'
         : 'Not sent'
       : `${message.edited && !isDeleted ? 'Edited · ' : ''}${formatTime(message.createdAt)}`;
+  // Ticks on your own delivered messages: one = sent, two = seen by the other person.
+  const showTicks = isOwn && !isDeleted && !message.optimistic && !message.failed;
+  const seen = showTicks && (message.readBy ?? []).some((id) => String(id) !== String(message.sender));
+  // WhatsApp-style photos: the photo fills the bubble with a thin frame; with no caption the time
+  // sits on the photo itself.
+  const hasPhoto = attachments.some(isImageAttachment);
+  const isPhotoOnly = hasPhoto && attachments.every(isImageAttachment) && !label;
+
+  const renderMeta = (onPhoto: boolean) => (
+    <>
+      <AppText
+        variant="caption"
+        style={[
+          onPhoto ? styles.timeOnPhoto : isOwn ? styles.timeOwn : styles.timeOther,
+          isDeleted && styles.textDeleted,
+        ]}
+      >
+        {timeLabel}
+      </AppText>
+      {showTicks ? (
+        <Ionicons
+          name={seen ? 'checkmark-done' : 'checkmark'}
+          size={14}
+          color={seen ? colors.background : 'rgba(255,255,255,0.78)'}
+          accessibilityLabel={seen ? 'Seen' : 'Sent'}
+        />
+      ) : null}
+    </>
+  );
 
   return (
     <View style={[styles.row, isOwn ? styles.rowOwn : styles.rowOther]}>
@@ -78,6 +108,7 @@ export function ChatMessageBubble({
         style={({ pressed }) => [
           styles.bubble,
           isOwn ? styles.bubbleOwn : styles.bubbleOther,
+          hasPhoto && styles.bubblePhoto,
           message.failed && styles.failed,
           isDeleted && styles.bubbleDeleted,
           pressed && canLongPress && styles.pressed,
@@ -92,6 +123,7 @@ export function ChatMessageBubble({
             localSize={message.localFile}
             onOpen={canRetry ? () => onRetry?.(message) : onOpenAttachment}
             onLongPress={canLongPress ? () => onLongPress?.(message) : undefined}
+            overlay={isPhotoOnly ? renderMeta(true) : undefined}
           />
         ))}
         {label ? (
@@ -101,14 +133,17 @@ export function ChatMessageBubble({
               styles.text,
               isOwn ? styles.textOwn : styles.textOther,
               isDeleted && styles.textDeleted,
+              hasPhoto && styles.photoCaption,
             ]}
           >
             {label}
           </AppText>
         ) : null}
-        <AppText variant="caption" style={[styles.time, isOwn ? styles.timeOwn : styles.timeOther, isDeleted && styles.textDeleted]}>
-          {timeLabel}
-        </AppText>
+        {isPhotoOnly ? null : (
+          <View style={[styles.meta, hasPhoto && styles.photoCaption, hasPhoto && styles.photoMeta]}>
+            {renderMeta(false)}
+          </View>
+        )}
       </Pressable>
 
       {reactions.length > 0 ? (
@@ -162,6 +197,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
     borderBottomLeftRadius: radius.small,
   },
+  // Explicit sides: `paddingHorizontal/Vertical` on the base bubble would beat a plain `padding`.
+  bubblePhoto: {
+    paddingHorizontal: IMAGE_BUBBLE_PADDING,
+    paddingVertical: IMAGE_BUBBLE_PADDING,
+  },
+  photoMeta: {
+    paddingBottom: spacing.xs,
+  },
+  photoCaption: {
+    paddingHorizontal: spacing.md - IMAGE_BUBBLE_PADDING,
+  },
+  timeOnPhoto: {
+    color: '#fff',
+  },
   failed: {
     opacity: 0.6,
   },
@@ -212,8 +261,11 @@ const styles = StyleSheet.create({
   textOther: {
     color: colors.textPrimary,
   },
-  time: {
+  meta: {
     alignSelf: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
   },
   timeOwn: {
     color: 'rgba(255,255,255,0.78)',

@@ -8,6 +8,7 @@ import {
   addNotificationResponseListener,
   extractPushNotificationData,
   getInitialNotificationResponse,
+  setCurrentPushUserId,
   syncDevicePushRegistration,
 } from './pushNotifications';
 import {
@@ -47,6 +48,10 @@ export function PushNotificationBootstrap() {
   const { isAuthenticated, user } = useAuth();
   const pushUserId = resolveBackendUserDocumentId(user);
   const registeredTokenRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    setCurrentPushUserId(isAuthenticated ? pushUserId : null);
+  }, [isAuthenticated, pushUserId]);
 
   useEffect(() => {
     if (!isAuthenticated || !pushUserId) {

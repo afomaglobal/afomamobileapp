@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { registerSessionAccessTokenFallback } from '../../../services/api/client';
 import { getAccessTokenSync, primeAccessTokenInMemory } from '../../../services/storage/secureStorage';
@@ -33,6 +33,9 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>(initialState);
+  /** Latest auth state for callbacks that must not change identity (e.g. logout). */
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   useEffect(() => {
     registerSessionAccessTokenFallback(() => state.user?.accessToken ?? null);
@@ -149,6 +152,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(async () => {
+    // Stop this phone getting the signed-out account's notifications (it kept receiving them, e.g.
+    // a seller's chat alerts while signed in as a buyer). Must run while the session is valid.
+    const pushUserId = resolveBackendUserDocumentId(stateRef.current.user);
+    if (pushUserId) {
+      try {
+        const { unregisterDevicePushToken } = await import('../../../services/push/pushNotifications');
+        await Promise.race([
+          unregisterDevicePushToken(pushUserId),
+          new Promise((resolve) => setTimeout(resolve, 4000)),
+        ]);
+      } catch {
+        // Never block sign-out; the server also moves the device to whoever signs in next.
+      }
+    }
+
     const { disconnectChatSocket } = await import('../../../services/socket/chatSocket');
     disconnectChatSocket();
     registerSessionAccessTokenFallback(() => null);

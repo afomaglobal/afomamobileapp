@@ -2,20 +2,19 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import * as Clipboard from 'expo-clipboard';
 import * as WebBrowser from 'expo-web-browser';
 import {
+  ActivityIndicator,
   FlatList,
   Image,
   Modal,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
-  type LayoutChangeEvent,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import {
-  KeyboardStickyView,
-  useKeyboardState,
-  useResizeMode,
-} from 'react-native-keyboard-controller';
+import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
+import Reanimated, { useAnimatedStyle } from 'react-native-reanimated';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -47,20 +46,57 @@ const REACTIONS = ['❤️', '😂', '😮', '😢', '😡', '👍'];
 type Props = NativeStackScreenProps<ShoppingStackParamList, 'ChatThread'>;
 
 const CHAT_THREAD_RETURN_TO = authReturnTo.messages();
-const COMPOSER_FALLBACK_HEIGHT = 72;
+
+/** Only web links are opened in the browser (never file:, javascript: or app schemes). */
+function isWebUrl(url: string | undefined): url is string {
+  return Boolean(url && /^https?:\/\//i.test(url.trim()));
+}
+
+function dayKey(value: string): string {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : date.toDateString();
+}
+
+function formatDayLabel(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const startOfToday = new Date();
+  startOfToday.setHours(0, 0, 0, 0);
+  const startOfDay = new Date(date);
+  startOfDay.setHours(0, 0, 0, 0);
+  const daysAgo = Math.round((startOfToday.getTime() - startOfDay.getTime()) / 86_400_000);
+  if (daysAgo === 0) return 'Today';
+  if (daysAgo === 1) return 'Yesterday';
+  if (daysAgo > 1 && daysAgo < 7) return date.toLocaleDateString(undefined, { weekday: 'long' });
+  return date.toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: startOfDay.getFullYear() === startOfToday.getFullYear() ? undefined : 'numeric',
+  });
+}
 
 export function ChatThreadScreen({ route, navigation }: Props) {
-  useResizeMode();
-
   const insets = useSafeAreaInsets();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const listRef = useRef<FlatList>(null);
   const { user, role } = useAuth();
   const chatUserId = resolveChatUserId(user);
   const { isAuthorized } = useRequireAuth(CHAT_THREAD_RETURN_TO);
   const { chatId, receiverId } = route.params;
   const { chats } = useChatInbox(isAuthorized ? chatUserId : undefined);
-  const [composerHeight, setComposerHeight] = useState(COMPOSER_FALLBACK_HEIGHT);
-  const keyboardHeight = useKeyboardState((state) => state.height);
+
+  /*
+   * Keyboard: the list and composer are a plain column, and this spacer under the composer
+   * grows/shrinks with the keyboard frame by frame (also during swipe-to-dismiss). Before, the
+   * list padded itself by the keyboard height while "keep visible position" held the messages
+   * in place, so when the keyboard closed they stayed stuck up.
+   */
+  const { height: keyboardAnimatedHeight } = useReanimatedKeyboardAnimation();
+  const bottomInset = insets.bottom;
+  const keyboardSpacerStyle = useAnimatedStyle(() => ({
+    // The composer already pads for the home indicator, so only the rest is added.
+    height: Math.max(Math.abs(keyboardAnimatedHeight.value) - bottomInset, 0),
+  }));
 
   const {
     chat,
@@ -69,6 +105,8 @@ export function ChatThreadScreen({ route, navigation }: Props) {
     hasLoadedOnce,
     isSending,
     error,
+    clearError,
+    refreshMessages,
     sendMessage,
     editMessage,
     deleteMessage,
@@ -86,9 +124,6 @@ export function ChatThreadScreen({ route, navigation }: Props) {
     inboxChats: chats,
     viewerRole: role ?? user?.userRole,
   });
-
-  const bottomInset = keyboardHeight > 0 ? keyboardHeight : insets.bottom;
-  const listBottomInset = composerHeight + bottomInset;
 
   const otherUserId = chatUserId
     ? getParticipantId(getOtherParticipant(chat?.participants, chatUserId)) || receiverId
@@ -184,6 +219,10 @@ export function ChatThreadScreen({ route, navigation }: Props) {
   const openAttachment = useCallback((attachment: ChatAttachment) => {
     if (attachment.fileType?.startsWith('image/')) {
       setViewerImage(attachment);
+      return;
+    }
+    if (!isWebUrl(attachment.url)) {
+      setAttachError('This file can’t be opened.');
       return;
     }
     void WebBrowser.openBrowserAsync(attachment.url).catch(() => {
@@ -370,164 +409,197 @@ export function ChatThreadScreen({ route, navigation }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [newestMessageId]);
 
-  const handleComposerLayout = useCallback((event: LayoutChangeEvent) => {
-    const nextHeight = Math.ceil(event.nativeEvent.layout.height);
-    if (nextHeight > 0) {
-      setComposerHeight(nextHeight);
-    }
-  }, []);
-
   if (!isAuthorized || !chatUserId) {
     return <View style={styles.screen} />;
   }
 
+  const showInitialLoading = !hasLoadedOnce && messages.length === 0;
+  const showLoadError = hasLoadedOnce && messages.length === 0 && Boolean(error);
+
   return (
     <View style={styles.screen}>
-      <FlatList
-        ref={listRef}
-        data={newestFirst}
-        inverted
-        // Keeps what you're reading still when older pages load or new messages arrive while
-        // scrolled up; within 80 px of the newest message it follows new content.
-        maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 80 }}
-        onScroll={(event) => {
-          // Inverted: offset 0 is the newest message (visual bottom).
-          const away = event.nativeEvent.contentOffset.y > 160;
-          setIsAwayFromLatest((current) => (current === away ? current : away));
-          if (!away) setHasUnseenNewer(false);
-        }}
-        scrollEventThrottle={100}
-        keyExtractor={(item) => item._id}
-        renderItem={({ item }) => (
-          <ChatMessageBubble
-            message={item}
-            isOwn={item.sender === chatUserId}
-            currentUserId={chatUserId}
-            onRetry={messagingBlocked ? undefined : (message) => void retryMessage(message._id)}
-            onOpenAttachment={openAttachment}
-            onLongPress={(message) => {
-              setConfirmDeleteMessage(false);
-              setActionMessage(message);
-            }}
-            onReactionPress={
-              messagingBlocked ? undefined : (message, type) => void toggleReaction(message._id, type)
-            }
-          />
-        )}
-        contentContainerStyle={[
-          styles.messagesContent,
-          messages.length === 0 ? styles.messagesEmpty : null,
-          // Inverted list: paddingTop sits at the visual bottom, above the composer/keyboard.
-          { paddingTop: spacing.md + listBottomInset, paddingBottom: spacing.md },
-        ]}
-        ListHeaderComponent={
-          otherIsTyping ? (
-            <View style={styles.typingRow} accessibilityLiveRegion="polite">
-              <View style={styles.typingBubble}>
-                <AppText variant="caption" style={styles.typingText}>
-                  {typingName ? `${typingName} is typing…` : 'Typing…'}
+      <View style={styles.listArea}>
+        <FlatList
+          ref={listRef}
+          data={newestFirst}
+          inverted
+          // Keeps what you're reading still when older pages load or new messages arrive while
+          // scrolled up; within 80 px of the newest message it follows new content.
+          maintainVisibleContentPosition={{ minIndexForVisible: 0, autoscrollToTopThreshold: 80 }}
+          onScroll={(event) => {
+            // Inverted: offset 0 is the newest message (visual bottom).
+            const away = event.nativeEvent.contentOffset.y > 160;
+            setIsAwayFromLatest((current) => (current === away ? current : away));
+            if (!away) setHasUnseenNewer(false);
+          }}
+          scrollEventThrottle={100}
+          keyExtractor={(item) => item._id}
+          renderItem={({ item, index }) => {
+            // Inverted: the next item in the array is the previous (older) message.
+            const older = newestFirst[index + 1];
+            const startsNewDay = !older || dayKey(older.createdAt) !== dayKey(item.createdAt);
+            const dayLabel = startsNewDay ? formatDayLabel(item.createdAt) : '';
+            return (
+              <View>
+                {dayLabel ? (
+                  <View style={styles.daySeparator} accessibilityRole="header">
+                    <AppText variant="caption" style={styles.daySeparatorText}>
+                      {dayLabel}
+                    </AppText>
+                  </View>
+                ) : null}
+                <ChatMessageBubble
+                  message={item}
+                  isOwn={item.sender === chatUserId}
+                  currentUserId={chatUserId}
+                  onRetry={messagingBlocked ? undefined : (message) => void retryMessage(message._id)}
+                  onOpenAttachment={openAttachment}
+                  onLongPress={(message) => {
+                    setConfirmDeleteMessage(false);
+                    setActionMessage(message);
+                  }}
+                  onReactionPress={
+                    messagingBlocked ? undefined : (message, type) => void toggleReaction(message._id, type)
+                  }
+                />
+              </View>
+            );
+          }}
+          contentContainerStyle={[
+            styles.messagesContent,
+            messages.length === 0 ? styles.messagesEmpty : null,
+          ]}
+          ListHeaderComponent={
+            otherIsTyping ? (
+              <View style={styles.typingRow} accessibilityLiveRegion="polite">
+                <View style={styles.typingBubble}>
+                  <AppText variant="caption" style={styles.typingText}>
+                    {typingName ? `${typingName} is typing…` : 'Typing…'}
+                  </AppText>
+                </View>
+              </View>
+            ) : null
+          }
+          ListFooterComponent={
+            hasOlder ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => void loadOlderMessages()}
+                disabled={isLoadingOlder}
+                style={({ pressed }) => [styles.loadOlder, pressed && styles.loadOlderPressed]}
+              >
+                <AppText variant="caption" color="textLink" style={styles.loadOlderLabel}>
+                  {isLoadingOlder ? 'Loading…' : 'Load earlier messages'}
+                </AppText>
+              </Pressable>
+            ) : null
+          }
+          keyboardDismissMode="interactive"
+          keyboardShouldPersistTaps="handled"
+          ListEmptyComponent={
+            showInitialLoading ? (
+              <View style={styles.emptyState}>
+                <ActivityIndicator color={colors.primary} />
+                <AppText variant="caption" style={[styles.emptyText, styles.emptyHint]}>
+                  Loading messages…
                 </AppText>
               </View>
-            </View>
-          ) : null
-        }
-        ListFooterComponent={
-          hasOlder ? (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => void loadOlderMessages()}
-              disabled={isLoadingOlder}
-              style={({ pressed }) => [styles.loadOlder, pressed && styles.loadOlderPressed]}
-            >
-              <AppText variant="caption" color="textLink" style={styles.loadOlderLabel}>
-                {isLoadingOlder ? 'Loading…' : 'Load earlier messages'}
-              </AppText>
-            </Pressable>
-          ) : null
-        }
-        keyboardDismissMode="interactive"
-        keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={
-          hasLoadedOnce ? (
-            <View style={styles.emptyState}>
-              <AppText variant="body" style={styles.emptyText}>
-                Say hello to start the conversation.
-              </AppText>
-            </View>
-          ) : null
-        }
-      />
-
-      {isAwayFromLatest ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={hasUnseenNewer ? 'New messages. Jump to latest' : 'Jump to latest message'}
-          onPress={jumpToLatest}
-          style={({ pressed }) => [
-            styles.jumpToLatest,
-            { bottom: listBottomInset + spacing.sm },
-            pressed && styles.loadOlderPressed,
-          ]}
-        >
-          {hasUnseenNewer ? <View style={styles.jumpDot} /> : null}
-          <Ionicons name="arrow-down" size={20} color={colors.textPrimary} />
-        </Pressable>
-      ) : null}
-
-      <KeyboardStickyView offset={{ closed: 0, opened: 0 }}>
-        <View
-          onLayout={handleComposerLayout}
-          style={[
-            styles.composerWrap,
-            keyboardHeight <= 0 ? { paddingBottom: insets.bottom } : null,
-          ]}
-        >
-          {messagingBlocked ? (
-            <View style={styles.blockedBanner}>
-              <AppText variant="caption" style={styles.blockedText}>
-                {blockedByMe
-                  ? 'You blocked this user, so neither of you can send new messages. The conversation is kept, and you can still report messages.'
-                  : 'You can’t reply to this conversation. The messages are kept, and you can still report them or email contact@afoma.io for help.'}
-              </AppText>
-              {blockedByMe ? (
+            ) : showLoadError ? (
+              <View style={styles.emptyState}>
+                <Ionicons name="cloud-offline-outline" size={32} color={colors.textMuted} />
+                <AppText variant="body" style={[styles.emptyText, styles.emptyHint]}>
+                  Couldn’t load this conversation.
+                </AppText>
                 <Pressable
                   accessibilityRole="button"
-                  onPress={openSafetyMenu}
-                  hitSlop={8}
-                  style={styles.blockedAction}
+                  onPress={() => void refreshMessages()}
+                  style={({ pressed }) => [styles.retryButton, pressed && styles.loadOlderPressed]}
                 >
-                  <AppText variant="caption" style={styles.blockedActionText}>
-                    Unblock
+                  <AppText variant="caption" style={styles.retryLabel}>
+                    Try again
                   </AppText>
                 </Pressable>
-              ) : null}
-            </View>
-          ) : null}
+              </View>
+            ) : (
+              <View style={styles.emptyState}>
+                <Ionicons name="chatbubbles-outline" size={32} color={colors.textMuted} />
+                <AppText variant="body" style={[styles.emptyText, styles.emptyHint]}>
+                  Say hello to start the conversation.
+                </AppText>
+              </View>
+            )
+          }
+        />
 
-          {error || attachError ? (
-            <View style={styles.errorBanner}>
-              <AppText variant="caption" style={styles.errorText}>
-                {attachError ?? error}
-              </AppText>
-            </View>
-          ) : null}
+        {isAwayFromLatest ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={hasUnseenNewer ? 'New messages. Jump to latest' : 'Jump to latest message'}
+            onPress={jumpToLatest}
+            style={({ pressed }) => [styles.jumpToLatest, pressed && styles.loadOlderPressed]}
+          >
+            {hasUnseenNewer ? <View style={styles.jumpDot} /> : null}
+            <Ionicons name="arrow-down" size={20} color={colors.textPrimary} />
+          </Pressable>
+        ) : null}
+      </View>
 
-          <ChatComposer
-            onSend={sendAndStopTyping}
-            onTextChange={handleComposerTextChange}
-            isSending={isSending}
-            disabled={messagingBlocked}
-            editing={editing}
-            onSaveEdit={async (messageId, text) => {
-              const saved = await editMessage(messageId, text);
-              if (saved) setEditing(null);
-              return saved;
+      <View style={[styles.composerWrap, { paddingBottom: bottomInset }]}>
+        {messagingBlocked ? (
+          <View style={styles.blockedBanner}>
+            <AppText variant="caption" style={styles.blockedText}>
+              {blockedByMe
+                ? 'You blocked this user, so neither of you can send new messages. The conversation is kept, and you can still report messages.'
+                : 'You can’t reply to this conversation. The messages are kept, and you can still report them or email contact@afoma.io for help.'}
+            </AppText>
+            {blockedByMe ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={openSafetyMenu}
+                hitSlop={8}
+                style={styles.blockedAction}
+              >
+                <AppText variant="caption" style={styles.blockedActionText}>
+                  Unblock
+                </AppText>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : null}
+
+        {(error && !showLoadError) || attachError ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`${attachError ?? error}. Tap to dismiss.`}
+            onPress={() => {
+              setAttachError(null);
+              clearError();
             }}
-            onCancelEdit={() => setEditing(null)}
-            onAttachPress={() => setAttachSheetOpen(true)}
-          />
-        </View>
-      </KeyboardStickyView>
+            style={styles.errorBanner}
+          >
+            <AppText variant="caption" style={[styles.errorText, styles.errorTextFlex]}>
+              {attachError ?? error}
+            </AppText>
+            <Ionicons name="close" size={16} color={colors.error} />
+          </Pressable>
+        ) : null}
+
+        <ChatComposer
+          onSend={sendAndStopTyping}
+          onTextChange={handleComposerTextChange}
+          isSending={isSending}
+          disabled={messagingBlocked}
+          editing={editing}
+          onSaveEdit={async (messageId, text) => {
+            const saved = await editMessage(messageId, text);
+            if (saved) setEditing(null);
+            return saved;
+          }}
+          onCancelEdit={() => setEditing(null)}
+          onAttachPress={() => setAttachSheetOpen(true)}
+        />
+      </View>
+      <Reanimated.View style={keyboardSpacerStyle} />
 
       <ChatActionSheet
         visible={actionMessage !== null}
@@ -589,12 +661,23 @@ export function ChatThreadScreen({ route, navigation }: Props) {
       >
         <View style={styles.viewer}>
           {viewerImage ? (
-            <Image
-              source={{ uri: viewerImage.url }}
-              style={styles.viewerImage}
-              resizeMode="contain"
-              accessibilityLabel={viewerImage.fileName}
-            />
+            // Pinch to zoom (iOS), like opening a photo in WhatsApp.
+            <ScrollView
+              style={styles.viewerScroll}
+              contentContainerStyle={styles.viewerScrollContent}
+              maximumZoomScale={4}
+              minimumZoomScale={1}
+              centerContent
+              showsHorizontalScrollIndicator={false}
+              showsVerticalScrollIndicator={false}
+            >
+              <Image
+                source={{ uri: viewerImage.url }}
+                style={{ width: windowWidth, height: windowHeight * 0.8 }}
+                resizeMode="contain"
+                accessibilityLabel={viewerImage.fileName}
+              />
+            </ScrollView>
           ) : null}
           <View style={[styles.viewerBar, { top: insets.top + spacing.sm }]}>
             <Pressable
@@ -603,7 +686,7 @@ export function ChatThreadScreen({ route, navigation }: Props) {
               onPress={() => {
                 const url = viewerImage?.url;
                 setViewerImage(null);
-                if (url) void WebBrowser.openBrowserAsync(url);
+                if (isWebUrl(url)) void WebBrowser.openBrowserAsync(url);
               }}
               hitSlop={10}
               style={styles.viewerButton}
@@ -631,9 +714,40 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
+  listArea: {
+    flex: 1,
+  },
   messagesContent: {
+    // Inverted list: paddingTop is the visual bottom (just above the composer).
     paddingTop: spacing.md,
+    paddingBottom: spacing.md,
     flexGrow: 1,
+  },
+  daySeparator: {
+    alignSelf: 'center',
+    marginVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: colors.surfaceMuted,
+  },
+  daySeparatorText: {
+    color: colors.textSecondary,
+    fontWeight: '600',
+  },
+  emptyHint: {
+    marginTop: spacing.sm,
+  },
+  retryButton: {
+    marginTop: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    borderRadius: 999,
+    backgroundColor: colors.primary,
+  },
+  retryLabel: {
+    color: colors.background,
+    fontWeight: '700',
   },
   messagesEmpty: {
     justifyContent: 'center',
@@ -665,9 +779,15 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     backgroundColor: colors.surfaceMuted,
+  },
+  errorTextFlex: {
+    flex: 1,
   },
   errorText: {
     color: colors.error,
@@ -687,9 +807,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  viewerImage: {
-    width: '100%',
-    height: '80%',
+  viewerScroll: {
+    alignSelf: 'stretch',
+  },
+  viewerScrollContent: {
+    flexGrow: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   viewerBar: {
     position: 'absolute',
@@ -747,6 +871,7 @@ const styles = StyleSheet.create({
   jumpToLatest: {
     position: 'absolute',
     right: spacing.lg,
+    bottom: spacing.sm,
     width: 40,
     height: 40,
     borderRadius: 20,

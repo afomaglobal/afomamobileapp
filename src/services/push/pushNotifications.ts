@@ -20,6 +20,12 @@ export type PushEventSubscription = { remove: () => void };
 
 let notificationsModule: NotificationsModule | null | undefined;
 let notificationHandlerConfigured = false;
+/** Account signed in on this phone; chat alerts about messages it sent are not shown. */
+let currentPushUserId: string | null = null;
+
+export function setCurrentPushUserId(userId: string | null | undefined): void {
+  currentPushUserId = userId?.trim() || null;
+}
 
 /** Avoid top-level `import 'expo-notifications'` — it initializes native emitters at module load and can crash reload on stale dev builds. */
 function loadExpoNotificationsModule(): NotificationsModule | null {
@@ -56,12 +62,20 @@ function ensureNotificationHandler(Notifications: NotificationsModule): void {
 
   try {
     Notifications.setNotificationHandler({
-      handleNotification: async () => ({
-        shouldPlaySound: true,
-        shouldSetBadge: true,
-        shouldShowBanner: true,
-        shouldShowList: true,
-      }),
+      handleNotification: async (notification) => {
+        const data = notification?.request?.content?.data ?? {};
+        const isOwnChatMessage =
+          data.type === 'chat_message' &&
+          Boolean(currentPushUserId) &&
+          String(data.senderId ?? '') === currentPushUserId;
+        const show = !isOwnChatMessage;
+        return {
+          shouldPlaySound: show,
+          shouldSetBadge: show,
+          shouldShowBanner: show,
+          shouldShowList: show,
+        };
+      },
     });
     notificationHandlerConfigured = true;
   } catch {

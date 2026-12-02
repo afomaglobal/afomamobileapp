@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { fetchUserChats } from '../api/chatApi';
 import type { ChatSummary } from '../types/chat';
@@ -6,7 +7,11 @@ import {
   getChatInboxCache,
   setChatInboxCache,
 } from '../../../services/cache/screenCache';
-import { connectChatSocket, getChatSocket } from '../../../services/socket/chatSocket';
+import {
+  connectChatSocket,
+  getChatSocket,
+  isChatSocketStable,
+} from '../../../services/socket/chatSocket';
 import { getErrorMessage } from '../../../services/api/errors';
 import { subscribeChatUnreadEvents } from '../utils/chatUnreadEvents';
 import {
@@ -48,7 +53,7 @@ export function useChatInbox(userId?: string) {
   const [isRefreshing, setIsRefreshing] = useState(initial.isRefreshing);
   const [error, setError] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (options?: { silent?: boolean }) => {
     if (!userId) {
       setChats([]);
       setHasLoadedOnce(false);
@@ -58,8 +63,11 @@ export function useChatInbox(userId?: string) {
 
     const version = requestVersionRef.current + 1;
     requestVersionRef.current = version;
-    setIsRefreshing(true);
-    setError(null);
+    // Background refreshes stay invisible (no spinner, no error banner).
+    if (!options?.silent) {
+      setIsRefreshing(true);
+      setError(null);
+    }
 
     connectChatSocket(userId);
 
@@ -78,7 +86,9 @@ export function useChatInbox(userId?: string) {
         return;
       }
 
-      setError(getErrorMessage(caught, 'Could not load messages'));
+      if (!options?.silent) {
+        setError(getErrorMessage(caught, 'Could not load messages'));
+      }
     } finally {
       if (requestVersionRef.current === version) {
         setIsRefreshing(false);
@@ -89,6 +99,18 @@ export function useChatInbox(userId?: string) {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // While the live connection is down or flapping, new messages don't arrive by themselves:
+  // keep the list (last message, unread counts) fresh over HTTP.
+  useEffect(() => {
+    if (!userId) return;
+    const timer = setInterval(() => {
+      if (AppState.currentState === 'active' && !isChatSocketStable()) {
+        void refresh({ silent: true });
+      }
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [refresh, userId]);
 
   useEffect(() => {
     if (!userId) {

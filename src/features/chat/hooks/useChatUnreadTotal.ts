@@ -41,6 +41,11 @@ export function useChatUnreadTotal(userId?: string) {
 
     const socket = getChatSocket();
     const onActivity = () => refresh();
+    // The server pushes the real total after every send/read, so use it directly.
+    const onUnreadTotal = (payload?: { total?: number }) => {
+      if (typeof payload?.total === 'number') setTotal(payload.total);
+    };
+    socket?.on('unread_total', onUnreadTotal);
     socket?.on('new_message', onActivity);
     socket?.on('message_read', onActivity);
     socket?.on('chat_deleted', onActivity);
@@ -52,6 +57,7 @@ export function useChatUnreadTotal(userId?: string) {
     });
 
     return () => {
+      socket?.off('unread_total', onUnreadTotal);
       socket?.off('new_message', onActivity);
       socket?.off('message_read', onActivity);
       socket?.off('chat_deleted', onActivity);

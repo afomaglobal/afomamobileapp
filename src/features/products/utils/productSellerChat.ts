@@ -15,8 +15,10 @@ export function resolveSellerChatReceiverId(
     return undefined;
   }
 
+  // Chats are between ACCOUNTS. A seller ref is usually the store record, whose own `_id` is not
+  // an account id, so use its linked account (`userId`) whenever it is there.
   const receiverId =
-    seller.userRole === 'seller' ? seller.userId : seller._id ?? seller.id ?? seller.userId;
+    seller.userId ?? (seller.userRole === 'seller' ? undefined : seller._id ?? seller.id);
 
   return typeof receiverId === 'string' && receiverId.trim() ? receiverId.trim() : undefined;
 }

@@ -50,6 +50,11 @@ export interface ChatSummary {
   updatedAt?: string;
   isTemp?: boolean;
   receiverId?: string;
+  /**
+   * Every chat id shown as this one row: the same two people can have duplicate chats on the
+   * server, and the inbox lists them as one conversation.
+   */
+  mergedChatIds?: string[];
 }
 
 export interface ChatMessage {

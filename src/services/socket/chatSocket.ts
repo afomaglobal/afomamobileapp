@@ -14,30 +14,43 @@ const joinedChatIds = new Set<string>();
 
 /** How long to wait for the server to confirm a sent message before treating it as failed. */
 const SEND_ACK_TIMEOUT_MS = 15000;
-/** After this long in the background, the connection is rebuilt on return (it is often dead). */
-const STALE_AFTER_BACKGROUND_MS = 15000;
+/** Batch several "left a chat" calls into one quick reconnect. */
+const LEAVE_RECONNECT_DELAY_MS = 400;
 
-let backgroundedAt: number | null = null;
 let connectHandler: (() => void) | null = null;
 let appStateSubscribed = false;
+
+/** Flap guard: connections that die within this long count as "short-lived". */
+const SHORT_LIVED_MS = 5000;
+const BASE_RECONNECT_DELAY_MS = 1000;
+const MAX_RECONNECT_DELAY_MS = 15000;
+let connectedAtMs = 0;
+let shortLivedDrops = 0;
+
+/** Connected AND has stayed up for a few seconds (a flapping connection is not "stable"). */
+const STABLE_AFTER_MS = 6000;
+export function isChatSocketStable(): boolean {
+  return Boolean(socket?.connected) && Date.now() - connectedAtMs > STABLE_AFTER_MS;
+}
 
 function subscribeAppStateOnce(): void {
   if (appStateSubscribed) return;
   appStateSubscribed = true;
   AppState.addEventListener('change', (state: AppStateStatus) => {
-    if (state === 'background' || state === 'inactive') {
-      backgroundedAt = backgroundedAt ?? Date.now();
+    if (state === 'background') {
+      // The server sends a chat push only when the person has no live connection in that chat.
+      // A backgrounded app kept its connection (and its chat rooms) until the OS killed it, so
+      // nobody got notified meanwhile. Close it now; messages arrive as push notifications.
+      if (leaveReconnectTimer) {
+        clearTimeout(leaveReconnectTimer);
+        leaveReconnectTimer = null;
+      }
+      socket?.disconnect();
       return;
     }
-    if (state === 'active') {
-      const wasAwayFor = backgroundedAt ? Date.now() - backgroundedAt : 0;
-      backgroundedAt = null;
-      if (socket && wasAwayFor > STALE_AFTER_BACKGROUND_MS) {
-        // The OS usually kills the connection in the background, but the client can still think
-        // it's connected for up to ~45s; anything sent then gets no reply. Rebuild it now.
-        socket.disconnect();
-        socket.connect();
-      }
+    if (state === 'active' && socket && !socket.connected && joinedUserId) {
+      // Fresh connection on return; re-joins the user and any open chat (see emitJoin).
+      socket.connect();
     }
   });
 }
@@ -86,11 +99,27 @@ export function connectChatSocket(userId: string): Socket | null {
       transports: ['polling', 'websocket'],
       connectTimeout: 10000,
       reconnection: true,
-      reconnectionAttempts: 8,
-      reconnectionDelay: 500,
-      reconnectionDelayMax: 3000,
+      // Keep trying forever: with a fixed cap the chat went permanently offline after a short
+      // network drop until the app was backgrounded.
+      reconnectionAttempts: Infinity,
+      reconnectionDelay: BASE_RECONNECT_DELAY_MS,
+      reconnectionDelayMax: MAX_RECONNECT_DELAY_MS,
       // Sent on every (re)connect; the server uses it to decide who this socket is.
       auth: (cb: (data: { token: string }) => void) => cb({ token: getSessionAccessTokenSync() ?? '' }),
+    });
+    socket.on('connect', () => {
+      connectedAtMs = Date.now();
+    });
+    socket.on('disconnect', (reason: string) => {
+      // A connection that keeps dying within seconds used to be retried every ~0.5s, and each
+      // retry re-fetched messages, which can overload the server. Wait longer each time.
+      if (reason !== 'io client disconnect') {
+        const livedMs = connectedAtMs ? Date.now() - connectedAtMs : 0;
+        shortLivedDrops = livedMs < SHORT_LIVED_MS ? shortLivedDrops + 1 : 0;
+        socket?.io?.reconnectionDelay(
+          Math.min(BASE_RECONNECT_DELAY_MS * 2 ** shortLivedDrops, MAX_RECONNECT_DELAY_MS),
+        );
+      }
     });
   }
 
@@ -158,6 +187,10 @@ export function disconnectChatSocket(): void {
   joinedUserId = null;
   joinedChatIds.clear();
   connectHandler = null;
+  if (leaveReconnectTimer) {
+    clearTimeout(leaveReconnectTimer);
+    leaveReconnectTimer = null;
+  }
 }
 
 export function joinChatRoom(chatId: string): void {
@@ -167,6 +200,31 @@ export function joinChatRoom(chatId: string): void {
 
   joinedChatIds.add(chatId);
   socket?.emit('join_chat', { chatId });
+}
+
+let leaveReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Stop listening to a conversation (its screen closed). While a connection is in a chat's room
+ * the server treats you as "looking at it" and skips push notifications for that chat. The
+ * server has no "leave" command, and only drops rooms when a connection closes, so reconnect:
+ * the new connection re-joins only the chats still open.
+ */
+export function leaveChatRoom(chatId: string): void {
+  if (!chatId || !joinedChatIds.has(chatId)) {
+    return;
+  }
+
+  joinedChatIds.delete(chatId);
+  if (leaveReconnectTimer) clearTimeout(leaveReconnectTimer);
+  leaveReconnectTimer = setTimeout(() => {
+    leaveReconnectTimer = null;
+    const activeSocket = socket;
+    // Only while the app is open: in the background the connection is closed anyway.
+    if (!activeSocket?.connected || AppState.currentState !== 'active') return;
+    activeSocket.disconnect();
+    activeSocket.connect();
+  }, LEAVE_RECONNECT_DELAY_MS);
 }
 
 export async function sendChatMessage(payload: {
