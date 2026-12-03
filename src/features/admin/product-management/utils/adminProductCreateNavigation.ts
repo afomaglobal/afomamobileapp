@@ -1,4 +1,5 @@
 import type { AdminNavigation } from '../../navigation/adminTypes';
+import { guardDownloadableProductManagementInApp } from '../../../products/utils/downloadableProductManagementPolicy';
 import type { AdminProductAiListingType } from '../types/adminProductAiPrefill';
 import { navigateToAdminProductAiListing } from './adminProductAiListingNavigation';
 
@@ -27,6 +28,9 @@ export function navigateToAdminProductWizard(
   productType: AdminProductAiListingType,
   sellerId?: string,
 ): void {
+  if (!guardDownloadableProductManagementInApp(productType)) {
+    return;
+  }
   navigateToAdminProductAiListing(navigation, productType, sellerId);
 }
 

@@ -82,9 +82,13 @@ export function parseProductTierError(error: unknown): ProductTierGateError | nu
   };
 }
 
+/** Backend messages may mention payment or upgrading; never show those in the apps. */
+const PLAN_STEERING_PATTERN =
+  /website|on the web|\bupgrade\b|choose a plan|membership payment|listing fee payment|pay before/i;
+
 /**
  * User-facing copy for listing gate errors in the mobile apps. Must stay neutral: no prices,
- * "upgrade" or "pay" calls to action (plans are managed on the website only).
+ * payment prompts, or directions to purchase elsewhere (App Store 3.1.1).
  */
 export function getProductTierUserMessage(error: ProductTierGateError): string {
   switch (error.code) {
@@ -92,19 +96,22 @@ export function getProductTierUserMessage(error: ProductTierGateError): string {
       return "This listing can't be published from the app.";
     case 'CATALOG_LIMIT':
       return error.maxActiveProducts != null
-        ? `You've reached your plan's limit of ${error.maxActiveProducts} active products.`
-        : "You've reached your plan's active product limit.";
+        ? `You've reached your limit of ${error.maxActiveProducts} active products.`
+        : "You've reached your active product limit.";
     case 'TRIAL_CATALOG_LIMIT':
-      return error.maxActiveProducts != null
-        ? `Your free trial allows up to ${error.maxActiveProducts} active products.`
-        : error.message;
+      return "Onboarding has ended, so new listings can't be published right now.";
     case 'MONTHLY_LISTING_CAP':
-      return "You've reached this month's new listing allowance for your plan.";
+      return "You've reached this month's new listing allowance.";
     case 'SUBSCRIPTION_REQUIRED':
-      return "Your seller plan isn't active, so new listings can't be published right now.";
+      return "Your seller account isn't active, so new listings can't be published right now.";
     case 'SELLING_PAUSED':
       return 'Selling is paused on your account, so new listings can\'t be published right now.';
-    default:
-      return error.message;
+    default: {
+      const raw = error.message?.trim() ?? '';
+      if (!raw || PLAN_STEERING_PATTERN.test(raw)) {
+        return "This listing can't be published right now.";
+      }
+      return raw;
+    }
   }
 }

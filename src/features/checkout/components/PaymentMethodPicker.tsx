@@ -25,6 +25,28 @@ interface PaymentMethodPickerProps {
   proceedHint?: string;
 }
 
+function PaymentMethodLeadingIcon({ method }: { method: PaymentMethodPickerItem }) {
+  const muted = method.disabled;
+
+  if (method.useApplePayMark) {
+    return (
+      <View style={[styles.iconWrap, muted && styles.iconWrapMuted]}>
+        <ApplePayMark height={17} decorative />
+      </View>
+    );
+  }
+
+  if (!method.icon) {
+    return <View style={styles.iconSpacer} />;
+  }
+
+  return (
+    <View style={[styles.iconWrap, muted && styles.iconWrapMuted]}>
+      <Ionicons name={method.icon} size={22} color={muted ? colors.textMuted : colors.primary} />
+    </View>
+  );
+}
+
 function PaymentMethodCard({
   method,
   selected,
@@ -34,6 +56,8 @@ function PaymentMethodCard({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const canSelect = !method.disabled;
+
   return (
     <Pressable
       accessibilityRole="radio"
@@ -43,43 +67,52 @@ function PaymentMethodCard({
       onPress={onSelect}
       style={({ pressed }) => [
         styles.methodCard,
-        selected && styles.methodCardSelected,
+        selected && canSelect && styles.methodCardSelected,
         method.disabled && styles.methodCardDisabled,
-        pressed && !method.disabled && styles.pressed,
+        pressed && canSelect && styles.pressed,
       ]}
     >
       <View style={styles.methodHeader}>
-        {!method.useApplePayMark && method.icon ? (
-          <View style={styles.iconWrap}>
-            <Ionicons
-              name={method.icon}
-              size={22}
-              color={method.disabled ? colors.textMuted : colors.primary}
-            />
-          </View>
-        ) : null}
+        <PaymentMethodLeadingIcon method={method} />
 
         <View style={styles.copy}>
-          {method.useApplePayMark ? (
-            <ApplePayMark height={20} decorative />
-          ) : (
-            <AppText variant="bodyMedium" style={styles.label}>
-              {method.label}
-            </AppText>
-          )}
+          <AppText
+            variant="bodyMedium"
+            style={[styles.label, method.disabled && styles.labelMuted]}
+            numberOfLines={1}
+          >
+            {method.label}
+          </AppText>
           {method.subtitle ? (
-            <AppText variant="caption" color="textSecondary" numberOfLines={2}>
+            <AppText
+              variant="caption"
+              color={method.disabled ? 'textMuted' : 'textSecondary'}
+              numberOfLines={2}
+            >
               {method.subtitle}
             </AppText>
           ) : null}
         </View>
 
-        <View style={[styles.radioOuter, selected && styles.radioOuterSelected]}>
-          {selected ? <View style={styles.radioInner} /> : null}
+        <View style={styles.trailing}>
+          {method.external ? (
+            <Ionicons
+              name="open-outline"
+              size={16}
+              color={colors.textMuted}
+              style={styles.externalIcon}
+            />
+          ) : null}
+          <View
+            style={[
+              styles.radioOuter,
+              selected && canSelect && styles.radioOuterSelected,
+              method.disabled && styles.radioOuterDisabled,
+            ]}
+          >
+            {selected && canSelect ? <View style={styles.radioInner} /> : null}
+          </View>
         </View>
-        {method.external ? (
-          <Ionicons name="open-outline" size={16} color={colors.textMuted} style={styles.externalIcon} />
-        ) : null}
       </View>
     </Pressable>
   );
@@ -157,12 +190,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primarySoft,
   },
   methodCardDisabled: {
-    opacity: 0.55,
+    backgroundColor: colors.surfaceMuted,
+    borderColor: colors.border,
   },
   methodHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
+    minHeight: 48,
   },
   iconWrap: {
     width: 40,
@@ -173,19 +208,38 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     flexShrink: 0,
   },
+  iconWrapMuted: {
+    opacity: 0.7,
+  },
+  iconSpacer: {
+    width: 40,
+    flexShrink: 0,
+  },
   copy: {
     flex: 1,
     gap: 2,
     minWidth: 0,
+    justifyContent: 'center',
   },
   label: {
     color: colors.textPrimary,
     fontWeight: '600',
   },
+  labelMuted: {
+    color: colors.textMuted,
+  },
+  trailing: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: spacing.sm,
+    minWidth: 48,
+    flexShrink: 0,
+  },
   radioOuter: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
     borderWidth: 2,
     borderColor: colors.borderStrong,
     alignItems: 'center',
@@ -195,6 +249,10 @@ const styles = StyleSheet.create({
   radioOuterSelected: {
     borderColor: colors.primary,
   },
+  radioOuterDisabled: {
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
   radioInner: {
     width: 10,
     height: 10,
@@ -203,7 +261,6 @@ const styles = StyleSheet.create({
   },
   externalIcon: {
     flexShrink: 0,
-    marginLeft: -spacing.xs,
   },
   pressed: {
     opacity: 0.88,

@@ -86,22 +86,26 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
           enableProduct: false,
           firstName: values.firstName.trim(),
           lastName: values.lastName.trim(),
-          email: values.email.trim(),
-          phone: values.phone.trim() || undefined,
+          email: values.email.trim().toLowerCase(),
           country: values.country,
-          state: values.state,
-          city: values.city.trim(),
-          storeTitle: values.storeTitle.trim(),
-          ZipCode: values.zipCode.trim(),
-          streetAddress: values.streetAddress.trim(),
           userRole: 'seller',
           status: 'Approved',
           countryCode: values.countryCode,
-          stateCode: values.stateCode,
-          referral_source: values.referralSource,
-          referral_id: buildSellerReferralId(values.referralSource, values.referralId),
-          social_media: values.socialMedia,
-          social_media_handle: values.socialMediaHandle.trim(),
+          ...(values.referralSource.trim()
+            ? {
+                referral_source: values.referralSource.trim(),
+                referral_id: buildSellerReferralId(values.referralSource, values.referralId),
+              }
+            : {}),
+          ...(values.socialMedia.trim() ? { social_media: values.socialMedia.trim() } : {}),
+          ...(values.socialMediaHandle.trim()
+            ? { social_media_handle: values.socialMediaHandle.trim() }
+            : {}),
+          ...(values.state.trim() ? { state: values.state.trim() } : {}),
+          ...(values.stateCode.trim() ? { stateCode: values.stateCode.trim() } : {}),
+          ...(values.city.trim() ? { city: values.city.trim() } : {}),
+          ...(values.zipCode.trim() ? { ZipCode: values.zipCode.trim() } : {}),
+          ...(values.streetAddress.trim() ? { streetAddress: values.streetAddress.trim() } : {}),
         });
 
         // New sellers start on a free trial; no plan choice or payment happens in the app.
@@ -111,18 +115,10 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         const response = await registerBuyer({
           firstName: values.firstName.trim(),
           lastName: values.lastName.trim(),
-          email: values.email.trim(),
-          country: values.country,
-          state: values.state,
-          city: values.city.trim(),
-          ZipCode: values.zipCode.trim(),
-          phone: values.phone.trim() || undefined,
-          streetAddress: values.streetAddress.trim(),
+          email: values.email.trim().toLowerCase(),
           userRole: 'customer',
-          countryCode: values.countryCode,
-          stateCode: values.stateCode,
-          referral_source: values.referralSource,
-          social_media: values.socialMedia,
+          ...(values.referralSource.trim() ? { referral_source: values.referralSource.trim() } : {}),
+          ...(values.socialMedia.trim() ? { social_media: values.socialMedia.trim() } : {}),
         });
 
         const message =
@@ -198,69 +194,28 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         autoCorrect={false}
         editable={!loading}
       />
-      <AppInput
-        label="Phone (optional)"
-        value={values.phone}
-        onChangeText={(next) => handleChange('phone', next)}
-        error={fieldErrors.phone}
-        keyboardType="phone-pad"
-        editable={!loading}
-      />
-
       {isSeller ? (
-        <AppInput
-          label="Shop / store name *"
-          value={values.storeTitle}
-          onChangeText={(next) => handleChange('storeTitle', next)}
-          error={fieldErrors.storeTitle}
-          editable={!loading}
+        <CountryStateFields
+          value={{
+            country: values.country,
+            state: values.state,
+            countryCode: values.countryCode,
+            stateCode: values.stateCode,
+          }}
+          countryOptions={countryOptions}
+          onChange={(selection) => {
+            handleChange('country', selection.country);
+            handleChange('state', selection.state);
+            handleChange('countryCode', selection.countryCode);
+            handleChange('stateCode', selection.stateCode);
+          }}
+          countryError={fieldErrors.country}
+          disabled={loading}
+          required
+          showState={false}
+          countryLabel="Country"
         />
       ) : null}
-
-      <AppInput
-        label="Street address *"
-        value={values.streetAddress}
-        onChangeText={(next) => handleChange('streetAddress', next)}
-        error={fieldErrors.streetAddress}
-        editable={!loading}
-      />
-      <AppInput
-        label="City *"
-        value={values.city}
-        onChangeText={(next) => handleChange('city', next)}
-        error={fieldErrors.city}
-        autoCapitalize="words"
-        editable={!loading}
-      />
-
-      <CountryStateFields
-        value={{
-          country: values.country,
-          state: values.state,
-          countryCode: values.countryCode,
-          stateCode: values.stateCode,
-        }}
-        countryOptions={countryOptions}
-        onChange={(selection) => {
-          handleChange('country', selection.country);
-          handleChange('state', selection.state);
-          handleChange('countryCode', selection.countryCode);
-          handleChange('stateCode', selection.stateCode);
-        }}
-        countryError={fieldErrors.country}
-        stateError={fieldErrors.state}
-        disabled={loading}
-        required
-      />
-
-      <AppInput
-        label="ZIP / Postal code *"
-        value={values.zipCode}
-        onChangeText={(next) => handleChange('zipCode', next)}
-        error={fieldErrors.zipCode}
-        autoCapitalize="characters"
-        editable={!loading}
-      />
 
       <RegistrationReferralFields
         values={values}
@@ -274,8 +229,8 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         <View style={styles.trialNote}>
           <AppText variant="label">Seller onboarding</AppText>
           <AppText variant="bodySmall" color="textSecondary">
-            New seller accounts include an onboarding period with up to 5 active products. You can set up
-            your shop and list products from this app during onboarding.
+            New seller accounts include an onboarding period with unlimited listings. You can set up your
+            shop and list products from this app during onboarding.
           </AppText>
         </View>
       ) : null}

@@ -41,6 +41,8 @@ import {
 import { resolvePayPalCheckoutCurrency, resolvePayPalConversionRate } from '../utils/paypalCheckoutCurrency';
 import { resolveStripeReturnUrl } from '../utils/resolveStripeReturnUrl';
 import { toStripeAmount } from '../utils/toStripeAmount';
+import { applePayUnavailableCheckoutNotice } from '../constants/applePayUserMessages';
+import { usesKorapayCheckout } from '../constants/checkoutPaymentMethods';
 import { useCheckoutCapture } from './useCheckoutCapture';
 import { usePlaceOrder } from './usePlaceOrder';
 
@@ -814,7 +816,7 @@ export function useCheckoutPayment() {
       try {
         const supported = await checkApplePaySupport();
         if (!supported) {
-          throw new Error('Apple Pay is not available on this device');
+          throw new Error(applePayUnavailableCheckoutNotice(usesKorapayCheckout(currency)));
         }
 
         const clientSecret = await createStripeClientSecret(displayAmount, currency);

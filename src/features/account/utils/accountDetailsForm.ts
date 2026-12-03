@@ -154,7 +154,7 @@ function isValidDobInput(value: string): boolean {
   return !Number.isNaN(date.getTime());
 }
 
-/** Validation aligned with web account-details Yup schema. */
+/** Profile fields required for save; mailing address optional (App Store 5.1.1(v), checkout collects shipping). */
 export function validateAccountDetailsForm(
   values: AccountDetailsFormValues,
 ): AccountDetailsFormErrors {
@@ -177,26 +177,6 @@ export function validateAccountDetailsForm(
   const phoneError = validateOptionalPhone(values.phone);
   if (phoneError) {
     errors.phone = phoneError;
-  }
-
-  if (!values.country.trim()) {
-    errors.country = 'Required';
-  }
-
-  if (!values.state.trim()) {
-    errors.state = 'Required';
-  }
-
-  if (!values.city.trim()) {
-    errors.city = 'Required';
-  }
-
-  if (!values.streetAddress.trim()) {
-    errors.streetAddress = 'Required';
-  }
-
-  if (!values.zipCode.trim()) {
-    errors.zipCode = 'Required';
   }
 
   if (values.dob.trim() && !isValidDobInput(values.dob)) {

@@ -9,6 +9,7 @@ import {
   mapProductToDownloadableForm,
   mapProductToStandardForm,
 } from '../../../seller/products/utils/productFormMappers';
+import { isDownloadableProductManagementBlocked } from '../../../products/utils/downloadableProductManagementPolicy';
 import type { AdminProductDetail } from '../types/adminProductManagement';
 import { resolveAdminProductSellerId } from './adminProductWritePayload';
 
@@ -28,6 +29,13 @@ export interface AdminDuplicateProductValidation {
 
 export function validateAdminProductDuplicatable(source: AdminProductDetail): AdminDuplicateProductValidation {
   const missingFields: string[] = [];
+
+  if (isDownloadableProductManagementBlocked(source.productType)) {
+    return {
+      canDuplicate: false,
+      missingFields: ['productType'],
+    };
+  }
 
   if (!resolveAdminProductSellerId(source.seller)) {
     missingFields.push('seller');

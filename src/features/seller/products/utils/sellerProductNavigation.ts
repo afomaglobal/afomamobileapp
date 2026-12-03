@@ -1,5 +1,6 @@
 import type { Product } from '../../../../services/types/product';
 import type { SellerStackParamList } from '../../../../app/navigation/sellerTypes';
+import { guardDownloadableProductManagementInApp } from '../../../products/utils/downloadableProductManagementPolicy';
 
 type SellerNavigation = {
   navigate: <RouteName extends keyof SellerStackParamList>(
@@ -20,7 +21,7 @@ export function navigateToEditProduct(navigation: SellerNavigation, product: Pro
       navigation.navigate('SellerCustomizableProduct', { productId });
       break;
     case 'Downloadable':
-      navigation.navigate('SellerDownloadableProduct', { productId });
+      guardDownloadableProductManagementInApp(product.productType);
       break;
     case 'Service':
       navigation.navigate('SellerServiceProduct', { productId });

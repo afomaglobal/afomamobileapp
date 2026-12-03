@@ -33,12 +33,15 @@ import { navigateToIncompleteSellerSetup } from '../products/utils/sellerProduct
 import { DOWNLOADABLE_PRODUCT_MIN_IMAGES, DOWNLOADABLE_WIZARD_STEPS } from '../products/utils/productTypeConstants';
 import { SELLER_INVENTORY_OPTIONS } from '../products/utils/standardProductConstants';
 import { canSellerCreateProducts } from '../utils/sellerProductGate';
+import { useBlockDownloadableProductScreen } from '../../products/hooks/useBlockDownloadableProductScreen';
 
 type Props = NativeStackScreenProps<SellerStackParamList, 'SellerDownloadableProduct'>;
 
 const RETURN_TO = authReturnTo.sellerProductType();
 
 export function SellerDownloadableProductScreen({ navigation, route }: Props) {
+  useBlockDownloadableProductScreen(navigation);
+
   const productId = route.params?.productId;
   const isEditMode = Boolean(productId);
   const { isAuthorized, sellerId } = useRequireSeller(RETURN_TO);

@@ -130,7 +130,7 @@ export function LoginScreen({ navigation, route }: Props) {
 
   const handleSubmit = async () => {
 
-    const trimmedEmail = email.trim();
+    const trimmedEmail = email.trim().toLowerCase();
 
     if (!isValidEmail(trimmedEmail)) {
 

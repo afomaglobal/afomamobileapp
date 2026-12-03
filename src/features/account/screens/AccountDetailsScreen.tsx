@@ -27,6 +27,10 @@ import { resolveBackendUserDocumentId } from '../../auth/utils/resolveBackendUse
 import { AccountGenderSelector } from '../components/AccountGenderSelector';
 import { useAccountDetails } from '../hooks/useAccountDetails';
 import { useDeleteAccount } from '../hooks/useDeleteAccount';
+import {
+  BUYER_ACCOUNT_DELETE_SUMMARY,
+  SELLER_ACCOUNT_DELETE_SUMMARY,
+} from '../utils/accountDeletion';
 import { buildStorefrontAccountDeletionUrl } from '../../../utils/storefrontUrl';
 
 type Props = NativeStackScreenProps<ShoppingStackParamList, 'AccountDetails'>;
@@ -64,7 +68,12 @@ export function AccountDetailsScreen(_props: Props) {
     saveProfile,
     retry,
   } = useAccountDetails(authUserId, user);
-  const { confirmAndDelete, isDeleting, error: deleteError } = useDeleteAccount(authUserId);
+  const {
+    confirmAndDelete,
+    isDeleting,
+    error: deleteError,
+    isSellerDeletion,
+  } = useDeleteAccount(authUserId);
 
   const countryStateValue = useMemo(
     () => ({
@@ -192,7 +201,11 @@ export function AccountDetailsScreen(_props: Props) {
         </AppCard>
 
         <AppCard variant="flat">
-          <SectionTitle>Address</SectionTitle>
+          <SectionTitle>Address (optional)</SectionTitle>
+          <AppText variant="bodySmall" color="textSecondary" style={styles.addressHint}>
+            Add a saved address here if you like. Checkout will ask for delivery details when you place an
+            order.
+          </AppText>
 
           <View style={styles.fieldGroup}>
             <CountryStateFields
@@ -202,11 +215,10 @@ export function AccountDetailsScreen(_props: Props) {
               countryError={fieldErrors.country}
               stateError={fieldErrors.state}
               disabled={isSaving}
-              required
             />
             <AppInput
               tone="surface"
-              label="City *"
+              label="City"
               value={values.city}
               onChangeText={(text) => updateField('city', text)}
               onFocus={onFieldFocus}
@@ -216,7 +228,7 @@ export function AccountDetailsScreen(_props: Props) {
             />
             <AppInput
               tone="surface"
-              label="Street Address *"
+              label="Street Address"
               value={values.streetAddress}
               onChangeText={(text) => updateField('streetAddress', text)}
               onFocus={onFieldFocus}
@@ -225,7 +237,7 @@ export function AccountDetailsScreen(_props: Props) {
             />
             <AppInput
               tone="surface"
-              label="Zip/Postal Code *"
+              label="Zip/Postal Code"
               value={values.zipCode}
               onChangeText={(text) => updateField('zipCode', text)}
               onFocus={onFieldFocus}
@@ -245,10 +257,9 @@ export function AccountDetailsScreen(_props: Props) {
       />
 
         <AppCard style={styles.dangerCard}>
-          <SectionTitle>Delete account</SectionTitle>
+          <SectionTitle>{isSellerDeletion ? 'Delete seller account' : 'Delete account'}</SectionTitle>
           <AppText variant="bodySmall" color="textSecondary" style={styles.dangerCopy}>
-            Permanently delete your account and personal shopping data. Financial and order records may be
-            retained as described in our privacy policy.
+            {isSellerDeletion ? SELLER_ACCOUNT_DELETE_SUMMARY : BUYER_ACCOUNT_DELETE_SUMMARY}
           </AppText>
           <Pressable
             accessibilityRole="link"
@@ -296,6 +307,9 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     textTransform: 'uppercase',
     marginBottom: spacing.md,
+  },
+  addressHint: {
+    marginBottom: spacing.sm,
   },
   fieldGroup: {
     gap: spacing.md,

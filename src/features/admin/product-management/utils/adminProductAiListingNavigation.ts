@@ -1,4 +1,5 @@
 import type { AdminNavigation } from '../../navigation/adminTypes';
+import { guardDownloadableProductManagementInApp } from '../../../products/utils/downloadableProductManagementPolicy';
 import { clearAdminProductAiPrefill } from '../state/adminProductAiPrefill';
 import type { AdminProductAiListingType } from '../types/adminProductAiPrefill';
 
@@ -7,6 +8,9 @@ export function navigateToAdminProductAiListing(
   productType: AdminProductAiListingType,
   sellerId?: string,
 ): void {
+  if (!guardDownloadableProductManagementInApp(productType)) {
+    return;
+  }
   navigation.navigate('AdminProductAiListing', {
     productType,
     sellerId: sellerId?.trim() || undefined,
@@ -31,7 +35,7 @@ export function navigateToAdminProductWizardAfterAiPrefill(
   }
 
   if (productType === 'Downloadable') {
-    navigation.navigate('AdminDownloadableProduct', params);
+    guardDownloadableProductManagementInApp(productType);
     return;
   }
 

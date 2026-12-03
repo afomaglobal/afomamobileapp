@@ -157,7 +157,7 @@ export function SellerPlanStatusScreen({ route }: Props) {
           <View style={styles.infoRow}>
             <Ionicons name="information-circle-outline" size={18} color={colors.textSecondary} />
             <AppText variant="bodySmall" color="textSecondary" style={styles.infoText}>
-              Plan changes aren&apos;t available in the app.
+              This screen is read-only. Seller membership changes can&apos;t be made here.
             </AppText>
           </View>
         </>

@@ -12,10 +12,7 @@ import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { useRequireAdmin } from '../../hooks/useRequireAdmin';
 import { AdminListingOptionCard } from '../components/AdminListingOptionCard';
 import type { AdminProductListingCategory } from '../types/adminProductCreate';
-import {
-  navigateToAdminProductSubtypePicker,
-  navigateToAdminProductWizard,
-} from '../utils/adminProductCreateNavigation';
+import { navigateToAdminProductSubtypePicker } from '../utils/adminProductCreateNavigation';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminProductType'>;
 
@@ -28,16 +25,11 @@ export function AdminProductTypeScreen({ navigation, route }: Props) {
   const [category, setCategory] = useState<AdminProductListingCategory | null>(null);
 
   const handleContinue = () => {
-    if (!category) {
+    if (category !== 'physical') {
       return;
     }
 
-    if (category === 'physical') {
-      navigateToAdminProductSubtypePicker(navigation, sellerId);
-      return;
-    }
-
-    navigateToAdminProductWizard(navigation, 'Downloadable', sellerId);
+    navigateToAdminProductSubtypePicker(navigation, sellerId);
   };
 
   if (!isAuthorized) {
@@ -56,7 +48,8 @@ export function AdminProductTypeScreen({ navigation, route }: Props) {
             What are you listing?
           </AppText>
           <AppText variant="bodySmall" color="textSecondary">
-            Choose the type of product you want to list.
+            Choose the type of product you want to list. Downloadable products are managed on the
+            website.
           </AppText>
         </View>
 
@@ -69,14 +62,6 @@ export function AdminProductTypeScreen({ navigation, route }: Props) {
             icon={<Ionicons name="cube-outline" size={24} color={colors.textInverse} />}
           />
 
-          <AdminListingOptionCard
-            title="Digital product"
-            description="Downloadable files and digital goods."
-            selected={category === 'digital'}
-            onPress={() => setCategory('digital')}
-            iconBackgroundColor={colors.secondary}
-            icon={<Ionicons name="cloud-download-outline" size={24} color={colors.textInverse} />}
-          />
         </View>
       </View>
 

@@ -2,6 +2,7 @@ import type { SellerNavigation } from '../../../../app/navigation/sellerTypes';
 import type { AdminProductAiListingType } from '../../../admin/product-management/types/adminProductAiPrefill';
 import { fetchSellerMembership } from '../../membership/api/sellerMembershipApi';
 import { canOfferSellerAiListing } from './sellerAiListingAccess';
+import { guardDownloadableProductManagementInApp } from '../../../products/utils/downloadableProductManagementPolicy';
 import { navigateToSellerProductAiListing } from './sellerProductAiListingNavigation';
 import { navigateToSellerProductWizard } from './sellerProductWizardNavigation';
 
@@ -24,6 +25,10 @@ export async function navigateToSellerNewListingCreate(
   productType: AdminProductAiListingType,
   sellerId?: string,
 ): Promise<void> {
+  if (!guardDownloadableProductManagementInApp(productType)) {
+    return;
+  }
+
   let offerAi = false;
 
   if (sellerId?.trim()) {

@@ -47,7 +47,8 @@ export function SellerSellingStatusBanner({
         <View style={styles.text}>
           <AppText variant="label">Onboarding ends {formatTrialEnd(membership.trialEndsAt)}</AppText>
           <AppText variant="bodySmall" color="textSecondary">
-            You can have up to {membership.trialMaxActiveProducts ?? 5} active products during onboarding.
+            You can list products during onboarding. When it ends, selling may pause until your seller
+            account is active again.
           </AppText>
         </View>
       </View>

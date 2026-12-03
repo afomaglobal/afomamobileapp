@@ -114,7 +114,7 @@ export function SellerProductAiListingScreen({ navigation, route }: Props) {
 
     productType === 'Service'
 
-      ? 'Upload at least one photo. AI will draft the service name, description, category, duration, and SEO fields — same as the web seller form.'
+      ? 'Upload at least one photo. AI will draft the service name, description, category, duration, and SEO fields for you to review.'
 
       : `${PRODUCT_TYPE_LABELS[productType]} — upload photos and AI will draft the title, description, and SEO fields. You review everything before saving.`;
 

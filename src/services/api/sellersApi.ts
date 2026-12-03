@@ -4,7 +4,9 @@ import type { Seller, SellerByIdsRequest, SellerByIdsResponse } from '../types/s
 import type { Review } from '../types/review';
 import type { PaginationParams } from '../types/common';
 import { apiClient } from './client';
-import { apiGet, apiPost, apiPut } from './request';
+import { resolveRequestAccessToken } from './client';
+import { withBearerAuthHeaders } from './authenticatedRequest';
+import { apiDelete, apiGet, apiPost, apiPut } from './request';
 import { excludeHiddenProducts } from '../../features/products/utils/mobileCatalogPolicy';
 import { toApiError } from './errors';
 import { resolveUserProfileImageUrl } from '../../utils/resolveUserProfileImageUrl';
@@ -14,6 +16,20 @@ export type SellerProfileUpdatePayload = Record<string, unknown> & {
   data?: string;
   profileSetup?: Partial<SellerProfile['profileSetup']>;
 };
+
+async function sellerPrivateAuthConfig(accessToken?: string | null) {
+  const token = accessToken?.trim() || (await resolveRequestAccessToken());
+  return withBearerAuthHeaders(token);
+}
+
+/** DELETE /sellers/me/account — purge seller profile, listings, and linked user (web parity). */
+export async function deleteMySellerAccount(accessToken?: string | null): Promise<{ message: string }> {
+  return apiDelete<{ message: string }>(
+    '/sellers/me/account',
+    await sellerPrivateAuthConfig(accessToken),
+    'Failed to delete seller account',
+  );
+}
 
 /** GET /sellers/user/{userId} — restore seller session fields after profile sync. */
 export async function getSellerByUserId(userId: string): Promise<SellerProfile> {

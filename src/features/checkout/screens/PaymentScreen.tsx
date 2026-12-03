@@ -51,6 +51,7 @@ import type { PaymentMethodId } from '../components/PaymentMethodOption';
 import { PaymentMethodPicker, type PaymentMethodPickerItem } from '../components/PaymentMethodPicker';
 import { PaymentMethodPickerFooter } from '../components/PaymentMethodPickerFooter';
 import { PaymentScreenHeader } from '../components/PaymentScreenHeader';
+import { applePayUnavailablePickerSubtitle } from '../constants/applePayUserMessages';
 import { usesKorapayCheckout } from '../constants/checkoutPaymentMethods';
 import {
   cartAllowsPayAtVenue,
@@ -262,7 +263,8 @@ function PaymentScreenBody({ route }: Props) {
     }
 
     if (showOnlinePaymentMethods) {
-      if (Platform.OS === 'ios') {
+      // Korapay corridors (e.g. NGN): omit a greyed-out Apple Pay row when Stripe can't offer it.
+      if (Platform.OS === 'ios' && (!showKorapay || applePayEnabled)) {
         methods.push({
           id: 'applepay',
           label: 'Apple Pay',
@@ -270,7 +272,7 @@ function PaymentScreenBody({ route }: Props) {
           subtitle: applePayEnabled
             ? 'Fast checkout on iPhone'
             : applePayBuildReady
-              ? 'Apple Pay is not available on this device'
+              ? applePayUnavailablePickerSubtitle(showKorapay)
               : 'Requires a development build',
           disabled: !applePayEnabled,
         });

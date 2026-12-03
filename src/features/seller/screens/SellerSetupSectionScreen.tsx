@@ -385,7 +385,15 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
             <AppText variant="bodyMedium" style={styles.subsectionTitle}>
               Shop details
             </AppText>
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Store title" value={form.storeTitle} onChangeText={(v) => updateField('storeTitle', v)} onFocus={onFieldFocus} placeholder="Enter shop title" />
+            <AppInput
+              tone={SELLER_SETUP_FIELD_TONE}
+              label="Store title *"
+              value={form.storeTitle}
+              onChangeText={(v) => updateField('storeTitle', v)}
+              onFocus={onFieldFocus}
+              error={fieldErrors.storeTitle}
+              placeholder="Enter shop title"
+            />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Store description *" value={form.storeDesc} onChangeText={(v) => updateField('storeDesc', v)} onFocus={onFieldFocus} error={fieldErrors.storeDesc} multiline numberOfLines={4} placeholder="Describe your company" style={styles.textArea} />
             <AppText variant="caption" color="textSecondary">
               Maximum 1000 characters allowed.

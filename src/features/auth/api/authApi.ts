@@ -4,7 +4,9 @@ import type { RequestOtpResponse, VerifyOtpResponse } from '../types';
 
 export async function requestOtp(email: string): Promise<RequestOtpResponse> {
   try {
-    const response = await apiClient.post<RequestOtpResponse>('/users/login', { email: email.trim() });
+    const response = await apiClient.post<RequestOtpResponse>('/users/login', {
+      email: email.trim().toLowerCase(),
+    });
     return response.data;
   } catch (error) {
     throw toApiError(error, 'Sign-in request failed');

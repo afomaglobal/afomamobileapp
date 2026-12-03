@@ -59,7 +59,7 @@ export function SellerListingManagementScreen({ navigation }: Props) {
       showsVerticalScrollIndicator={false}
     >
       <AppText variant="bodySmall" color="textSecondary" style={styles.lead}>
-        Manage product and service listings the same way as on the web seller dashboard.
+        Manage product and service listings from your seller tools.
       </AppText>
 
       <View style={styles.section}>

@@ -1,6 +1,7 @@
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import type { AdminStackParamList } from '../../navigation/adminTypes';
+import { guardDownloadableProductManagementInApp } from '../../../products/utils/downloadableProductManagementPolicy';
 import type { AdminProductListItem } from '../types/adminProductManagement';
 import { resolveAdminProductSellerId } from './adminProductWritePayload';
 
@@ -36,8 +37,8 @@ export function navigateToAdminProductEditById(
   }
 
   if (productType === 'Downloadable') {
-    navigation.navigate('AdminDownloadableProduct', params);
-    return true;
+    guardDownloadableProductManagementInApp(productType);
+    return false;
   }
 
   if (productType === 'Customizable') {
@@ -106,7 +107,6 @@ export function navigateToAdminProductVariationsFromDetail(
 export function canAdminEditProductType(productType?: string): boolean {
   return (
     productType === 'Standard' ||
-    productType === 'Downloadable' ||
     productType === 'Customizable' ||
     productType === 'Service'
   );

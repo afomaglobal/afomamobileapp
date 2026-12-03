@@ -92,14 +92,12 @@ export function RegistrationReferralFields({
   }, [buyerOptions, sellerOptions, values.referralSource]);
 
   const referralMemberLabel =
-    values.referralSource === 'referred_by_seller'
-      ? 'Referred by seller *'
-      : 'Referred by buyer *';
+    values.referralSource === 'referred_by_seller' ? 'Referred by seller *' : 'Referred by buyer *';
 
   return (
     <View style={styles.container}>
       <SelectField
-        label="How did you hear about us? *"
+        label="How did you hear about us? (optional)"
         value={values.referralSource}
         options={REFERRAL_SOURCE_OPTIONS}
         onChange={(next) => {

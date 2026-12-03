@@ -4,13 +4,9 @@ import type {
   RegistrationFormErrors,
   RegistrationFormValues,
 } from '../types/registration';
-import { isValidEmail, validateOptionalPhone } from './validation';
+import { isValidEmail } from './validation';
 
 const NAME_PATTERN = /^[a-zA-Z\s]+$/;
-
-function requireText(value: string, message = 'Required'): string | undefined {
-  return value.trim() ? undefined : message;
-}
 
 export function validateRegistrationForm(
   values: RegistrationFormValues,
@@ -36,44 +32,17 @@ export function validateRegistrationForm(
     errors.email = 'Invalid email address';
   }
 
-  const phoneError = validateOptionalPhone(values.phone);
-  if (phoneError) {
-    errors.phone = phoneError;
-  }
-
-  if (!values.streetAddress.trim()) {
-    errors.streetAddress = 'Required';
-  }
-
-  if (!values.city.trim()) {
-    errors.city = 'Required';
-  }
-
-  if (!values.country.trim()) {
+  // Mailing address is not required at sign-up (App Store 5.1.1(v)); collected at checkout or in account settings.
+  if (accountType === 'seller' && !values.country.trim()) {
     errors.country = 'Required';
   }
 
-  if (!values.state.trim()) {
-    errors.state = 'Required';
-  }
-
-  if (!values.zipCode.trim()) {
-    errors.zipCode = 'Required';
-  }
-
-  if (!values.referralSource.trim()) {
-    errors.referralSource = 'Required';
-  }
-
+  // Referral is optional at sign-up (App Store 5.1.1(v)); member is required only when they pick a referral type.
   if (requiresReferralMember(values.referralSource) && !values.referralId.trim()) {
     errors.referralId =
       values.referralSource === 'referred_by_seller'
         ? 'Select the seller who referred you'
         : 'Select the buyer who referred you';
-  }
-
-  if (accountType === 'seller' && !values.storeTitle.trim()) {
-    errors.storeTitle = 'Required';
   }
 
   if (!values.agree) {

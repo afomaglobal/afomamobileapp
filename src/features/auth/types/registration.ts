@@ -4,7 +4,6 @@ export interface RegistrationFormValues {
   firstName: string;
   lastName: string;
   email: string;
-  phone: string;
   streetAddress: string;
   city: string;
   country: string;
@@ -16,7 +15,6 @@ export interface RegistrationFormValues {
   referralId: string;
   socialMedia: string;
   socialMediaHandle: string;
-  storeTitle: string;
   agree: boolean;
 }
 
@@ -29,7 +27,6 @@ export function createEmptyRegistrationFormValues(): RegistrationFormValues {
     firstName: '',
     lastName: '',
     email: '',
-    phone: '',
     streetAddress: '',
     city: '',
     country: '',
@@ -41,7 +38,6 @@ export function createEmptyRegistrationFormValues(): RegistrationFormValues {
     referralId: '',
     socialMedia: '',
     socialMediaHandle: '',
-    storeTitle: '',
     agree: false,
   };
 }

@@ -34,12 +34,15 @@ import { SELLER_INVENTORY_OPTIONS } from '../../../seller/products/utils/standar
 import { AdminSellerPickerField } from '../components/AdminSellerPickerField';
 import { useAdminDownloadableProductWizard } from '../hooks/useAdminDownloadableProductWizard';
 import { useAdminSellerPicker } from '../hooks/useAdminSellerPicker';
+import { useBlockDownloadableProductScreen } from '../../../products/hooks/useBlockDownloadableProductScreen';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminDownloadableProduct'>;
 
 const RETURN_TO = authReturnTo.adminProductManagement();
 
 export function AdminDownloadableProductScreen({ navigation, route }: Props) {
+  useBlockDownloadableProductScreen(navigation);
+
   const productId = route.params?.productId;
   const routeSellerId = route.params?.sellerId;
   const initialProduct = route.params?.initialProduct;

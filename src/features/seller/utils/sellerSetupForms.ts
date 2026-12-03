@@ -189,6 +189,7 @@ export function validateSellerDetailsForm(
   values: SellerDetailsFormValues,
 ): Partial<Record<keyof SellerDetailsFormValues, string>> {
   const errors: Partial<Record<keyof SellerDetailsFormValues, string>> = {};
+  if (!values.storeTitle.trim()) errors.storeTitle = 'Required';
   if (!values.storeDesc.trim()) errors.storeDesc = 'Required';
   if (values.storeDesc.length > 1000) errors.storeDesc = 'Max 1000 characters';
   return errors;

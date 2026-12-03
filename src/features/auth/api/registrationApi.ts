@@ -12,17 +12,17 @@ export interface RegisterBuyerPayload {
   firstName: string;
   lastName: string;
   email: string;
-  country: string;
-  state: string;
-  city: string;
-  ZipCode: string;
   phone?: string;
-  streetAddress: string;
   userRole: 'customer';
-  countryCode: string;
-  stateCode: string;
-  referral_source: string;
-  social_media: string;
+  referral_source?: string;
+  social_media?: string;
+  country?: string;
+  state?: string;
+  city?: string;
+  ZipCode?: string;
+  streetAddress?: string;
+  countryCode?: string;
+  stateCode?: string;
 }
 
 export interface RegisterSellerPayload {
@@ -32,19 +32,19 @@ export interface RegisterSellerPayload {
   email: string;
   phone?: string;
   country: string;
-  state: string;
-  city: string;
-  storeTitle: string;
-  ZipCode: string;
-  streetAddress: string;
+  state?: string;
+  city?: string;
+  storeTitle?: string;
+  ZipCode?: string;
+  streetAddress?: string;
   userRole: 'seller';
   status: 'Approved';
   countryCode: string;
-  stateCode: string;
-  referral_source: string;
-  referral_id: string | null;
-  social_media: string;
-  social_media_handle: string;
+  stateCode?: string;
+  referral_source?: string;
+  referral_id?: string | null;
+  social_media?: string;
+  social_media_handle?: string;
   membershipTier?: SellerMembershipTierId;
   billingCycle?: SellerBillingCycle;
 }

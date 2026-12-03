@@ -23,9 +23,13 @@ export interface CountryStateFieldsProps {
   stateError?: string;
   disabled?: boolean;
   required?: boolean;
+  /** When set, overrides whether state shows as required (defaults to `required`). */
+  stateRequired?: boolean;
   tone?: 'default' | 'surface';
   style?: StyleProp<ViewStyle>;
   countryOptions?: SelectOption[];
+  /** When false, only the country field is shown (e.g. seller sign-up). */
+  showState?: boolean;
   /** Use sibling picker sheets when fields are inside another modal. */
   hostedPickers?: boolean;
   onOpenCountryPicker?: () => void;
@@ -43,9 +47,11 @@ export function CountryStateFields({
   stateError,
   disabled = false,
   required = false,
+  stateRequired,
   tone = 'default',
   style,
   countryOptions,
+  showState = true,
   hostedPickers = false,
   onOpenCountryPicker,
   onOpenStatePicker,
@@ -64,8 +70,9 @@ export function CountryStateFields({
     [normalizedValue.countryCode],
   );
 
+  const stateReq = stateRequired ?? required;
   const countryFieldLabel = required ? `${countryLabel} *` : countryLabel;
-  const stateFieldLabel = required ? `${stateLabel} *` : stateLabel;
+  const stateFieldLabel = stateReq ? `${stateLabel} *` : stateLabel;
 
   const handleCountryChange = (countryName: string) => {
     onChange(createCountryStateSelection(countryName));
@@ -96,19 +103,21 @@ export function CountryStateFields({
         hostedPicker={hostedPickers}
         onOpenPicker={onOpenCountryPicker}
       />
-      <SelectField
-        label={stateFieldLabel}
-        value={normalizedValue.state}
-        options={stateOptions}
-        onChange={handleStateChange}
-        placeholder={statePlaceholder}
-        error={stateError}
-        disabled={disabled || !normalizedValue.countryCode}
-        tone={tone}
-        modalTitle={stateLabel}
-        hostedPicker={hostedPickers}
-        onOpenPicker={onOpenStatePicker}
-      />
+      {showState ? (
+        <SelectField
+          label={stateFieldLabel}
+          value={normalizedValue.state}
+          options={stateOptions}
+          onChange={handleStateChange}
+          placeholder={statePlaceholder}
+          error={stateError}
+          disabled={disabled || !normalizedValue.countryCode}
+          tone={tone}
+          modalTitle={stateLabel}
+          hostedPicker={hostedPickers}
+          onOpenPicker={onOpenStatePicker}
+        />
+      ) : null}
     </View>
   );
 }
