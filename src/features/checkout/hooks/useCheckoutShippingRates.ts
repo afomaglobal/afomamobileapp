@@ -102,6 +102,8 @@ export function useCheckoutShippingRates(
   const [loadedGroupsRequestKey, setLoadedGroupsRequestKey] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Set with `error` when a seller can't deliver to this address; retrying can't fix that.
+  const [deliveryBlockError, setDeliveryBlockError] = useState<string | null>(null);
   const cartRef = useRef(cart);
   const hasLoadedRatesRef = useRef(false);
   const lastRequestKeyRef = useRef<string | null>(null);
@@ -283,13 +285,13 @@ export function useCheckoutShippingRates(
 
       if (blockedSellers.length > 0) {
         // Same rule as web: the buyer removes that seller's items to continue.
-        setError(
-          blockedSellers
-            .map(({ sellerName, message }) =>
-              `${sellerName ? `${sellerName}: ` : ''}${message} Kindly remove this seller's items from the cart to proceed.`,
-            )
-            .join(' '),
-        );
+        const blockMessage = blockedSellers
+          .map(({ sellerName, message }) =>
+            `${sellerName ? `${sellerName}: ` : ''}${message} Kindly remove this seller's items from the cart to proceed.`,
+          )
+          .join(' ');
+        setDeliveryBlockError(blockMessage);
+        setError(blockMessage);
       } else if (nextGroups.length === 0) {
         setError('No shipping options are available for this address.');
       } else if (nextGroups.length < shippableSellerGroups.length) {
@@ -439,6 +441,8 @@ export function useCheckoutShippingRates(
     isLoading,
     isRefreshingRates,
     error,
+    /** False when the error is a seller that can't deliver here (retrying won't help). */
+    canRetry: !error || error !== deliveryBlockError,
     loadedGroupsRequestKey,
     retry: fetchRates,
   };

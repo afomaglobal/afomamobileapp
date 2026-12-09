@@ -9,6 +9,8 @@ interface ShippingOptionsSectionProps {
   isLoading: boolean;
   error: string | null;
   onRetry: () => void;
+  /** Hide "Try again" when retrying can't help (seller doesn't deliver here). */
+  canRetry?: boolean;
   canFetchRates: boolean;
   hasMultipleSellers: boolean;
 }
@@ -20,6 +22,7 @@ export function ShippingOptionsSection({
   isLoading,
   error,
   onRetry,
+  canRetry = true,
   canFetchRates,
   hasMultipleSellers,
 }: ShippingOptionsSectionProps) {
@@ -44,9 +47,11 @@ export function ShippingOptionsSection({
     return (
       <View style={styles.stateBox}>
         <Text style={styles.errorText}>{error}</Text>
-        <Pressable style={styles.retryButton} onPress={onRetry}>
-          <Text style={styles.retryButtonText}>Try again</Text>
-        </Pressable>
+        {canRetry ? (
+          <Pressable style={styles.retryButton} onPress={onRetry}>
+            <Text style={styles.retryButtonText}>Try again</Text>
+          </Pressable>
+        ) : null}
       </View>
     );
   }

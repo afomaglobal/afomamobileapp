@@ -106,6 +106,7 @@ function CheckoutScreenBody(_props: Props) {
     isLoading: isShippingLoading,
     error: shippingError,
     retry: retryShipping,
+    canRetry: canRetryShipping,
   } = useCheckoutShippingRates(
     cart,
     shippingAddress,
@@ -418,6 +419,7 @@ function CheckoutScreenBody(_props: Props) {
                 isLoading={isShippingLoading}
                 error={shippingError}
                 onRetry={() => void retryShipping()}
+                canRetry={canRetryShipping}
                 canFetchRates={canFetchRates}
                 hasMultipleSellers={hasMultipleSellers}
               />
