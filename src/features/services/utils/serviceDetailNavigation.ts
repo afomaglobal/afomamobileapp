@@ -6,8 +6,6 @@ import type { Product } from '../../../services/types/product';
 import { getProductRouteId } from '../../products/utils/productDisplay';
 import { isServiceProduct } from './isServiceProduct';
 
-const DEFAULT_SERVICE_VERTICAL_SLUG = 'beauty-and-personal-care';
-
 export function getServiceDetailRouteParams(
   product: Product,
 ): ShoppingStackParamList['ServiceDetail'] | null {
@@ -15,7 +13,7 @@ export function getServiceDetailRouteParams(
     return null;
   }
 
-  const verticalSlug = product.Category?.slug?.trim() || DEFAULT_SERVICE_VERTICAL_SLUG;
+  const verticalSlug = product.Category?.slug?.trim() || '';
   const subSlug = product.SubCategory?.slug?.trim() || '';
   const serviceSlug = product.slug?.trim();
   const productId = getProductRouteId(product);

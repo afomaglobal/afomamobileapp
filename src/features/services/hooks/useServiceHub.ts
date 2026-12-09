@@ -11,10 +11,14 @@ import {
   fetchServiceVerticalBySlug,
   fetchServicesByCategoryId,
 } from '../api/servicesApi';
-import { DEFAULT_SERVICE_VERTICAL_SLUG } from '../utils/serviceBookingConstants';
+import { resolveDefaultServiceVerticalSlug } from '../utils/serviceCategoryConfig';
 import type { ServiceSubcategory, ServiceVertical } from '../types/service';
 
-export function useServiceHub(verticalSlug = DEFAULT_SERVICE_VERTICAL_SLUG) {
+/**
+ * Loads a service vertical and its listings. Without `verticalSlug`, opens the first service
+ * vertical from the API (no hardcoded category slug).
+ */
+export function useServiceHub(verticalSlug?: string) {
   const [vertical, setVertical] = useState<ServiceVertical | null>(null);
   const [subcategories, setSubcategories] = useState<ServiceSubcategory[]>([]);
   const [rawServices, setRawServices] = useState<Product[]>([]);
@@ -35,7 +39,16 @@ export function useServiceHub(verticalSlug = DEFAULT_SERVICE_VERTICAL_SLUG) {
     setIsRefreshing(true);
     setError(null);
     try {
-      const detail = await fetchServiceVerticalBySlug(verticalSlug);
+      const slug = verticalSlug || (await resolveDefaultServiceVerticalSlug());
+      if (!slug) {
+        setVertical(null);
+        setSubcategories([]);
+        setRawServices([]);
+        setHasMore(false);
+        return;
+      }
+
+      const detail = await fetchServiceVerticalBySlug(slug);
       const nextVertical = detail.vertical ?? null;
       setVertical(nextVertical);
       setSubcategories(detail.subcategories ?? []);

@@ -1,64 +1,30 @@
-import { useMemo, useState } from 'react';
-import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '../../../components/ui/AppText';
 import { colors, spacing } from '../../../design-system';
-import { getBrowseCategoryImageSource } from '../utils/categoryImage';
+import { useCategoryImage } from '../utils/categoryImage';
 import { getCategoryBannerColor } from '../utils/categoryBannerTheme';
-import {
-  getCategoryPlaceholderImageUrl,
-  getSubCategoryImageUrl,
-} from '../utils/subCategoryImage';
 
 export const CATEGORY_BANNER_HEIGHT = 120;
 
 export interface CategoryBannerCardProps {
   name: string;
-  slug?: string;
+  /** Category `image` from the API; without one the colour block is shown. */
+  image?: string;
   colorIndex?: number;
   expanded?: boolean;
   onPress: () => void;
 }
 
-function getRemoteCategoryImageUri(slug: string | undefined): string {
-  return getSubCategoryImageUrl(slug);
-}
-
 export function CategoryBannerCard({
   name,
-  slug,
+  image,
   colorIndex = 0,
   expanded = false,
   onPress,
 }: CategoryBannerCardProps) {
   const bannerColor = getCategoryBannerColor(colorIndex);
-  const localSource = useMemo(() => getBrowseCategoryImageSource(slug, name), [name, slug]);
-  const placeholderUri = getCategoryPlaceholderImageUrl();
-  const [useRemoteFallback, setUseRemoteFallback] = useState(false);
-  const [usePlaceholderFallback, setUsePlaceholderFallback] = useState(false);
-
-  const imageSource = useMemo<ImageSourcePropType>(() => {
-    if (localSource && !useRemoteFallback && !usePlaceholderFallback) {
-      return localSource;
-    }
-
-    if (!usePlaceholderFallback) {
-      return { uri: getRemoteCategoryImageUri(slug) };
-    }
-
-    return { uri: placeholderUri };
-  }, [localSource, placeholderUri, slug, usePlaceholderFallback, useRemoteFallback]);
-
-  const handleImageError = () => {
-    if (localSource && !useRemoteFallback) {
-      setUseRemoteFallback(true);
-      return;
-    }
-
-    if (!usePlaceholderFallback) {
-      setUsePlaceholderFallback(true);
-    }
-  };
+  const { source, isPlaceholder, onError } = useCategoryImage(image);
 
   return (
     <Pressable
@@ -70,12 +36,14 @@ export function CategoryBannerCard({
     >
       <View style={[styles.colorFallback, { backgroundColor: bannerColor }]} />
 
-      <Image
-        source={imageSource}
-        style={styles.backgroundImage}
-        resizeMode="cover"
-        onError={handleImageError}
-      />
+      {isPlaceholder ? null : (
+        <Image
+          source={source}
+          style={styles.backgroundImage}
+          resizeMode="cover"
+          onError={onError}
+        />
+      )}
 
       <View style={styles.scrim} pointerEvents="none" />
       <View style={styles.titleWrap} pointerEvents="none">

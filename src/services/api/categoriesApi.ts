@@ -1,4 +1,4 @@
-import type { Category, CategoryListResponse } from '../types/category';
+import type { Category, CategoryListResponse, LiveCategory } from '../types/category';
 import { apiGet } from './request';
 import { excludeHiddenCategories } from '../../features/products/utils/mobileCatalogPolicy';
 
@@ -47,15 +47,34 @@ export async function getChildCategoriesByParent(parentId: string): Promise<Cate
   );
 }
 
-type LiveCategoriesResponse = { paths?: string[] };
+type LiveCategoriesResponse = { paths?: string[]; categories?: LiveCategory[] };
+
+export interface LiveCategoriesData {
+  /** Lower-cased slug paths: "category", "category/sub", "category/sub/child". */
+  paths: Set<string>;
+  /**
+   * Live category tree in display order (admin sortOrder, then name), with hidden categories
+   * removed. Null when the backend only returns paths (older backend).
+   */
+  categories: LiveCategory[] | null;
+}
+
+function excludeHiddenLiveCategories(categories: LiveCategory[]): LiveCategory[] {
+  return excludeHiddenCategories(categories).map((category) => ({
+    ...category,
+    subCategories: excludeHiddenCategories(category.subCategories ?? []).map((sub) => ({
+      ...sub,
+      childCategories: excludeHiddenCategories(sub.childCategories ?? []),
+    })),
+  }));
+}
 
 /**
- * Slug paths of categories that have live products — "category", "category/sub",
- * "category/sub/child" (GET /products/live-categories). Shoppers only see these.
+ * Categories that have live products (GET /products/live-categories). Shoppers only see these.
  * Returns null when the list can't be loaded (e.g. an older backend), so callers can
  * fall back to not filtering instead of showing no categories at all.
  */
-export async function getLiveCategoryPaths(): Promise<Set<string> | null> {
+export async function getLiveCategories(): Promise<LiveCategoriesData | null> {
   try {
     const data = await apiGet<LiveCategoriesResponse>(
       '/products/live-categories',
@@ -63,7 +82,12 @@ export async function getLiveCategoryPaths(): Promise<Set<string> | null> {
       'Failed to load categories',
     );
     if (!Array.isArray(data?.paths)) return null;
-    return new Set(data.paths.map((path) => String(path).toLowerCase()));
+    return {
+      paths: new Set(data.paths.map((path) => String(path).toLowerCase())),
+      categories: Array.isArray(data.categories)
+        ? excludeHiddenLiveCategories(data.categories)
+        : null,
+    };
   } catch {
     return null;
   }

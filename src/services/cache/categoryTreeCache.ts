@@ -6,11 +6,11 @@ import {
 import {
   getCategories,
   getChildCategories,
-  getLiveCategoryPaths,
+  getLiveCategories,
   getSubCategories,
 } from '../api/categoriesApi';
 import { getErrorMessage } from '../api/errors';
-import type { Category } from '../types/category';
+import type { Category, LiveCategory } from '../types/category';
 import { getCategorySectionsCache, setCategorySectionsCache } from './screenCache';
 
 type RawCategory = Category & {
@@ -38,12 +38,32 @@ function normalizeArray(data: unknown): RawCategory[] {
   return Array.isArray(data) ? (data as RawCategory[]) : [];
 }
 
+/** Keeps the fields the app uses, including admin-edited display fields (image, order...). */
 function normalizeCategory(raw: RawCategory): Category {
-  return {
+  const category: Category = {
     _id: raw._id,
     slug: raw.slug,
     name: raw.name ?? raw.SubCategoryName ?? raw.ChildCategoryName,
   };
+  for (const key of [
+    'vertical',
+    'image',
+    'imageAlt',
+    'overviewTitle',
+    'overviewText',
+  ] as const) {
+    const value = raw[key];
+    if (typeof value === 'string' && value.trim() !== '') {
+      category[key] = value;
+    }
+  }
+  if (typeof raw.sortOrder === 'number' && Number.isFinite(raw.sortOrder)) {
+    category.sortOrder = raw.sortOrder;
+  }
+  if (typeof raw.productCount === 'number') {
+    category.productCount = raw.productCount;
+  }
+  return category;
 }
 
 function getLinkedParentId(raw: RawCategory, forChildCategory = false): string | undefined {
@@ -86,7 +106,8 @@ const slugOf = (category: Category): string => String(category.slug ?? '').toLow
 
 /**
  * Shoppers only see categories, subcategories and child categories that have live products
- * (paths from GET /products/live-categories, e.g. "fashion/for-women/dresses").
+ * (slug paths from GET /products/live-categories, e.g. "category/sub/child"). Only used with
+ * an older backend that returns paths without the category tree.
  * Seller listing forms load categories separately and still see every category.
  */
 function keepOnlyLiveCategories(livePaths: Set<string>): void {
@@ -121,21 +142,59 @@ function keepOnlyLiveCategories(livePaths: Set<string>): void {
   }
 }
 
-async function loadCategoryTree(): Promise<void> {
-  const [parentsRaw, subCategoriesRaw, childCategoriesRaw, livePaths] = await Promise.all([
-    getCategories(),
-    getSubCategories(),
-    getChildCategories(),
-    getLiveCategoryPaths(),
-  ]);
-
-  parentCategories = getNavigableCategories(
-    normalizeArray(parentsRaw).map((item) => normalizeCategory(item)),
-  );
-
+function resetTree(): void {
+  parentCategories = [];
   subCategoriesByParentId = new Map();
   childCategoriesBySubCategoryId = new Map();
   sectionsByParentId = new Map();
+}
+
+/**
+ * Builds the shopper tree straight from GET /products/live-categories: ids, names, images and
+ * order all come from the API (already sorted by admin sortOrder, then name), so nothing depends
+ * on category slugs.
+ */
+function loadFromLiveTree(categories: LiveCategory[]): void {
+  resetTree();
+  for (const liveCategory of categories) {
+    const { subCategories, ...parentRaw } = liveCategory;
+    const parent = normalizeCategory(parentRaw);
+    const parentId = getCategoryRouteId(parent);
+    if (!parentId) {
+      continue;
+    }
+    parentCategories.push(parent);
+
+    const subs: Category[] = [];
+    for (const liveSub of subCategories ?? []) {
+      const { childCategories, ...subRaw } = liveSub;
+      const subCategory = normalizeCategory(subRaw);
+      const subCategoryId = getCategoryRouteId(subCategory);
+      if (!subCategoryId) {
+        continue;
+      }
+      subs.push(subCategory);
+      childCategoriesBySubCategoryId.set(
+        subCategoryId,
+        (childCategories ?? []).map((child) => normalizeCategory(child)),
+      );
+    }
+    subCategoriesByParentId.set(parentId, subs);
+  }
+}
+
+/** Older backend: full category lists, optionally filtered by live slug paths. */
+async function loadFromCategoryLists(livePaths: Set<string> | null): Promise<void> {
+  const [parentsRaw, subCategoriesRaw, childCategoriesRaw] = await Promise.all([
+    getCategories(),
+    getSubCategories(),
+    getChildCategories(),
+  ]);
+
+  resetTree();
+  parentCategories = getNavigableCategories(
+    normalizeArray(parentsRaw).map((item) => normalizeCategory(item)),
+  );
 
   for (const raw of normalizeArray(subCategoriesRaw)) {
     const parentId = getLinkedParentId(raw);
@@ -167,6 +226,17 @@ async function loadCategoryTree(): Promise<void> {
 
   if (livePaths) {
     keepOnlyLiveCategories(livePaths);
+  }
+}
+
+async function loadCategoryTree(): Promise<void> {
+  const live = await getLiveCategories();
+
+  // Every node of the current backend's tree carries an _id; route by id, never by slug.
+  if (live?.categories && live.categories.every((category) => Boolean(category._id))) {
+    loadFromLiveTree(live.categories);
+  } else {
+    await loadFromCategoryLists(live?.paths ?? null);
   }
 
   for (const parent of parentCategories) {

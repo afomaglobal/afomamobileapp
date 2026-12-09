@@ -13,7 +13,6 @@ import {
 } from '../../../app/navigation/marketplaceChrome';
 import { ServiceCard } from '../components/ServiceCard';
 import { useServiceHub } from '../hooks/useServiceHub';
-import { DEFAULT_SERVICE_VERTICAL_SLUG } from '../utils/serviceBookingConstants';
 
 type Props = NativeStackScreenProps<ShoppingStackParamList, 'ServicesHub'>;
 
@@ -31,7 +30,7 @@ export function ServicesHubScreen({ navigation }: Props) {
     error,
     retry,
     loadMore,
-  } = useServiceHub(DEFAULT_SERVICE_VERTICAL_SLUG);
+  } = useServiceHub();
 
   if (error && !services.length && !subcategories.length) {
     return (
@@ -53,7 +52,7 @@ export function ServicesHubScreen({ navigation }: Props) {
         <View style={styles.header}>
           <AppText variant="h1">Services</AppText>
           <AppText variant="body" color="textMuted">
-            {vertical?.name || 'Book beauty & personal care appointments'}
+            {vertical?.name || 'Book appointments'}
           </AppText>
           {subcategories.length ? (
             <View style={styles.subNav}>
@@ -92,7 +91,7 @@ export function ServicesHubScreen({ navigation }: Props) {
           service={item}
           onPress={() =>
             navigation.navigate('ServiceDetail', {
-              verticalSlug: DEFAULT_SERVICE_VERTICAL_SLUG,
+              verticalSlug: item.Category?.slug || vertical?.slug || '',
               subSlug: item.SubCategory?.slug || subcategories[0]?.slug || '',
               serviceSlug: item.slug || '',
               productId: item._id,

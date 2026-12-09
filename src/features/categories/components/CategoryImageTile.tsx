@@ -1,5 +1,3 @@
-import { useMemo, useState } from 'react';
-
 import {
 
   Image,
@@ -9,8 +7,6 @@ import {
   StyleSheet,
 
   View,
-
-  type ImageSourcePropType,
 
   type StyleProp,
 
@@ -24,15 +20,7 @@ import { AppText } from '../../../components/ui/AppText';
 
 import { colors, radius, shadows, spacing } from '../../../design-system';
 
-import { getBrowseCategoryImageSource } from '../utils/categoryImage';
-
-import {
-
-  getCategoryPlaceholderImageUrl,
-
-  getSubCategoryImageUrl,
-
-} from '../utils/subCategoryImage';
+import { useCategoryImage } from '../utils/categoryImage';
 
 
 
@@ -44,7 +32,9 @@ export interface CategoryImageTileProps {
 
   label: string;
 
-  slug?: string;
+  /** Category `image` from the API (absolute URL or storefront-relative path). */
+
+  image?: string;
 
   width: number;
 
@@ -62,7 +52,7 @@ export function CategoryImageTile({
 
   label,
 
-  slug,
+  image,
 
   width,
 
@@ -74,65 +64,7 @@ export function CategoryImageTile({
 
 }: CategoryImageTileProps) {
 
-  const placeholderUri = getCategoryPlaceholderImageUrl();
-
-  const localSource = useMemo(
-
-    () => (variant === 'viewAll' ? undefined : getBrowseCategoryImageSource(slug, label)),
-
-    [label, slug, variant],
-
-  );
-
-  const [useRemoteFallback, setUseRemoteFallback] = useState(false);
-
-  const [usePlaceholderFallback, setUsePlaceholderFallback] = useState(false);
-
-
-
-  const imageSource = useMemo<ImageSourcePropType>(() => {
-
-    if (localSource && !useRemoteFallback && !usePlaceholderFallback) {
-
-      return localSource;
-
-    }
-
-
-
-    if (!usePlaceholderFallback) {
-
-      return { uri: getSubCategoryImageUrl(slug) };
-
-    }
-
-
-
-    return { uri: placeholderUri };
-
-  }, [localSource, placeholderUri, slug, usePlaceholderFallback, useRemoteFallback]);
-
-
-
-  const handleImageError = () => {
-
-    if (localSource && !useRemoteFallback) {
-
-      setUseRemoteFallback(true);
-
-      return;
-
-    }
-
-
-
-    if (!usePlaceholderFallback) {
-
-      setUsePlaceholderFallback(true);
-
-    }
-
-  };
+  const { source, isPlaceholder, onError } = useCategoryImage(variant === 'viewAll' ? undefined : image);
 
 
 
@@ -190,13 +122,13 @@ export function CategoryImageTile({
 
           <Image
 
-            source={imageSource}
+            source={source}
 
-            style={styles.image}
+            style={[styles.image, isPlaceholder && styles.placeholderImage]}
 
-            resizeMode="cover"
+            resizeMode={isPlaceholder ? 'contain' : 'cover'}
 
-            onError={handleImageError}
+            onError={onError}
 
           />
 
@@ -242,6 +174,10 @@ const styles = StyleSheet.create({
 
     overflow: 'hidden',
 
+    alignItems: 'center',
+
+    justifyContent: 'center',
+
     backgroundColor: colors.surfaceSecondary,
 
     borderWidth: 1,
@@ -272,6 +208,14 @@ const styles = StyleSheet.create({
 
   },
 
+  placeholderImage: {
+
+    width: '70%',
+
+    height: '70%',
+
+  },
+
   viewAllText: {
 
     textAlign: 'center',
@@ -287,5 +231,4 @@ const styles = StyleSheet.create({
   },
 
 });
-
 

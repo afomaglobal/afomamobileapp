@@ -1,18 +1,14 @@
-import { useMemo, useState } from 'react';
-import { Image, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, shadows, spacing } from '../../../design-system';
-import { getBrowseCategoryImageSource } from '../../categories/utils/categoryImage';
+import { useCategoryImage } from '../../categories/utils/categoryImage';
 import { getCategoryBannerColor } from '../../categories/utils/categoryBannerTheme';
-import {
-  getCategoryPlaceholderImageUrl,
-  getSubCategoryImageUrl,
-} from '../../categories/utils/subCategoryImage';
 
 export interface ShopCategoryGridCardProps {
   name: string;
-  slug?: string;
+  /** Category `image` from the API; without one the colour block is shown. */
+  image?: string;
   colorIndex?: number;
   selected?: boolean;
   onPress: () => void;
@@ -20,39 +16,13 @@ export interface ShopCategoryGridCardProps {
 
 export function ShopCategoryGridCard({
   name,
-  slug,
+  image,
   colorIndex = 0,
   selected = false,
   onPress,
 }: ShopCategoryGridCardProps) {
   const bannerColor = getCategoryBannerColor(colorIndex);
-  const localSource = useMemo(() => getBrowseCategoryImageSource(slug, name), [name, slug]);
-  const placeholderUri = getCategoryPlaceholderImageUrl();
-  const [useRemoteFallback, setUseRemoteFallback] = useState(false);
-  const [usePlaceholderFallback, setUsePlaceholderFallback] = useState(false);
-
-  const imageSource = useMemo<ImageSourcePropType>(() => {
-    if (localSource && !useRemoteFallback && !usePlaceholderFallback) {
-      return localSource;
-    }
-
-    if (!usePlaceholderFallback) {
-      return { uri: getSubCategoryImageUrl(slug) };
-    }
-
-    return { uri: placeholderUri };
-  }, [localSource, placeholderUri, slug, usePlaceholderFallback, useRemoteFallback]);
-
-  const handleImageError = () => {
-    if (localSource && !useRemoteFallback) {
-      setUseRemoteFallback(true);
-      return;
-    }
-
-    if (!usePlaceholderFallback) {
-      setUsePlaceholderFallback(true);
-    }
-  };
+  const { source, isPlaceholder, onError } = useCategoryImage(image);
 
   return (
     <Pressable
@@ -68,12 +38,14 @@ export function ShopCategoryGridCard({
     >
       <View style={[styles.colorFallback, { backgroundColor: bannerColor }]} />
 
-      <Image
-        source={imageSource}
-        style={styles.backgroundImage}
-        resizeMode="cover"
-        onError={handleImageError}
-      />
+      {isPlaceholder ? null : (
+        <Image
+          source={source}
+          style={styles.backgroundImage}
+          resizeMode="cover"
+          onError={onError}
+        />
+      )}
 
       <View style={styles.scrim} pointerEvents="none" />
 
