@@ -39,6 +39,7 @@ import {
   navigateToAdminProductEdit,
   navigateToAdminProductVariationsFromDetail,
 } from '../utils/adminProductWriteNavigation';
+import { AdminDisapproveReasonsSheet } from '../components/AdminDisapproveReasonsSheet';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminProductDetail'>;
 
@@ -208,6 +209,9 @@ export function AdminProductDetailScreen({ navigation, route }: Props) {
     });
   }, [navigation]);
 
+  // Disapproving first asks for reasons (sheet below); they are emailed to the seller.
+  const [isDisapproveSheetOpen, setIsDisapproveSheetOpen] = useState(false);
+
   const handleApprovalChange = useCallback(
     (productStatus: string) => {
       if (!displayProduct) {
@@ -215,9 +219,25 @@ export function AdminProductDetailScreen({ navigation, route }: Props) {
       }
 
       clearOperationError();
+      if (productStatus === 'Disapproved') {
+        setIsDisapproveSheetOpen(true);
+        return;
+      }
       void changeApprovalStatus(displayProduct as AdminProductDetail, productStatus);
     },
     [changeApprovalStatus, clearOperationError, displayProduct],
+  );
+
+  const handleConfirmDisapprove = useCallback(
+    async (reasonIds: string[]) => {
+      if (!displayProduct) {
+        return;
+      }
+      await changeApprovalStatus(displayProduct as AdminProductDetail, 'Disapproved', reasonIds);
+      // Close either way: a failure shows in the error banner on the screen.
+      setIsDisapproveSheetOpen(false);
+    },
+    [changeApprovalStatus, displayProduct],
   );
 
   const handleEnablePress = useCallback(() => {
@@ -330,6 +350,13 @@ export function AdminProductDetailScreen({ navigation, route }: Props) {
         actions={menuActions}
         onClose={() => setMenuVisible(false)}
         onSelect={handleMenuSelect}
+      />
+      <AdminDisapproveReasonsSheet
+        visible={isDisapproveSheetOpen}
+        productName={displayProduct?.productName}
+        busy={isUpdatingApproval}
+        onClose={() => setIsDisapproveSheetOpen(false)}
+        onConfirm={(reasonIds) => void handleConfirmDisapprove(reasonIds)}
       />
     </>
   );

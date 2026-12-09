@@ -60,7 +60,11 @@ export function useAdminProductOperations(
   }, [commitProductUpdate, productId]);
 
   const changeApprovalStatus = useCallback(
-    async (product: AdminProductDetail, productStatus: AdminProductApprovalStatus | string) => {
+    async (
+      product: AdminProductDetail,
+      productStatus: AdminProductApprovalStatus | string,
+      reasons?: string[],
+    ) => {
       if (!productId || !product._id || product.productStatus === productStatus) {
         return false;
       }
@@ -69,7 +73,7 @@ export function useAdminProductOperations(
       setOperationError(null);
 
       try {
-        await updateAdminProductApprovalStatus(productId, productStatus);
+        await updateAdminProductApprovalStatus(productId, productStatus, reasons);
         const patched = patchAdminProductApproval(product, productStatus);
         commitProductUpdate(patched);
         requestAdminProductListRefresh();
