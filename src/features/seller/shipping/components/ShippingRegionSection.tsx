@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../design-system';
+import type { SellerProfile } from '../../types/sellerProfile';
 import {
   AFOMA_DOMESTIC_SHIPPING_COUNTRIES,
   type ShippingRegionFormState,
@@ -11,11 +12,11 @@ import {
 import {
   applyInternationalAfomaExclusivity,
   applyInternationalSellerManagedToggle,
-  getFlatRateSummary,
-  getHandDeliverySummary,
 } from '../utils/sellerShippingMappers';
-import { FlatRateSheet } from './FlatRateSheet';
-import { HandDeliverySheet } from './HandDeliverySheet';
+import { sellerDeliverySummary } from '../utils/sellerDeliveryUtils';
+import { InternationalDeliverySheet } from './InternationalDeliverySheet';
+import { Notice } from './SellerDeliveryParts';
+import { SellerDeliverySheet } from './SellerDeliverySheet';
 import { ShippingMethodRow } from './ShippingMethodRow';
 
 export interface ShippingRegionSectionProps {
@@ -23,20 +24,25 @@ export interface ShippingRegionSectionProps {
   scope: ShippingScope;
   currency: string;
   countryCode?: string;
+  profile?: SellerProfile | null;
   region: ShippingRegionFormState;
   onChange: (region: ShippingRegionFormState) => void;
 }
 
+/**
+ * Domestic: AFOMA Shipping and Seller Delivery can both be on.
+ * International: one at a time. Seller Delivery replaces flat rate and hand delivery.
+ */
 export function ShippingRegionSection({
   title,
   scope,
   currency,
   countryCode,
+  profile,
   region,
   onChange,
 }: ShippingRegionSectionProps) {
-  const [flatRateVisible, setFlatRateVisible] = useState(false);
-  const [handDeliveryVisible, setHandDeliveryVisible] = useState(false);
+  const [wizardVisible, setWizardVisible] = useState(false);
 
   const normalizedCountry = countryCode?.trim().toUpperCase();
   const afomaDomesticAllowed =
@@ -45,14 +51,19 @@ export function ShippingRegionSection({
         (AFOMA_DOMESTIC_SHIPPING_COUNTRIES as readonly string[]).includes(normalizedCountry)
       : true;
   const internationalAfomaActive = scope === 'international' && region.afoma_shipping;
-  const sellerManagedDisabled = scope === 'international' && region.afoma_shipping;
+  const sellerDeliveryOn = region.seller_delivery && Boolean(region.seller_delivery_options);
 
-  const flatRateSummary = region.flat_rate
-    ? getFlatRateSummary(region.flat_rate_options, currency)
-    : 'Off';
-  const handDeliverySummary = region.hand_delivery
-    ? getHandDeliverySummary(region.hand_delivery_options, currency)
-    : 'Off';
+  const saveSellerDelivery = (options: NonNullable<ShippingRegionFormState['seller_delivery_options']>) => {
+    onChange(
+      applyInternationalSellerManagedToggle(region, {
+        seller_delivery: true,
+        seller_delivery_options: options,
+        // Seller Delivery replaces the legacy methods.
+        flat_rate: false,
+        hand_delivery: false,
+      }),
+    );
+  };
 
   return (
     <View style={styles.section}>
@@ -85,58 +96,75 @@ export function ShippingRegionSection({
       />
 
       <ShippingMethodRow
-        icon="cube-outline"
-        label="Flat Rate"
+        icon="bicycle-outline"
+        label="Seller Delivery"
+        subtitle={
+          scope === 'domestic'
+            ? 'You deliver. Price by distance or a flat rate.'
+            : 'You ship by country or zone. Price flat or by weight.'
+        }
         mode="navigate"
-        valueLabel={flatRateSummary}
-        disabled={sellerManagedDisabled}
-        onPress={() => setFlatRateVisible(true)}
-      />
-
-      <ShippingMethodRow
-        icon="hand-left-outline"
-        label="Hand Delivery"
-        mode="navigate"
-        valueLabel={handDeliverySummary}
-        disabled={sellerManagedDisabled}
-        onPress={() => setHandDeliveryVisible(true)}
+        valueLabel={
+          sellerDeliveryOn ? sellerDeliverySummary(region.seller_delivery_options, scope, currency) : 'Off'
+        }
+        disabled={internationalAfomaActive}
+        onPress={() => setWizardVisible(true)}
         showDivider={false}
       />
 
+      {sellerDeliveryOn ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => onChange({ ...region, seller_delivery: false })}
+          style={styles.turnOff}
+        >
+          <AppText variant="caption" color="error">
+            Turn off Seller Delivery
+          </AppText>
+        </Pressable>
+      ) : null}
+
+      {scope === 'domestic' && !sellerDeliveryOn ? (
+        <View style={styles.warning}>
+          <Notice tone="warning" title="We strongly recommend setting up Seller Delivery.">
+            <AppText variant="bodySmall">
+              If AFOMA Shipping is unavailable for a buyer&apos;s address, Seller Delivery is the only way they can still
+              order from you.
+            </AppText>
+            <Pressable accessibilityRole="button" onPress={() => setWizardVisible(true)}>
+              <AppText variant="label" color="warningText" style={styles.link}>
+                Set up Seller Delivery
+              </AppText>
+            </Pressable>
+          </Notice>
+        </View>
+      ) : null}
+
       {internationalAfomaActive ? (
         <AppText variant="caption" color="textSecondary" style={styles.hint}>
-          International AFOMA Shipping replaces seller-managed flat rate and hand delivery.
+          International shipping is one at a time: turn off AFOMA Shipping to use Seller Delivery.
         </AppText>
       ) : null}
 
-      <FlatRateSheet
-        visible={flatRateVisible}
-        currency={currency}
-        scope={scope}
-        value={region.flat_rate_options}
-        onClose={() => setFlatRateVisible(false)}
-        onSave={(flatRateOptions, enabled) => {
-          const next = applyInternationalSellerManagedToggle(region, {
-            flat_rate: enabled,
-            flat_rate_options: flatRateOptions,
-          });
-          onChange(next);
-        }}
-      />
-
-      <HandDeliverySheet
-        visible={handDeliveryVisible}
-        currency={currency}
-        value={region.hand_delivery_options}
-        onClose={() => setHandDeliveryVisible(false)}
-        onSave={(handDeliveryOptions, enabled) => {
-          const next = applyInternationalSellerManagedToggle(region, {
-            hand_delivery: enabled,
-            hand_delivery_options: handDeliveryOptions,
-          });
-          onChange(next);
-        }}
-      />
+      {scope === 'domestic' ? (
+        <SellerDeliverySheet
+          visible={wizardVisible}
+          currency={currency}
+          profile={profile ?? null}
+          initialOptions={region.seller_delivery_options}
+          onClose={() => setWizardVisible(false)}
+          onSave={saveSellerDelivery}
+        />
+      ) : (
+        <InternationalDeliverySheet
+          visible={wizardVisible}
+          currency={currency}
+          sellerCountryCode={countryCode}
+          initialOptions={region.seller_delivery_options}
+          onClose={() => setWizardVisible(false)}
+          onSave={saveSellerDelivery}
+        />
+      )}
     </View>
   );
 }
@@ -157,5 +185,16 @@ const styles = StyleSheet.create({
   hint: {
     marginTop: spacing.sm,
     lineHeight: 18,
+  },
+  turnOff: {
+    alignSelf: 'flex-start',
+    paddingVertical: spacing.xs,
+  },
+  warning: {
+    marginTop: spacing.sm,
+  },
+  link: {
+    marginTop: spacing.xs,
+    textDecorationLine: 'underline',
   },
 });

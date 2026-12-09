@@ -9,6 +9,10 @@ interface CartShippingService {
   value?: string | number;
   label?: string;
   carrier_name?: string;
+  localCurrency?: string;
+  currencyRate?: number;
+  distance_km?: number;
+  weight_kg?: number;
 }
 
 function readShippingService(value: unknown): CartShippingService | null {
@@ -58,6 +62,10 @@ export function extractSelectedShippingFromCart(cart: CartMap): CheckoutShipping
         carrier_name: shippingService.carrier_name,
         service_name: '',
         rate: line.shippingRate,
+        localCurrency: shippingService.localCurrency,
+        currencyRate: shippingService.currencyRate,
+        distance_km: shippingService.distance_km,
+        weight_kg: shippingService.weight_kg,
       } satisfies ShippingRateOption);
 
     options.push({

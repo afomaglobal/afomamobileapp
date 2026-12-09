@@ -2,6 +2,74 @@ export const AFOMA_DOMESTIC_SHIPPING_COUNTRIES = ['CA', 'US'] as const;
 
 export type ShippingScope = 'domestic' | 'international';
 
+/* ---------- Seller Delivery (same shape as the web and backend) ---------- */
+
+/** Amount in the seller's store currency; the backend fills the CAD `price` on save. */
+export interface MoneyPair {
+  currencyPrice: number | string;
+  price?: number;
+}
+
+export type CoverageType = 'local' | 'nationwide' | 'selected';
+export type DomesticPricingMethod = 'distance_bands' | 'per_km' | 'base_plus_km' | 'flat';
+export type ChargeBasis = 'per_order' | 'per_item';
+export type DestinationType = 'country' | 'zone' | 'rest';
+export type InternationalPricingMethod = 'flat' | 'weight_bands' | 'base_plus_kg';
+
+export interface DistanceBand extends MoneyPair {
+  max_km: number | string | null;
+}
+
+export interface WeightBand extends MoneyPair {
+  max_kg: number | string | null;
+}
+
+export interface SellerDeliveryPickup {
+  address?: string;
+  latitude?: number;
+  longitude?: number;
+  placeId?: string;
+  countryCode?: string;
+  stateCode?: string;
+}
+
+export interface InternationalDestination {
+  type: DestinationType;
+  name: string;
+  zone_key?: string | null;
+  countries: string[];
+  pricing_method: InternationalPricingMethod;
+  charge_basis?: ChargeBasis;
+  flat?: MoneyPair;
+  weight_bands?: WeightBand[];
+  base_fee?: MoneyPair;
+  per_kg?: MoneyPair;
+}
+
+/** Domestic fields and international `destinations` share one object, as on the API. */
+export interface SellerDeliveryOptions {
+  // domestic
+  coverage_type?: CoverageType;
+  local_radius_km?: number | string;
+  selected_states?: string[];
+  excluded_states?: string[];
+  pickup?: SellerDeliveryPickup | null;
+  pricing_method?: DomesticPricingMethod | InternationalPricingMethod;
+  charge_basis?: ChargeBasis;
+  bands?: DistanceBand[];
+  per_km?: MoneyPair;
+  base_fee?: MoneyPair;
+  flat?: MoneyPair;
+  // international
+  destinations?: InternationalDestination[];
+}
+
+export interface DefaultShippingZone {
+  key: string;
+  name: string;
+  countries: string[];
+}
+
 export interface FlatRateOptionsForm {
   free_shipping: boolean;
   is_flat_rate: boolean;
@@ -24,6 +92,9 @@ export interface ShippingRegionFormState {
   flat_rate_options: FlatRateOptionsForm;
   hand_delivery: boolean;
   hand_delivery_options: HandDeliveryOptionsForm;
+  /** Seller Delivery (replaces flat rate and hand delivery). Options are kept in the API shape. */
+  seller_delivery: boolean;
+  seller_delivery_options: SellerDeliveryOptions | null;
 }
 
 export interface SellerShippingFormState {
@@ -33,6 +104,8 @@ export interface SellerShippingFormState {
 }
 
 export interface SellerShippingRegionOptions {
+  seller_delivery?: boolean;
+  seller_delivery_options?: SellerDeliveryOptions | null;
   flat_rate?: boolean;
   afoma_shipping?: boolean;
   hand_delivery?: boolean;

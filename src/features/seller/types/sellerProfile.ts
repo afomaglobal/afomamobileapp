@@ -66,6 +66,10 @@ export interface SellerProfile {
   stateCode?: string;
   countryCode?: string;
   ZipCode?: string;
+  /** Store map location (set from the web address search); used as the Seller Delivery pickup. */
+  latitude?: number;
+  longitude?: number;
+  googlePlaceId?: string;
   storeTitle?: string;
   storeDesc?: string;
   storeBanner?: string;

@@ -4,7 +4,10 @@ export const SYNTHETIC_SHIPPING_CARRIERS = [
   'Hand Delivery',
   'Free Hand Delivery',
   'Flat Rate Shipping',
+  'Seller Delivery',
 ] as const;
+
+export const SELLER_DELIVERY_CARRIER = 'Seller Delivery';
 
 export function isSyntheticShippingCarrier(carrierName?: string | null): boolean {
   if (!carrierName?.trim()) {
@@ -20,7 +23,9 @@ export function getShippingMethodTitle(option: ShippingRateOption): string {
   const carrier = option.carrier_name?.trim();
 
   if (carrier && isSyntheticShippingCarrier(carrier)) {
-    return carrier;
+    // International Seller Delivery names the destination (country or zone).
+    const destination = carrier === SELLER_DELIVERY_CARRIER ? option.service_name?.trim() : '';
+    return destination ? `${carrier} - ${destination}` : carrier;
   }
 
   const service = option.service_name?.trim();
@@ -60,11 +65,12 @@ export function formatShippingOptionLabel(option: ShippingRateOption): string {
   const title = getShippingMethodTitle(option);
 
   if (isSyntheticShippingCarrier(option.carrier_name)) {
+    // Seller-fulfilled methods have no tracking number.
     if (rate <= 0) {
-      return title;
+      return `${title} · Non-Trackable`;
     }
 
-    return `${title} · ${currency} ${rate.toFixed(2)}`;
+    return `${title} · ${currency} ${rate.toFixed(2)} · Non-Trackable`;
   }
 
   const priceLabel = rate > 0 ? `${currency} ${rate.toFixed(2)}` : 'Free Shipping';
@@ -96,11 +102,34 @@ export function applyShippingRateCurrency(
   currencyRate = 1,
   currency = 'CAD',
 ): ShippingRateOption {
-  const convertedRate = parseFloat((normalizeShippingRate(option) * (currencyRate || 1)).toFixed(2));
+  // Seller Delivery: when the buyer views prices in the seller's currency, show exactly what the
+  // seller entered instead of converting it to CAD and back.
+  const localAmount = Number(option.currencyRate);
+  const sameCurrency =
+    Boolean(option.localCurrency) &&
+    String(option.localCurrency).toLowerCase() === String(currency).toLowerCase() &&
+    Number.isFinite(localAmount);
+  const convertedRate = sameCurrency
+    ? localAmount
+    : parseFloat((normalizeShippingRate(option) * (currencyRate || 1)).toFixed(2));
 
   return {
     ...option,
     rate: convertedRate,
     currency,
+  };
+}
+
+/** Seller Delivery snapshot fields to keep on the selected shipping service (sent to capture). */
+export function sellerDeliverySnapshot(option?: ShippingRateOption | null): Partial<ShippingRateOption> {
+  if (!option?.localCurrency) {
+    return {};
+  }
+
+  return {
+    localCurrency: option.localCurrency,
+    currencyRate: option.currencyRate,
+    ...(option.distance_km != null ? { distance_km: option.distance_km } : {}),
+    ...(option.weight_kg != null ? { weight_kg: option.weight_kg } : {}),
   };
 }
