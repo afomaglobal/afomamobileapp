@@ -53,7 +53,7 @@ export function SubCategoryBrowserGroup({
                 <CategoryImageTile
                   key={childId}
                   label={getCategoryDisplayName(childCategory)}
-                  slug={childCategory.slug}
+                  image={childCategory.image}
                   width={tileWidth}
                   onPress={() => onChildPress(childCategory, section)}
                 />

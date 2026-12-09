@@ -12,13 +12,22 @@ import type { Category } from '../../../services/types/category';
  */
 export const DIGITAL_PRODUCT_TYPE = 'Downloadable';
 
-/** Category / subcategory slugs that only contain digital goods. */
-const DIGITAL_CATEGORY_SLUGS = new Set(['digital-art', 'digital-products', 'digital-downloads']);
-const DIGITAL_CATEGORY_NAMES = new Set(['digital art', 'digital products', 'digital downloads']);
+/*
+ * The backend has no "hidden in app" flag yet, so these are matched by category slug OR name,
+ * after normalising both the same way ("Art & Collectibles", "art-and-collectibles" and
+ * "art_collectibles" all become one key). Renaming only the slug, or only the name, keeps the
+ * match; renaming both needs this list updated (or, better, a backend flag).
+ */
+
+/** Categories / subcategories that only contain digital goods. */
+const DIGITAL_CATEGORY_KEYS = new Set(['digital-art', 'digital-products', 'digital-downloads']);
 
 /** Top-level categories hidden in the apps (with all their subcategories and products). */
-const HIDDEN_CATEGORY_SLUGS = new Set(['art-and-collectibles', 'art-collectibles']);
-const HIDDEN_CATEGORY_NAMES = new Set(['art & collectibles', 'art and collectibles']);
+const HIDDEN_CATEGORY_KEYS = new Set([
+  'art-and-collectibles',
+  'art-collectibles',
+  'arts-and-collectibles',
+]);
 
 /**
  * Ids of hidden categories, learned whenever a category list is filtered. Some product payloads
@@ -28,8 +37,21 @@ const hiddenCategoryIds = new Set<string>();
 
 type CategoryLike = Pick<Category, 'slug' | 'name'> & { _id?: string };
 
-function normalize(value: unknown): string {
-  return typeof value === 'string' ? value.trim().toLowerCase() : '';
+/** Slug or name -> comparable key: lower-case, "&" -> "and", other separators -> "-". */
+function toKey(value: unknown): string {
+  if (typeof value !== 'string') return '';
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function matchesKeys(keys: Set<string>, record: { slug?: unknown; name?: unknown }): boolean {
+  const slugKey = toKey(record.slug);
+  const nameKey = toKey(record.name);
+  return (slugKey !== '' && keys.has(slugKey)) || (nameKey !== '' && keys.has(nameKey));
 }
 
 export function isDigitalProduct(product: Pick<Product, 'productType'> | null | undefined): boolean {
@@ -38,10 +60,7 @@ export function isDigitalProduct(product: Pick<Product, 'productType'> | null | 
 
 export function isDigitalCategory(category: CategoryLike | null | undefined): boolean {
   if (!category) return false;
-  return (
-    DIGITAL_CATEGORY_SLUGS.has(normalize(category.slug)) ||
-    DIGITAL_CATEGORY_NAMES.has(normalize(category.name))
-  );
+  return matchesKeys(DIGITAL_CATEGORY_KEYS, category);
 }
 
 function isHiddenCategoryRef(ref: unknown): boolean {
@@ -50,11 +69,7 @@ function isHiddenCategoryRef(ref: unknown): boolean {
   if (typeof ref !== 'object') return false;
   const record = ref as Record<string, unknown>;
   const id = typeof record._id === 'string' ? record._id : '';
-  return (
-    (id !== '' && hiddenCategoryIds.has(id)) ||
-    HIDDEN_CATEGORY_SLUGS.has(normalize(record.slug)) ||
-    HIDDEN_CATEGORY_NAMES.has(normalize(record.name))
-  );
+  return (id !== '' && hiddenCategoryIds.has(id)) || matchesKeys(HIDDEN_CATEGORY_KEYS, record);
 }
 
 /** True for categories the apps hide: digital-only categories and hidden top-level categories. */

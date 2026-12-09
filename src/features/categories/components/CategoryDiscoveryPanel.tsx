@@ -112,7 +112,7 @@ export function CategoryDiscoveryPanel({
     <View style={styles.panel}>
       <CategoryBannerCard
         name={categoryName}
-        slug={category.slug}
+        image={category.image}
         colorIndex={colorIndex}
         expanded={expanded}
         onPress={handleBannerPress}

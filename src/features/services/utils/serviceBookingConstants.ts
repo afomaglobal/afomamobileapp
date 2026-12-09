@@ -8,5 +8,3 @@ export function createDefaultWeeklyHours() {
     end: day === 6 ? '14:00' : '17:00',
   }));
 }
-
-export const DEFAULT_SERVICE_VERTICAL_SLUG = 'beauty-and-personal-care';

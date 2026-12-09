@@ -42,7 +42,7 @@ export function CategoryGrid({
       renderItem={({ item }) => (
         <CategoryCompactTile
           label={getCategoryDisplayName(item)}
-          slug={item.slug}
+          image={item.image}
           width={tileWidth}
           onPress={() => onCategoryPress(item)}
         />

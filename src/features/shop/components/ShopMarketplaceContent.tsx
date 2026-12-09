@@ -220,7 +220,7 @@ export function ShopMarketplaceContent({ navigation }: ShopMarketplaceContentPro
 
                       name={getCategoryDisplayName(category)}
 
-                      slug={category.slug}
+                      image={category.image}
 
                       colorIndex={colorIndex}
 

@@ -15,7 +15,8 @@ export type CategoryCompactTileVariant = 'category' | 'viewAll';
 
 export interface CategoryCompactTileProps {
   label: string;
-  slug?: string;
+  /** Category `image` from the API. */
+  image?: string;
   width: number;
   variant?: CategoryCompactTileVariant;
   onPress: () => void;
@@ -24,7 +25,7 @@ export interface CategoryCompactTileProps {
 
 export function CategoryCompactTile({
   label,
-  slug,
+  image,
   width,
   variant = 'category',
   onPress,
@@ -54,7 +55,7 @@ export function CategoryCompactTile({
           </AppText>
         </View>
       ) : (
-        <BrowseCategoryCardImage name={label} slug={slug} size={COMPACT_IMAGE_SIZE} />
+        <BrowseCategoryCardImage image={image} size={COMPACT_IMAGE_SIZE} />
       )}
 
       <View

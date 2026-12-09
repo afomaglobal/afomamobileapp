@@ -6,7 +6,8 @@ import { BrowseCategoryCardImage } from './BrowseCategoryCardImage';
 
 export interface BrowseCategoryCardProps {
   name: string;
-  slug?: string;
+  /** Category `image` from the API. */
+  image?: string;
   productCount?: number;
   expanded?: boolean;
   onToggleExpand?: () => void;
@@ -17,7 +18,7 @@ export interface BrowseCategoryCardProps {
 
 export function BrowseCategoryCard({
   name,
-  slug,
+  image,
   productCount,
   expanded = false,
   onToggleExpand,
@@ -36,7 +37,7 @@ export function BrowseCategoryCard({
         onPress={handleHeaderPress}
         style={({ pressed }) => [styles.headerRow, pressed && styles.pressed]}
       >
-        <BrowseCategoryCardImage slug={slug} name={name} />
+        <BrowseCategoryCardImage image={image} />
 
         <View style={styles.content}>
           <AppText variant="h3" numberOfLines={2} style={styles.name}>
