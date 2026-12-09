@@ -119,16 +119,29 @@ export function useAdminProductCardActions(
     [onListChanged, runWithBusy],
   );
 
+  // Product waiting for the admin to pick disapproval reasons (sheet open).
+  const [disapproveProduct, setDisapproveProduct] = useState<AdminProductListItem | null>(null);
+
   const handleApprovalStatusChange = useCallback(
-    (product: AdminProductListItem, productStatus: AdminProductApprovalStatus) => {
+    (
+      product: AdminProductListItem,
+      productStatus: AdminProductApprovalStatus,
+      reasons?: string[],
+    ): Promise<boolean> | void => {
       const productId = product._id;
       if (!productId || product.productStatus === productStatus) {
         return;
       }
+      if (productStatus === 'Disapproved' && !reasons?.length) {
+        setDisapproveProduct(product);
+        return;
+      }
 
-      void runWithBusy(productId, async () => {
+      let ok = false;
+      const run = runWithBusy(productId, async () => {
         try {
-          await updateAdminProductApprovalStatus(productId, productStatus);
+          await updateAdminProductApprovalStatus(productId, productStatus, reasons);
+          ok = true;
           const updatedProduct = patchAdminProductApproval(product, productStatus);
           setAdminProductSessionPatch(productId, toAdminProductListPatch(updatedProduct));
           requestAdminProductListRefresh();
@@ -140,8 +153,24 @@ export function useAdminProductCardActions(
           );
         }
       });
+      return Promise.resolve(run).then(() => ok);
     },
     [onListChanged, runWithBusy],
+  );
+
+  const closeDisapproveSheet = useCallback(() => setDisapproveProduct(null), []);
+
+  const confirmDisapprove = useCallback(
+    async (reasonIds: string[]) => {
+      if (!disapproveProduct) {
+        return;
+      }
+      const ok = await handleApprovalStatusChange(disapproveProduct, 'Disapproved', reasonIds);
+      if (ok) {
+        setDisapproveProduct(null);
+      }
+    },
+    [disapproveProduct, handleApprovalStatusChange],
   );
 
   const handleDelete = useCallback(
@@ -311,5 +340,8 @@ export function useAdminProductCardActions(
     handleApprovalMenuAction,
     handleView,
     busyProductId,
+    disapproveProduct,
+    closeDisapproveSheet,
+    confirmDisapprove,
   };
 }

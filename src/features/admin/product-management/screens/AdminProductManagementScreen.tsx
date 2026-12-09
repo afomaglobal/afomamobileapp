@@ -32,6 +32,7 @@ import {
   openAdminAddProductFlow,
   openAdminAddServiceFlow,
 } from '../utils/adminListingHubNavigation';
+import { AdminDisapproveReasonsSheet } from '../components/AdminDisapproveReasonsSheet';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminProductManagement'>;
 
@@ -133,6 +134,9 @@ export function AdminProductManagementScreen({ navigation, route }: Props) {
     handleApprovalMenuAction,
     handleView,
     busyProductId,
+    disapproveProduct,
+    closeDisapproveSheet,
+    confirmDisapprove,
   } = useAdminProductCardActions(navigation, () => {
     void refresh();
   });
@@ -397,6 +401,14 @@ export function AdminProductManagementScreen({ navigation, route }: Props) {
           closeApprovalMenu();
         }}
         onSelect={approvalMenuProduct ? handleApprovalMenuAction : handleMenuAction}
+      />
+
+      <AdminDisapproveReasonsSheet
+        visible={Boolean(disapproveProduct)}
+        productName={disapproveProduct?.productName}
+        busy={Boolean(disapproveProduct?._id) && busyProductId === disapproveProduct?._id}
+        onClose={closeDisapproveSheet}
+        onConfirm={(reasonIds) => void confirmDisapprove(reasonIds)}
       />
     </>
   );

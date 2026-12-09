@@ -36,19 +36,9 @@ export function AdminProductDetailOperationsCard({
   const isBusy = isUpdatingApproval || isUpdatingVisibility;
   const canRevoke = currentApproval === 'Approved';
 
+  // The screen opens the disapproval reasons sheet, which is the confirmation step.
   const handleRevokePress = () => {
-    Alert.alert(
-      'Revoke approval?',
-      'This will mark the product as Disapproved. Store visibility stays unchanged.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Revoke',
-          style: 'destructive',
-          onPress: () => onApprovalChange('Disapproved'),
-        },
-      ],
-    );
+    onApprovalChange('Disapproved');
   };
 
   const handleFlagPress = () => {

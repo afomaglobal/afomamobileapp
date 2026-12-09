@@ -1,5 +1,9 @@
 import { apiDelete, apiGet, apiPost, apiPut } from '../../../../services/api/request';
-import type { AdminProductApprovalStatus, AdminProductVisibilityStatus } from '../types/adminProductOperations';
+import type {
+  AdminProductApprovalStatus,
+  AdminProductDisapprovalReason,
+  AdminProductVisibilityStatus,
+} from '../types/adminProductOperations';
 import type {
   AdminProductDetail,
   AdminProductListItem,
@@ -72,14 +76,28 @@ export async function getAdminProductById(productId: string): Promise<AdminProdu
   );
 }
 
-/** PUT /products/status/{productId} — approval workflow only. */
+/** GET /products/disapproval-reasons — reasons an admin can pick when disapproving. */
+export async function getAdminProductDisapprovalReasons(): Promise<AdminProductDisapprovalReason[]> {
+  const list = await apiGet<AdminProductDisapprovalReason[]>(
+    '/products/disapproval-reasons',
+    undefined,
+    'Failed to load disapproval reasons',
+  );
+  return Array.isArray(list) ? list : [];
+}
+
+/**
+ * PUT /products/status/{productId} — approval workflow only. Disapproving needs `reasons`
+ * (reason ids); the seller is emailed with them.
+ */
 export async function updateAdminProductApprovalStatus(
   productId: string,
   productStatus: AdminProductApprovalStatus | string,
+  reasons?: string[],
 ): Promise<void> {
   await apiPut<void>(
     `/products/status/${encodeURIComponent(productId)}`,
-    { productStatus },
+    productStatus === 'Disapproved' ? { productStatus, reasons: reasons ?? [] } : { productStatus },
     undefined,
     'Failed to update product approval status',
   );
