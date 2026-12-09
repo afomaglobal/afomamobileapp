@@ -37,10 +37,23 @@ export interface ShippingRateOption {
   currency?: string;
   carrier_name?: string;
   service_name?: string;
+  /** Seller Delivery: amount in the seller's currency, plus what it was based on. */
+  localCurrency?: string;
+  currencyRate?: number;
+  distance_km?: number;
+  weight_kg?: number;
+  transit_time_days?: number;
+}
+
+export interface SellerDeliveryError {
+  code?: string;
+  message?: string;
 }
 
 export interface GetShippingRateResponse {
   rateObj?: ShippingRateOption[];
+  /** Set when the seller only offers Seller Delivery and cannot deliver to this buyer. */
+  sellerDeliveryError?: SellerDeliveryError | null;
 }
 
 export interface ProductShippingEstimateRequest {

@@ -214,6 +214,9 @@ export function useCheckoutShippingRates(
         throw new Error('Enter a valid country name so we can calculate shipping.');
       }
 
+      // Sellers that can't deliver to this address (Seller Delivery only, outside their coverage).
+      const blockedSellers: { sellerName: string; message: string }[] = [];
+
       const settledGroups = await Promise.all(
         shippableSellerGroups.map(async (sellerGroup) => {
           const response = await getShippingRates({
@@ -224,6 +227,10 @@ export function useCheckoutShippingRates(
 
           const options = mapRateOptions(sellerGroup, response.rateObj, currencyRate, currency);
           if (options.length === 0) {
+            const message = response.sellerDeliveryError?.message?.trim();
+            if (message) {
+              blockedSellers.push({ sellerName: sellerGroup.sellerName, message });
+            }
             return null;
           }
 
@@ -274,7 +281,16 @@ export function useCheckoutShippingRates(
         setCachedShippingRates(currentRequestKey, nextGroups, buildSelectedOptionsBySeller(nextGroups, {}));
       }
 
-      if (nextGroups.length === 0) {
+      if (blockedSellers.length > 0) {
+        // Same rule as web: the buyer removes that seller's items to continue.
+        setError(
+          blockedSellers
+            .map(({ sellerName, message }) =>
+              `${sellerName ? `${sellerName}: ` : ''}${message} Kindly remove this seller's items from the cart to proceed.`,
+            )
+            .join(' '),
+        );
+      } else if (nextGroups.length === 0) {
         setError('No shipping options are available for this address.');
       } else if (nextGroups.length < shippableSellerGroups.length) {
         setError('Shipping options are unavailable for one or more sellers.');

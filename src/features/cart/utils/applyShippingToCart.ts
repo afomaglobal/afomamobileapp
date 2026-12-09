@@ -4,6 +4,7 @@ import type {
   SellerShippingOptionsGroup,
 } from '../../checkout/hooks/useCheckoutShippingRates';
 import { getProductSellerId } from '../../checkout/utils/cartShipping';
+import { sellerDeliverySnapshot } from '../../checkout/utils/formatShippingOption';
 
 function buildShippingService(option: CheckoutShippingOption): CartLineItem['shippingService'] {
   const rateOption = option.option;
@@ -18,6 +19,7 @@ function buildShippingService(option: CheckoutShippingOption): CartLineItem['shi
     value: String(rateOption.service_id ?? option.id),
     label: option.label,
     carrier_name: rateOption.carrier_name,
+    ...sellerDeliverySnapshot(rateOption),
   };
 }
 

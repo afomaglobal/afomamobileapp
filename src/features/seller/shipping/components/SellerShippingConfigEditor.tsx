@@ -88,6 +88,7 @@ export function SellerShippingConfigEditor({
               scope="domestic"
               currency={form.currency}
               countryCode={profile?.countryCode}
+              profile={profile}
               region={form.domestic}
               onChange={(domestic) => onUpdateForm((current) => ({ ...current, domestic }))}
             />
@@ -105,7 +106,7 @@ export function SellerShippingConfigEditor({
           </View>
 
           <AppText variant="caption" color="textSecondary" style={styles.requirementCopy}>
-            At least one shipping method is required for both domestic and international orders.
+            At least one shipping method is required for both domestic and international orders. Seller Delivery replaces flat rate and hand delivery.
           </AppText>
         </AppCard>
 

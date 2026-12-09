@@ -10,6 +10,11 @@ export interface CartShippingServiceOption {
   label?: string;
   carrier_name?: string;
   service_id?: string | number;
+  /** Seller Delivery: amount in the seller's currency, plus what it was based on. */
+  localCurrency?: string;
+  currencyRate?: number;
+  distance_km?: number;
+  weight_kg?: number;
 }
 
 export interface CartLineItem {

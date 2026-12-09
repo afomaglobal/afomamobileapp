@@ -1,5 +1,9 @@
 import { apiGet, apiPost } from '../../../../services/api/request';
-import type { SaveSellerShippingConfigRequest, SellerShippingConfig } from '../types/sellerShipping';
+import type {
+  DefaultShippingZone,
+  SaveSellerShippingConfigRequest,
+  SellerShippingConfig,
+} from '../types/sellerShipping';
 
 /** GET /seller/shipping-config/{sellerId} */
 export async function getSellerShippingConfig(sellerId: string): Promise<SellerShippingConfig> {
@@ -20,4 +24,14 @@ export async function saveSellerShippingConfig(
     undefined,
     'Failed to save shipping configuration',
   );
+}
+
+/** GET /seller/shipping-config/zones/default — AFOMA's starter zones for international Seller Delivery. */
+export async function getDefaultShippingZones(): Promise<DefaultShippingZone[]> {
+  const res = await apiGet<{ zones?: DefaultShippingZone[] }>(
+    '/seller/shipping-config/zones/default',
+    undefined,
+    'Failed to load default zones',
+  );
+  return Array.isArray(res?.zones) ? res.zones : [];
 }

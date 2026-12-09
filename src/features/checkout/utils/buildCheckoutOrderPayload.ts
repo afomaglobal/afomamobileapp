@@ -10,6 +10,7 @@ import type { CheckoutPaymentMethod } from '../constants/checkoutPaymentMethods'
 import type { CheckoutShippingOption } from '../hooks/useCheckoutShippingRates';
 import type { ShippingAddress } from '../types/shippingAddress';
 import { buildShippingUserInfo } from './buildShippingUserInfo';
+import { sellerDeliverySnapshot } from './formatShippingOption';
 import {
   resolvePayPalMobileCancelUrl,
   resolvePayPalMobileReturnUrl,
@@ -50,6 +51,7 @@ function applySelectedShippingToLine(
       value: String(selectedOption.option?.service_id ?? selectedOption.id),
       label: selectedOption.label,
       carrier_name: selectedOption.option?.carrier_name,
+      ...sellerDeliverySnapshot(selectedOption.option),
     },
     shippingOptions: line.shippingOptions ?? [],
   };
