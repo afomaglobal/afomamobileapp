@@ -12,6 +12,9 @@ export interface SavedListingPrice {
   currencyRate: unknown;
 }
 
+const RATE_ERROR =
+  'Could not load the exchange rate. Check your internet connection and save again.';
+
 export function toPositiveNumber(value: unknown): number {
   const parsed = Number.parseFloat(String(value ?? ''));
   return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
@@ -66,6 +69,49 @@ export function getEnteredPriceInput(
   return isConverted ? String(Number(amount.toFixed(2))) : String(amount);
 }
 
+/**
+ * Handling fee / additional cost to show in a form. They are typed in the listing's currency but
+ * saved only in CAD cents, so this picks the roundest local amount that gives the same CAD.
+ */
+export function getLocalFeeInput(fee: unknown, currency: string, currencyRate: unknown): string {
+  if (fee == null || fee === '') {
+    return '';
+  }
+
+  const rate = usableRate(currencyRate);
+  const cad = toPositiveNumber(fee);
+  if (isCadCurrency(currency) || !rate || !cad) {
+    return String(fee);
+  }
+
+  const local = cad / rate;
+  for (const step of [1000, 500, 100, 50, 10, 5, 1]) {
+    const rounded = Math.round(local / step) * step;
+    if (rounded > 0 && (rounded * rate).toFixed(2) === cad.toFixed(2)) {
+      return String(rounded);
+    }
+  }
+  return String(Number(local.toFixed(2)));
+}
+
+/** Rate to save when a form has no price of its own (customizable base product). */
+export async function resolveListingRate(
+  currency: string,
+  saved?: { currency: string; currencyRate: unknown } | null,
+): Promise<number> {
+  if (isCadCurrency(currency)) {
+    return 1;
+  }
+
+  const savedRate =
+    saved?.currency.toLowerCase() === currency.toLowerCase() ? usableRate(saved.currencyRate) : 0;
+  const rate = usableRate(await loadRateForSave(currency)) || savedRate;
+  if (!rate) {
+    throw new Error(RATE_ERROR);
+  }
+  return rate;
+}
+
 const isClose = (a: number, b: number) => a > 0 && b > 0 && a / b > 0.5 && a / b < 2;
 
 /**
@@ -105,9 +151,7 @@ export function calculateCadPricing(
   }
 
   if (!live) {
-    throw new Error(
-      'Could not load the exchange rate. Check your internet connection and save again.',
-    );
+    throw new Error(RATE_ERROR);
   }
 
   const cad = (local * live).toFixed(2);

@@ -1,5 +1,6 @@
 import type { StandardProductWritePayload } from '../api/sellerProductsApi';
 import type { StandardProductFormValues, StandardProductImageEntry } from '../types/standardProductForm';
+import { cleanPriceInput } from './listingPrice';
 
 export function buildStandardProductPayload(
   values: StandardProductFormValues,
@@ -7,16 +8,16 @@ export function buildStandardProductPayload(
   sellerId: string,
   currencyRate: number,
 ): StandardProductWritePayload {
-  let handlingFee: string | number = values.handlingFee;
-  let additionalCost: string | number = values.additionalCost;
+  let handlingFee: string | number = cleanPriceInput(values.handlingFee);
+  let additionalCost: string | number = cleanPriceInput(values.additionalCost);
 
   if (values.isCustomShipping) {
     if (values.currency !== 'cad' && values.handlingFee.trim()) {
-      handlingFee = parseFloat((parseFloat(values.handlingFee) * currencyRate).toFixed(2));
+      handlingFee = parseFloat((parseFloat(handlingFee) * currencyRate).toFixed(2));
     }
 
     if (values.currency !== 'cad' && values.additionalCost.trim()) {
-      additionalCost = parseFloat((parseFloat(values.additionalCost) * currencyRate).toFixed(2));
+      additionalCost = parseFloat((parseFloat(additionalCost) * currencyRate).toFixed(2));
     }
   } else {
     handlingFee = '';
