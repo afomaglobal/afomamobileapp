@@ -120,7 +120,11 @@ export function SellerDeliverySheet({
   const states = useMemo(
     () =>
       (countryCode ? State.getStatesOfCountry(countryCode) : [])
-        .map((s) => ({ value: s.isoCode, label: s.name }))
+        .map((s) => ({
+          value: s.isoCode,
+          // Display name only: options save the isoCode.
+          label: s.countryCode === 'NG' && s.isoCode === 'FC' ? 'Abuja FCT' : s.name,
+        }))
         .sort((a, b) => a.label.localeCompare(b.label)),
     [countryCode],
   );

@@ -44,7 +44,7 @@ type Step = (typeof STEPS)[number];
 
 const STEP_TITLE: Record<Step, string> = {
   destinations: 'Where do you ship?',
-  prices: 'Set prices per destination',
+  prices: 'Set your prices',
   review: 'Review international delivery',
 };
 
@@ -153,6 +153,13 @@ export function InternationalDeliverySheet({
 
   const hasRest = destinations.some((d) => d.type === 'rest');
   const usedZoneKeys = new Set(destinations.map((d) => d.zone_key).filter(Boolean));
+  const countryEntries = new Set(destinations.filter((d) => d.type === 'country').map((d) => d.countries[0]));
+  const addCountry = (code: string) =>
+    add({ type: 'country', name: countryName(code), countries: [code], zone_key: null });
+  // Default zones without the seller's own country. One-country zones are added as a plain country.
+  const quickAdds = zones
+    .map((z) => ({ ...z, countries: z.countries.filter((c) => c !== own) }))
+    .filter((z) => z.countries.length);
 
   return (
     <StepSheet
@@ -169,8 +176,7 @@ export function InternationalDeliverySheet({
       {step === 'destinations' ? (
         <View style={partStyles.stack}>
           <AppText variant="bodySmall">
-            Add single countries, AFOMA zones (you can edit them) or your own zones. Buyers in countries you don't list
-            can't order unless you add "All other countries".
+            Choose the countries you can send orders to. You'll set the delivery price for each one in the next step.
           </AppText>
 
           {overlaps.size ? (
@@ -183,6 +189,7 @@ export function InternationalDeliverySheet({
             </Notice>
           ) : null}
 
+          {destinations.length ? <AppText variant="label">You ship to</AppText> : null}
           {destinations.map((d, i) => (
             <View key={`${d.type}-${d.zone_key ?? ''}-${i}`} style={styles.dest}>
               <View style={styles.destHead}>
@@ -190,7 +197,7 @@ export function InternationalDeliverySheet({
                   <TextInput
                     value={d.name}
                     onChangeText={(name) => update(i, { name })}
-                    placeholder="Zone name"
+                    placeholder="Name this group, e.g. West Africa"
                     placeholderTextColor={colors.textSubtle}
                     style={styles.nameInput}
                   />
@@ -201,7 +208,7 @@ export function InternationalDeliverySheet({
                 )}
                 <Pressable
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove ${d.name || 'zone'}`}
+                  accessibilityLabel={`Remove ${d.name || 'group'}`}
                   hitSlop={10}
                   onPress={() => {
                     setPicker(null);
@@ -213,10 +220,10 @@ export function InternationalDeliverySheet({
               </View>
               <AppText variant="caption">
                 {d.type === 'rest'
-                  ? 'Every country not listed above'
+                  ? "Every country you haven't added yourself"
                   : d.type === 'country'
                     ? 'Country'
-                    : `Zone · ${d.countries.length} ${d.countries.length === 1 ? 'country' : 'countries'}`}
+                    : `Group · ${d.countries.length} ${d.countries.length === 1 ? 'country' : 'countries'}`}
               </AppText>
 
               {d.type === 'zone' ? (
@@ -238,7 +245,7 @@ export function InternationalDeliverySheet({
                     ))}
                   </View>
                   <AppButton
-                    label={picker === i ? 'Done adding countries' : 'Add countries to this zone'}
+                    label={picker === i ? 'Done adding countries' : 'Add countries to this group'}
                     variant="ghost"
                     onPress={() => setPicker(picker === i ? null : i)}
                   />
@@ -261,15 +268,15 @@ export function InternationalDeliverySheet({
                 </>
               ) : d.type === 'country' && flagged.has(d.countries[0]) ? (
                 <AppText variant="caption" color="error">
-                  Also in another zone
+                  Also in a group. Remove it from one of them.
                 </AppText>
               ) : null}
             </View>
           ))}
 
-          <AppText variant="label">Add a destination</AppText>
+          <AppText variant="label">{destinations.length ? 'Add another country' : 'Add a country'}</AppText>
           <AppButton
-            label={picker === 'country' ? 'Close country list' : 'Add a country'}
+            label={picker === 'country' ? 'Close country list' : 'Choose a country'}
             variant="outline"
             onPress={() => setPicker(picker === 'country' ? null : 'country')}
           />
@@ -283,36 +290,48 @@ export function InternationalDeliverySheet({
               onToggle={(code) => {
                 const existing = destinations.findIndex((d) => d.type === 'country' && d.countries[0] === code);
                 if (existing >= 0) change(destinations.filter((_, j) => j !== existing));
-                else add({ type: 'country', name: countryName(code), countries: [code], zone_key: null });
+                else addCountry(code);
               }}
             />
           ) : null}
 
           <View style={styles.zoneButtons}>
-            {zones.map((z) => (
+            {quickAdds.map((z) => (
               <AppButton
                 key={z.key}
-                label={`AFOMA zone: ${z.name}`}
+                label={`+ ${z.name}`}
                 variant="outline"
-                disabled={usedZoneKeys.has(z.key)}
-                onPress={() => add({ type: 'zone', name: z.name, zone_key: z.key, countries: [...z.countries] })}
+                disabled={usedZoneKeys.has(z.key) || (z.countries.length === 1 && countryEntries.has(z.countries[0]))}
+                onPress={() =>
+                  z.countries.length === 1
+                    ? addCountry(z.countries[0])
+                    : add({ type: 'zone', name: z.name, zone_key: z.key, countries: z.countries })
+                }
               />
             ))}
           </View>
+          <AppText variant="label">Or use one price for many countries</AppText>
           <AppButton
-            label="Create your own zone"
+            label="Make a group of countries"
             variant="outline"
             onPress={() => {
               add({ type: 'zone', name: '', zone_key: null, countries: [] });
               setPicker(destinations.filter((d) => d.type !== 'rest').length);
             }}
           />
+          <AppText variant="caption">You choose the countries, e.g. Ghana, Kenya and Togo.</AppText>
           <AppButton
-            label={`Add "${REST_OF_WORLD_NAME}"`}
+            label={REST_OF_WORLD_NAME}
             variant="outline"
             disabled={hasRest}
             onPress={() => change([...destinations, { ...emptyDestinationPricing(), type: 'rest', name: REST_OF_WORLD_NAME, countries: [], zone_key: null }])}
           />
+          <AppText variant="caption">Every country you haven't added yourself.</AppText>
+          <AppText variant="bodySmall">
+            {hasRest
+              ? `Buyers in countries you haven't added will pay your "${REST_OF_WORLD_NAME}" price.`
+              : "Buyers in countries you haven't added won't be able to order from you."}
+          </AppText>
         </View>
       ) : null}
 
@@ -399,10 +418,17 @@ export function InternationalDeliverySheet({
                   })
                 : null}
               {d.pricing_method === 'base_plus_kg' ? (
-                <ReviewRow
-                  label="Base + per kg"
-                  value={`${formatAmount(d.base_fee?.currencyPrice, currency)} + ${formatAmount(d.per_kg?.currencyPrice, currency)}/kg`}
-                />
+                <>
+                  <ReviewRow label="Base fee (every order)" value={formatAmount(d.base_fee?.currencyPrice, currency)} />
+                  <ReviewRow label="Plus, for each kg" value={formatAmount(d.per_kg?.currencyPrice, currency)} />
+                  <ReviewRow
+                    label="Example: a 2 kg order"
+                    value={formatAmount(
+                      Number(d.base_fee?.currencyPrice || 0) + 2 * Number(d.per_kg?.currencyPrice || 0),
+                      currency,
+                    )}
+                  />
+                </>
               ) : null}
             </View>
           ))}
