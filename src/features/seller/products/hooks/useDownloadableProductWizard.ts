@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 
 import { getErrorMessage } from '../../../../services/api/errors';
@@ -36,6 +36,12 @@ import {
   mapProductToDownloadableForm,
   resolveEditProductStatus,
 } from '../utils/productFormMappers';
+import {
+  cleanPriceInput,
+  getEnteredPriceInput,
+  resolveCadPricing,
+  type SavedListingPrice,
+} from '../utils/listingPrice';
 import { invalidateMarketplaceCatalog } from '../../../../services/cache/marketplaceCatalogInvalidation';
 import { useProductImages } from './useProductImages';
 
@@ -66,6 +72,7 @@ export function useDownloadableProductWizard(sellerId?: string, productId?: stri
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
   const [currencyRate, setCurrencyRate] = useState(1);
+  const savedPriceRef = useRef<SavedListingPrice | null>(null);
   const { options: currencyOptions, isLoading: isLoadingCurrencies } = useShippingCurrencyOptions(
     values.currency,
   );
@@ -96,7 +103,15 @@ export function useDownloadableProductWizard(sellerId?: string, productId?: stri
           return;
         }
 
-        setValues(mapProductToDownloadableForm(product));
+        const form = mapProductToDownloadableForm(product);
+        form.currencyPrice = getEnteredPriceInput(product, form.currency, product.currencyRate);
+        savedPriceRef.current = {
+          currency: form.currency,
+          currencyPrice: form.currencyPrice,
+          price: product.price,
+          currencyRate: product.currencyRate,
+        };
+        setValues(form);
         setImagesFromEntries(mapImagesFromProduct(product));
         setDownloadFile(mapDownloadFileFromProduct(product));
         setProductStatus(product.productStatus);
@@ -158,19 +173,23 @@ export function useDownloadableProductWizard(sellerId?: string, productId?: stri
         }
 
         if (field === 'currencyPrice' && typeof nextValue === 'string' && next.currency !== 'cad') {
-          next.price = convertToCadPrice(nextValue, currencyRate);
+          next.currencyPrice = cleanPriceInput(nextValue);
+          next.price = convertToCadPrice(next.currencyPrice, currencyRate);
         }
 
         return next;
       });
 
       setFieldErrors((current) => {
-        if (!(field in current)) {
+        if (!(field in current) && field !== 'currencyPrice') {
           return current;
         }
 
         const next = { ...current };
         delete next[field as string];
+        if (field === 'currencyPrice') {
+          delete next.price;
+        }
         return next;
       });
     },
@@ -270,14 +289,15 @@ export function useDownloadableProductWizard(sellerId?: string, productId?: stri
     setSubmitError(null);
 
     try {
+      const pricing = await resolveCadPricing(values, savedPriceRef.current);
       const readyImages = await uploadPendingImages(images);
       const editId = savedProductId ?? productId;
       const payload = buildDownloadableProductPayload(
-        values,
+        { ...values, price: pricing.price },
         readyImages,
         downloadFile,
         sellerId,
-        currencyRate,
+        pricing.currencyRate,
         editId ? resolveEditProductStatus(productStatus) : undefined,
       );
 
@@ -310,7 +330,6 @@ export function useDownloadableProductWizard(sellerId?: string, productId?: stri
       setIsSaving(false);
     }
   }, [
-    currencyRate,
     downloadFile,
     hasDownloadFile,
     images,

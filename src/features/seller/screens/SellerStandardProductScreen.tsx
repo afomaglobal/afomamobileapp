@@ -282,24 +282,23 @@ export function SellerStandardProductScreen({ navigation, route }: Props) {
 
             {wizard.values.currency !== 'cad' ? (
               <AppInput tone="surface"
-                label={`Price in ${wizard.values.currency.toUpperCase()}`}
+                label={`Price in ${wizard.values.currency.toUpperCase()} *`}
                 value={wizard.values.currencyPrice}
                 onChangeText={(text) => wizard.updateField('currencyPrice', text)}
                 placeholder="Enter price in selected currency"
                 keyboardType="decimal-pad"
-                error={wizard.fieldErrors.currencyPrice}
+                error={wizard.fieldErrors.currencyPrice ?? wizard.fieldErrors.price}
               />
-            ) : null}
-
-            <AppInput tone="surface"
-              label="Price (CAD) *"
-              value={wizard.values.price}
-              onChangeText={(text) => wizard.updateField('price', text)}
-              placeholder="Enter product price in CAD"
-              keyboardType="decimal-pad"
-              editable={wizard.values.currency === 'cad'}
-              error={wizard.fieldErrors.price}
-            />
+            ) : (
+              <AppInput tone="surface"
+                label="Price in CAD *"
+                value={wizard.values.price}
+                onChangeText={(text) => wizard.updateField('price', text)}
+                placeholder="Enter product price"
+                keyboardType="decimal-pad"
+                error={wizard.fieldErrors.price}
+              />
+            )}
           </View>
         );
 

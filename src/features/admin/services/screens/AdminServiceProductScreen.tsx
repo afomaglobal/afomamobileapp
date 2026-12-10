@@ -113,6 +113,7 @@ export function AdminServiceProductScreen({ route }: Props) {
       wizard={wizard}
       isEditMode={isEditMode}
       beforeServiceNameContent={beforeServiceNameContent}
+      showCadPrice
     />
   );
 }
