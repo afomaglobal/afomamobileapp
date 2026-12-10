@@ -31,6 +31,11 @@ export function getInternationalDeductedCadForSellerGroup(
     return 0;
   }
 
+  // Seller Delivery is charged in full, so its buyers never pay the AFOMA surcharge.
+  if (products.some((item) => item.shippingService?.carrier_name === 'Seller Delivery')) {
+    return 0;
+  }
+
   const userSurcharge = userInfo.surCharge ?? {};
   const buyerCountry = resolveBuyerCountry(userInfo, buyerCountryOverride);
 

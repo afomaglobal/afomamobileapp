@@ -6,7 +6,13 @@ function getConversionRate(order: OrderDetail): number {
   return Number.isFinite(rate) && rate > 0 ? rate : 1;
 }
 
-function getShippingDeductedAmount(shippingOptions: unknown): number {
+/** AFOMA surcharge included in an order line's price (0 when the buyer chose Seller Delivery). */
+function getShippingDeductedAmount(line: CartLineItem): number {
+  const shippingOptions: unknown = line.shippingOptions;
+  if (line.shippingService?.carrier_name === 'Seller Delivery') {
+    return 0;
+  }
+
   if (!Array.isArray(shippingOptions) || shippingOptions.length === 0) {
     return 0;
   }
@@ -61,7 +67,7 @@ export function calculateOrderItemUnitPrice(
 
   const shippingAddon =
     !sellerMode && Array.isArray(line.shippingOptions) && line.shippingOptions.length
-      ? getShippingDeductedAmount(line.shippingOptions)
+      ? getShippingDeductedAmount(line)
       : 0;
 
   const priceWithShipping = basePrice + shippingAddon;
@@ -95,7 +101,7 @@ export function calculateOrderItemLineTotal(
 
   const shippingAddon =
     !sellerMode && Array.isArray(line.shippingOptions) && line.shippingOptions.length
-      ? getShippingDeductedAmount(line.shippingOptions)
+      ? getShippingDeductedAmount(line)
       : 0;
 
   const coupon =
