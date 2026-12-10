@@ -16,7 +16,6 @@ import {
   getOrderShippingMethodLabel,
   getOrderTrackingNumber,
 } from '../../../orders/utils/orderDetailDisplay';
-import { formatOrderMoney } from '../../../orders/utils/orderPricing';
 import { useRequireSeller } from '../../hooks/useRequireSeller';
 import { SellerOrderBuyerInfoSection } from '../components/SellerOrderBuyerInfoSection';
 import { SellerOrderDetailHero } from '../components/SellerOrderDetailHero';
@@ -35,6 +34,7 @@ import {
   calculateSellerOrderGrandTotal,
   calculateSellerOrderItemsSubTotal,
   calculateSellerOrderShippingTotal,
+  formatSellerOrderMoney,
 } from '../utils/sellerOrderPricing';
 import { sellerOrderHasShippingOperations } from '../utils/sellerOrderShippingActions';
 import { isSellerServiceOrder } from '../utils/sellerServiceOrder';
@@ -252,7 +252,7 @@ export function SellerOrderDetailScreen({ route, navigation }: Props) {
           icon="cube-outline"
           collapsedPreview={
             <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-              {formatOrderMoney(displayOrder, subtotal)}
+              {formatSellerOrderMoney(displayOrder, subtotal)}
             </AppText>
           }
         >

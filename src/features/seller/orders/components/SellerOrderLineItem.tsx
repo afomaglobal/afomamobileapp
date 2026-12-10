@@ -13,9 +13,9 @@ import {
   isDownloadableLine,
 } from '../../../orders/utils/orderDisplay';
 import {
-  calculateOrderItemLineTotal,
-  formatOrderMoney,
-} from '../../../orders/utils/orderPricing';
+  calculateSellerOrderLineTotal,
+  formatSellerOrderMoney,
+} from '../utils/sellerOrderPricing';
 import type { SellerOrderDetail } from '../types/sellerOrder';
 import type { SellerLineFulfillmentStatus } from '../types/sellerOrder';
 import { isSellerOrderCancelled } from '../utils/sellerOrderMappers';
@@ -68,7 +68,7 @@ export function SellerOrderLineItem({
   const productId = product?._id;
   const imageUrl = getLineImageUrl(line);
   const variations = formatLineVariations(line);
-  const lineTotal = calculateOrderItemLineTotal(line, order, false, true);
+  const lineTotal = calculateSellerOrderLineTotal(line, order);
   const downloadUrl = getDownloadableProductUrl(line);
   const isDownloadable = isDownloadableLine(line);
   const orderCancelled = isSellerOrderCancelled(order);
@@ -110,7 +110,7 @@ export function SellerOrderLineItem({
             Qty: {line.orderQuantiy ?? '—'}
           </AppText>
           <AppText variant="bodyMedium" style={styles.price}>
-            {formatOrderMoney(order, lineTotal)}
+            {formatSellerOrderMoney(order, lineTotal)}
           </AppText>
         </View>
       </View>

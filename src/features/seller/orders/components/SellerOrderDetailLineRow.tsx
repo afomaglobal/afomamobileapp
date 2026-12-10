@@ -12,9 +12,9 @@ import {
 } from '../../../orders/utils/orderDisplay';
 import { formatOrderLineVariantLabel } from '../../../orders/utils/orderDetailDisplay';
 import {
-  calculateOrderItemLineTotal,
-  formatOrderMoney,
-} from '../../../orders/utils/orderPricing';
+  calculateSellerOrderLineTotal,
+  formatSellerOrderMoney,
+} from '../utils/sellerOrderPricing';
 import type { SellerOrderDetail } from '../types/sellerOrder';
 import { isSellerOrderCancelled } from '../utils/sellerOrderMappers';
 
@@ -57,7 +57,7 @@ export function SellerOrderDetailLineRow({ order, line }: SellerOrderDetailLineR
   const product = line.productData;
   const imageUrl = getLineImageUrl(line);
   const quantity = line.orderQuantiy ?? 0;
-  const lineTotal = calculateOrderItemLineTotal(line, order, false, true);
+  const lineTotal = calculateSellerOrderLineTotal(line, order);
   const variantLabel =
     formatOrderLineVariantLabel(line) ?? formatLineVariations(line).join(' · ') ?? undefined;
   const sku = product?.sku?.trim();
@@ -122,7 +122,7 @@ export function SellerOrderDetailLineRow({ order, line }: SellerOrderDetailLineR
       </View>
 
       <AppText variant="bodyMedium" style={styles.price}>
-        {formatOrderMoney(order, lineTotal)}
+        {formatSellerOrderMoney(order, lineTotal)}
       </AppText>
     </View>
   );

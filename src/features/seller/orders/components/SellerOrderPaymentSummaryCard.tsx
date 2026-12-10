@@ -5,7 +5,7 @@ import { AppDivider } from '../../../../components/ui/AppDivider';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../design-system';
 import { OrderDetailCollapsibleSection } from '../../../orders/components/OrderDetailCollapsibleSection';
-import { formatOrderMoney } from '../../../orders/utils/orderPricing';
+import { formatSellerOrderMoney } from '../utils/sellerOrderPricing';
 import type { SellerOrderDetail } from '../types/sellerOrder';
 import { formatSellerPaymentStatus } from '../utils/sellerOrderDetailDisplay';
 
@@ -60,15 +60,15 @@ export function SellerOrderPaymentSummaryCard({
       initiallyExpanded
       collapsedPreview={
         <AppText variant="caption" style={styles.collapsedTotal} numberOfLines={1}>
-          {formatOrderMoney(order, total)}
+          {formatSellerOrderMoney(order, total)}
         </AppText>
       }
     >
       <SummaryRow
         label={`Subtotal (${itemCount} item${itemCount === 1 ? '' : 's'})`}
-        value={formatOrderMoney(order, subtotal)}
+        value={formatSellerOrderMoney(order, subtotal)}
       />
-      <SummaryRow label="Shipping" value={formatOrderMoney(order, shipping)} />
+      <SummaryRow label="Shipping" value={formatSellerOrderMoney(order, shipping)} />
       <SummaryRow label="Payment status" value={paymentStatus} />
 
       <AppDivider style={styles.divider} />
@@ -78,7 +78,7 @@ export function SellerOrderPaymentSummaryCard({
           YOUR TOTAL
         </AppText>
         <AppText variant="h2" style={styles.totalValue}>
-          {formatOrderMoney(order, total)}
+          {formatSellerOrderMoney(order, total)}
         </AppText>
       </View>
 
