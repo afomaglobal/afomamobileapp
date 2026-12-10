@@ -1,8 +1,8 @@
 import type { Product } from '../../../../services/types/product';
+import { formatCadAmount, normalizeCurrencyCode } from '../../../../utils/currencyFormat';
 import {
   formatProductApprovalStatus,
   formatProductInventoryStatus,
-  formatProductListPrice,
   formatProductListStockLabel,
   getProductListCategoryLabel,
   isProductListDimmed,
@@ -85,8 +85,38 @@ export const SELLER_INVENTORY_STATUS_FILTERS: Array<{ label: string; value: Sell
   { label: 'Inactive', value: 'Inactive' },
 ];
 
+function positive(value: unknown): number {
+  const parsed = Number.parseFloat(String(value ?? ''));
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+}
+
+/**
+ * The price the seller typed, in the listing's currency (before any discount), e.g. "₦35,000".
+ * Same rules as the web list (lib/sellerProductListingCurrency.js).
+ */
 export function formatSellerListPrice(product: Product): string {
-  return formatProductListPrice(product);
+  const row = product.productType === 'Customizable' ? product.variations?.[0] : product;
+  const code = normalizeCurrencyCode(product.currency);
+  const cad = positive(row?.price) || positive(row?.finalPrice);
+  let label = formatCadAmount(cad || null);
+
+  if (code !== 'CAD') {
+    const entered = positive(row?.currencyPrice);
+    const rate = positive(product.currencyRate);
+    const converted = cad && rate && rate !== 1 ? cad / rate : 0;
+    // The forms save 1 when no local price was entered.
+    const isPlaceholder = entered === 1 && cad > 0 && (!converted || converted >= 2);
+    const local = entered && !isPlaceholder ? entered : converted;
+    if (local) {
+      const amount = local.toLocaleString('en-US', {
+        maximumFractionDigits: code === 'NGN' && local !== entered ? 0 : 2,
+      });
+      label = code === 'NGN' ? `₦${amount}` : `${code} ${amount}`;
+    }
+  }
+
+  const discount = positive(product.discountCode);
+  return discount && label !== '—' ? `${label} (-${discount}%)` : label;
 }
 
 export function formatSellerApprovalStatus(productStatus?: string): string {

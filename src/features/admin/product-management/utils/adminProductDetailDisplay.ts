@@ -2,13 +2,13 @@ import type { Product } from '../../../../services/types/product';
 import { formatMoneyAmount, normalizeCurrencyCode } from '../../../../utils/currencyFormat';
 import { buildStorefrontPreviewUrl } from '../../../../utils/storefrontUrl';
 import { getProductDescription } from '../../../products/utils/productDisplay';
+import { formatProductListPrice } from '../../../products/utils/productListDisplayShared';
 import { getProductShareUrl } from '../../../products/utils/productShare';
 import {
   getVariationAttributeNames,
   getVariationImageUrl,
 } from '../../../products/utils/productVariations';
 import { mapDownloadFileFromProduct } from '../../../seller/products/utils/productFormMappers';
-import { formatSellerListPrice } from '../../../seller/products/utils/sellerProductListDisplay';
 import { SELLER_INVENTORY_OPTIONS } from '../../../seller/products/utils/standardProductConstants';
 import {
   formatAdminProductApprovalStatus,
@@ -87,7 +87,7 @@ export function formatAdminProductDiscount(product: Product): string {
 }
 
 export function formatAdminProductSummaryPrice(product: Product): string {
-  return formatSellerListPrice(product);
+  return formatProductListPrice(product);
 }
 
 export function getAdminProductMaterialsLabel(product: Product): string {
