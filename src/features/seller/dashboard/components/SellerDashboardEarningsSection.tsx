@@ -4,7 +4,7 @@ import { ErrorState } from '../../../../components/ecommerce/ErrorState';
 import { AdminDashboardKpiCard } from '../../../admin/dashboard/components/AdminDashboardKpiCard';
 import { AdminSectionTitle } from '../../../admin/dashboard/components/AdminSectionTitle';
 import { spacing } from '../../../../design-system';
-import { formatCadAmount } from '../../../../utils/currencyFormat';
+import { formatSellerPayoutTotal } from '../../earnings/utils/sellerEarningsDisplay';
 import type { SellerDashboardPayoutSummary } from '../types';
 
 export interface SellerDashboardEarningsSectionProps {
@@ -44,8 +44,8 @@ export function SellerDashboardEarningsSection({
   onPendingPress,
   onCompletedPress,
 }: SellerDashboardEarningsSectionProps) {
-  const pendingValue = formatCadAmount(payoutSummary?.totalPendingPayoutAmount, 'CAD 0.00');
-  const completedValue = formatCadAmount(payoutSummary?.totalPaidPayoutAmount, 'CAD 0.00');
+  const pendingValue = formatSellerPayoutTotal(payoutSummary, 'pending');
+  const completedValue = formatSellerPayoutTotal(payoutSummary, 'paid');
 
   return (
     <View style={styles.section}>

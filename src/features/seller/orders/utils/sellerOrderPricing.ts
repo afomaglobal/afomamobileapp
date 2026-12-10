@@ -1,11 +1,12 @@
 import type { CartLineItem } from '../../../../services/types/cart';
 import type { ProductVariation } from '../../../../services/types/product';
+import { formatLocalMoney } from '../../../../utils/currencyFormat';
 import { getEnteredPrice, toPositiveNumber } from '../../products/utils/listingPrice';
 import type { SellerOrderDetail, SellerOrderSummary } from '../types/sellerOrder';
 import { getSellerOrderLineItems } from './sellerOrderMappers';
 
 /**
- * Sellers see their orders in their own listing currency (e.g. Naira), whatever currency the buyer
+ * Sellers see their orders in their own listing currency, whatever currency the buyer
  * paid in: each item at the price the seller set, and shipping converted from CAD. Orders that
  * cannot be shown that way (no rate saved) stay in CAD.
  */
@@ -132,7 +133,7 @@ export function calculateSellerOrderShippingTotal(order: SellerOrder): number {
   const currency = getSellerOrderDisplayCurrency(order);
   const rate = cadToCurrencyRate(order, getSellerOrderLineItems(order)[0], currency);
   const shipping = sellerShippingCad(order) * rate;
-  return currency === 'ngn' ? Math.round(shipping) : round(shipping);
+  return currency === 'cad' ? round(shipping) : Math.round(shipping);
 }
 
 export function calculateSellerOrderGrandTotal(order: SellerOrder): number {
@@ -141,18 +142,9 @@ export function calculateSellerOrderGrandTotal(order: SellerOrder): number {
   );
 }
 
-/** e.g. "₦35,000", "₦7,500.50", "CAD 31.50". */
+/** e.g. "₦35,000", "GH₵250.50", "CA$31.50". */
 export function formatSellerOrderMoney(order: SellerOrder, amount: number): string {
-  const currency = getSellerOrderDisplayCurrency(order);
-  if (currency === 'cad') {
-    return `CAD ${amount.toFixed(2)}`;
-  }
-  const whole = Number.isInteger(Math.round(amount * 100) / 100);
-  const text = amount.toLocaleString('en-US', {
-    minimumFractionDigits: whole ? 0 : 2,
-    maximumFractionDigits: 2,
-  });
-  return currency === 'ngn' ? `₦${text}` : `${currency.toUpperCase()} ${text}`;
+  return formatLocalMoney(amount, getSellerOrderDisplayCurrency(order));
 }
 
 export function formatSellerOrderTotal(order: SellerOrder): string {

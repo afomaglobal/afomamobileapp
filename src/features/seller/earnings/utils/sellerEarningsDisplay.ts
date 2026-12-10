@@ -1,6 +1,11 @@
 import type { AppBadgeProps } from '../../../../components/ui/AppBadge';
 import type { CartLineItem } from '../../../../services/types/cart';
-import { formatCadAmount } from '../../../../utils/currencyFormat';
+import { formatCadAmount, formatLocalMoney } from '../../../../utils/currencyFormat';
+import type { SellerDashboardPayoutSummary } from '../../dashboard/types';
+import {
+  calculateSellerOrderLineTotal,
+  formatSellerOrderMoney,
+} from '../../orders/utils/sellerOrderPricing';
 import { formatCustomerName, formatOrderDate, formatOrderDisplayId } from '../../../orders/utils/orderDisplay';
 import type { SellerCommissionRecord, SellerEarningLineItem } from '../types/sellerEarning';
 
@@ -10,6 +15,38 @@ export function formatSellerEarningAmount(amount?: number | string | null): stri
 
 export function formatSellerEarningSummaryAmount(amount?: number | string | null): string {
   return formatCadAmount(amount, 'CAD 0.00');
+}
+
+/**
+ * A payout or referral amount in the seller's own currency (sent by the server), else in CAD.
+ * Payouts keep the exact amount fixed at the sale; older ones use today's rate.
+ */
+export function formatSellerEarning(
+  record: SellerCommissionRecord,
+  field: 'payout' | 'referral',
+): string {
+  const local = field === 'payout' ? record.payoutAmountDisplay : record.referralAmountDisplay;
+  if (local != null && record.displayCurrency) {
+    return local ? formatLocalMoney(local, record.displayCurrency) : '—';
+  }
+  if (field === 'payout' && record.payoutAmountLocal != null && record.payoutCurrency) {
+    return formatLocalMoney(record.payoutAmountLocal, record.payoutCurrency);
+  }
+  return formatSellerEarningAmount(field === 'payout' ? record.payoutAmount : record.referralAmount);
+}
+
+/** Pending or paid payout total, in the seller's own currency when the server sends it. */
+export function formatSellerPayoutTotal(
+  summary: SellerDashboardPayoutSummary | null | undefined,
+  kind: 'pending' | 'paid',
+): string {
+  const local =
+    kind === 'pending' ? summary?.totalPendingPayoutAmountLocal : summary?.totalPaidPayoutAmountLocal;
+  if (local != null && summary?.currency) {
+    return formatLocalMoney(local, summary.currency);
+  }
+  const cad = kind === 'pending' ? summary?.totalPendingPayoutAmount : summary?.totalPaidPayoutAmount;
+  return formatLocalMoney(cad ?? 0, 'CAD');
 }
 
 export function formatSellerEarningOrderId(record: SellerCommissionRecord): string {
@@ -54,19 +91,6 @@ function getCartItems(cart: unknown): CartLineItem[] {
   return [];
 }
 
-function formatLineTotal(amount?: number | string): string {
-  if (amount == null || amount === '') {
-    return '—';
-  }
-
-  const value = Number(amount);
-  if (!Number.isFinite(value)) {
-    return '—';
-  }
-
-  return value.toFixed(2);
-}
-
 function formatQuantity(quantity?: number | string): string {
   if (quantity == null || quantity === '') {
     return '—';
@@ -92,11 +116,16 @@ export function getSellerEarningLineItems(record: SellerCommissionRecord): Selle
     return [];
   }
 
+  // Only this seller's lines, so their currency decides how amounts are shown.
+  const order = record.orderId ? { ...record.orderId, cart: sellerItems } : undefined;
+
   return sellerItems.map((item) => ({
     productName: item.productData?.productName?.trim() || '—',
     sku: item.productData?.sku?.trim() || '—',
     quantity: formatQuantity(item.orderQuantiy),
-    lineTotal: formatLineTotal(item.totalAmount),
+    lineTotal: order
+      ? formatSellerOrderMoney(order, calculateSellerOrderLineTotal(item, order))
+      : '—',
   }));
 }
 

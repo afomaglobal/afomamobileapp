@@ -7,7 +7,7 @@ import {
 import type { SellerCommissionRecord } from '../../types/sellerEarning';
 import {
   formatPayoutStatus,
-  formatSellerEarningAmount,
+  formatSellerEarning,
   formatSellerEarningCustomerName,
 } from '../../utils/sellerEarningsDisplay';
 
@@ -21,11 +21,11 @@ export function SellerEarningDetailAmountsCard({ record }: SellerEarningDetailAm
       <View style={styles.rows}>
         <AdminProductDetailMetricRow
           label="Seller payout"
-          value={formatSellerEarningAmount(record.payoutAmount)}
+          value={formatSellerEarning(record, 'payout')}
         />
         <AdminProductDetailMetricRow
           label="Referral amount"
-          value={formatSellerEarningAmount(record.referralAmount)}
+          value={formatSellerEarning(record, 'referral')}
         />
         <AdminProductDetailMetricRow label="Customer" value={formatSellerEarningCustomerName(record)} />
         <AdminProductDetailMetricRow label="Payout status" value={formatPayoutStatus(record.payoutStatus)} />

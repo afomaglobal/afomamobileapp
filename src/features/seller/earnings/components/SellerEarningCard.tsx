@@ -6,7 +6,7 @@ import { colors, radius, shadows, spacing } from '../../../../design-system';
 import { AdminProductStatusChip } from '../../../admin/product-management/components/AdminProductStatusChip';
 import type { SellerCommissionRecord } from '../types/sellerEarning';
 import {
-  formatSellerEarningAmount,
+  formatSellerEarning,
   formatSellerEarningCustomerName,
   formatSellerEarningOrderId,
 } from '../utils/sellerEarningsDisplay';
@@ -78,7 +78,7 @@ export function SellerEarningCard({ record, onPress }: SellerEarningCardProps) {
                 PAYOUT
               </AppText>
               <AppText variant="h3" style={styles.payoutValue}>
-                {formatSellerEarningAmount(record.payoutAmount)}
+                {formatSellerEarning(record, 'payout')}
               </AppText>
             </View>
 
@@ -87,7 +87,7 @@ export function SellerEarningCard({ record, onPress }: SellerEarningCardProps) {
                 REFERRAL
               </AppText>
               <AppText variant="bodyMedium" style={styles.referralValue}>
-                {formatSellerEarningAmount(record.referralAmount)}
+                {formatSellerEarning(record, 'referral')}
               </AppText>
             </View>
 

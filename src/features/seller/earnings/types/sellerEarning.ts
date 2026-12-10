@@ -11,6 +11,8 @@ export interface SellerCommissionOrderRef {
   _id?: string;
   userInfo?: OrderUserInfo;
   cart?: unknown;
+  currency?: string;
+  conversionRate?: number | string;
 }
 
 /** Commission row returned by GET /commission/seller/{sellerId}. */
@@ -19,6 +21,13 @@ export interface SellerCommissionRecord {
   payoutStatus?: string;
   payoutAmount?: number | string;
   referralAmount?: number | string;
+  /** Exact payout in the seller's currency, fixed at the sale. */
+  payoutAmountLocal?: number | null;
+  payoutCurrency?: string;
+  /** Amounts in the seller's own currency, worked out by the server (null when unknown). */
+  displayCurrency?: string;
+  payoutAmountDisplay?: number | null;
+  referralAmountDisplay?: number | null;
   createdAt?: string;
   seller?: SellerCommissionSellerRef;
   orderId?: SellerCommissionOrderRef;
@@ -40,5 +49,6 @@ export interface SellerEarningLineItem {
   productName: string;
   sku: string;
   quantity: string;
+  /** Already formatted, in the seller's currency. */
   lineTotal: string;
 }

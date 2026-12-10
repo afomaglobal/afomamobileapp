@@ -1,5 +1,8 @@
 import type { Product } from '../../../../services/types/product';
-import { formatCadAmount, normalizeCurrencyCode } from '../../../../utils/currencyFormat';
+import {
+  formatLocalMoney,
+  normalizeCurrencyCode,
+} from '../../../../utils/currencyFormat';
 import {
   formatProductApprovalStatus,
   formatProductInventoryStatus,
@@ -94,15 +97,13 @@ export function formatSellerListPrice(product: Product): string {
   const row = product.productType === 'Customizable' ? product.variations?.[0] : product;
   const code = normalizeCurrencyCode(product.currency);
   const cad = toPositiveNumber(row?.price) || toPositiveNumber(row?.finalPrice);
-  let label = formatCadAmount(cad || null);
+  let label = cad ? formatLocalMoney(cad, 'CAD') : '—';
 
   if (code !== 'CAD') {
     const { amount: local, isConverted } = getEnteredPrice(row, product.currencyRate);
     if (local) {
-      const amount = local.toLocaleString('en-US', {
-        maximumFractionDigits: code === 'NGN' && isConverted ? 0 : 2,
-      });
-      label = code === 'NGN' ? `₦${amount}` : `${code} ${amount}`;
+      // A price converted back from CAD is rounded to a whole amount.
+      label = formatLocalMoney(isConverted ? Math.round(local) : local, code);
     }
   }
 
