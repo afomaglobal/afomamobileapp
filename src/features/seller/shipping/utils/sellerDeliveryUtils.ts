@@ -241,17 +241,17 @@ export function findOverlaps(destinations: InternationalDestination[]): Map<stri
   for (const d of destinations) {
     if (d.type === 'rest') continue;
     for (const c of d.countries) {
-      owners.set(c, [...(owners.get(c) ?? []), d.name || 'Unnamed zone']);
+      owners.set(c, [...(owners.get(c) ?? []), d.name || 'Unnamed group']);
     }
   }
   return new Map([...owners].filter(([, names]) => names.length > 1));
 }
 
 export function validateDestinationList(destinations: InternationalDestination[]): string | null {
-  if (!destinations.length) return 'Add at least one country or zone you ship to.';
+  if (!destinations.length) return 'Add at least one country you ship to.';
   for (const d of destinations) {
-    if (d.type !== 'rest' && !d.name.trim()) return 'Give every zone a name.';
-    if (d.type === 'zone' && !d.countries.length) return `${d.name}: add at least one country to this zone.`;
+    if (d.type !== 'rest' && !d.name.trim()) return 'Give each group of countries a name.';
+    if (d.type === 'zone' && !d.countries.length) return `${d.name}: add at least one country to this group.`;
   }
   const overlaps = findOverlaps(destinations);
   if (overlaps.size) {
