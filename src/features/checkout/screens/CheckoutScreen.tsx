@@ -24,6 +24,7 @@ import { CartLineItemRow } from '../../cart/components/CartLineItemRow';
 import { useCart } from '../../cart/hooks/useCart';
 import { useClearCartOnSuccessfulCheckout } from '../../cart/hooks/useClearCartOnSuccessfulCheckout';
 import { useAppliedCoupon } from '../../cart/hooks/useAppliedCoupon';
+import { applyShippingSelectionsToCart } from '../../cart/utils/applyShippingToCart';
 import { getCartSubtotalCad } from '../../cart/utils/cartPricing';
 import { calculateCartTotals } from '../../cart/utils/cartTotals';
 import { resolveCartShippingCad } from '../../cart/utils/resolveCartShipping';
@@ -140,7 +141,11 @@ function CheckoutScreenBody(_props: Props) {
   const requiresShippingSelection = cartHasShippableItems(cart);
   const currency = userInfo.currency ?? 'CAD';
   const currencyRate = userInfo.currencyRate ?? 1;
-  const subtotalCad = useMemo(() => getCartSubtotalCad(cart, userInfo), [cart, userInfo]);
+  // The option chosen on this screen decides whether the AFOMA surcharge is in the subtotal.
+  const subtotalCad = useMemo(
+    () => getCartSubtotalCad(applyShippingSelectionsToCart(cart, selectedOptions, shippingGroups), userInfo),
+    [cart, selectedOptions, shippingGroups, userInfo],
+  );
   const shippingCad = useMemo(
     () =>
       resolveCartShippingCad(

@@ -301,13 +301,6 @@ export function validateShippingForm(
     };
   }
 
-  if (form.international.afoma_shipping && form.international.seller_delivery) {
-    return {
-      valid: false,
-      message: 'International shipping: choose either AFOMA Shipping or Seller Delivery, not both.',
-    };
-  }
-
   if (
     form.international.afoma_shipping &&
     (form.international.flat_rate || form.international.hand_delivery)
@@ -437,7 +430,7 @@ function normalizeRegionForSave(
       flat_rate: false,
       afoma_shipping: true,
       hand_delivery: false,
-      seller_delivery: false,
+      seller_delivery: region.seller_delivery && Boolean(region.seller_delivery_options),
       seller_delivery_options: region.seller_delivery_options,
       hand_delivery_options: {
         free_delivery: false,
@@ -613,7 +606,8 @@ export function getHandDeliverySummary(options: HandDeliveryOptionsForm, currenc
   return 'Configure';
 }
 
-export function applyInternationalAfomaExclusivity(
+/** International AFOMA Shipping replaces the legacy flat rate and hand delivery, not Seller Delivery. */
+export function applyInternationalAfomaToggle(
   region: ShippingRegionFormState,
   afomaEnabled: boolean,
 ): ShippingRegionFormState {
@@ -626,23 +620,9 @@ export function applyInternationalAfomaExclusivity(
     afoma_shipping: true,
     flat_rate: false,
     hand_delivery: false,
-    seller_delivery: false,
     flat_rate_options: emptyFlatRateOptions(),
     hand_delivery_options: emptyHandDeliveryOptions(),
   };
-}
-
-export function applyInternationalSellerManagedToggle(
-  region: ShippingRegionFormState,
-  patch: Partial<ShippingRegionFormState>,
-): ShippingRegionFormState {
-  const next = { ...region, ...patch };
-
-  if (next.flat_rate || next.hand_delivery || next.seller_delivery) {
-    next.afoma_shipping = false;
-  }
-
-  return next;
 }
 
 /** Currency-only save from Seller Setup — does not mark shipping regions complete. */

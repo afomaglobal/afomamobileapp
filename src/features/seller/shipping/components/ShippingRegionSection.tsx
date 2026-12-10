@@ -9,10 +9,7 @@ import {
   type ShippingRegionFormState,
   type ShippingScope,
 } from '../types/sellerShipping';
-import {
-  applyInternationalAfomaExclusivity,
-  applyInternationalSellerManagedToggle,
-} from '../utils/sellerShippingMappers';
+import { applyInternationalAfomaToggle } from '../utils/sellerShippingMappers';
 import { sellerDeliverySummary } from '../utils/sellerDeliveryUtils';
 import { InternationalDeliverySheet } from './InternationalDeliverySheet';
 import { Notice } from './SellerDeliveryParts';
@@ -30,8 +27,8 @@ export interface ShippingRegionSectionProps {
 }
 
 /**
- * Domestic: AFOMA Shipping and Seller Delivery can both be on.
- * International: one at a time. Seller Delivery replaces flat rate and hand delivery.
+ * AFOMA Shipping and Seller Delivery can both be on; buyers choose at checkout.
+ * Seller Delivery replaces flat rate and hand delivery.
  */
 export function ShippingRegionSection({
   title,
@@ -50,19 +47,17 @@ export function ShippingRegionSection({
       ? !normalizedCountry ||
         (AFOMA_DOMESTIC_SHIPPING_COUNTRIES as readonly string[]).includes(normalizedCountry)
       : true;
-  const internationalAfomaActive = scope === 'international' && region.afoma_shipping;
   const sellerDeliveryOn = region.seller_delivery && Boolean(region.seller_delivery_options);
 
   const saveSellerDelivery = (options: NonNullable<ShippingRegionFormState['seller_delivery_options']>) => {
-    onChange(
-      applyInternationalSellerManagedToggle(region, {
-        seller_delivery: true,
-        seller_delivery_options: options,
-        // Seller Delivery replaces the legacy methods.
-        flat_rate: false,
-        hand_delivery: false,
-      }),
-    );
+    onChange({
+      ...region,
+      seller_delivery: true,
+      seller_delivery_options: options,
+      // Seller Delivery replaces the legacy methods.
+      flat_rate: false,
+      hand_delivery: false,
+    });
   };
 
   return (
@@ -87,7 +82,7 @@ export function ShippingRegionSection({
         disabled={scope === 'domestic' ? !afomaDomesticAllowed : false}
         onToggle={(enabled) => {
           if (scope === 'international') {
-            onChange(applyInternationalAfomaExclusivity(region, enabled));
+            onChange(applyInternationalAfomaToggle(region, enabled));
             return;
           }
 
@@ -101,13 +96,12 @@ export function ShippingRegionSection({
         subtitle={
           scope === 'domestic'
             ? 'You deliver. Price by distance or a flat rate.'
-            : 'You ship by country or zone. Price flat or by weight.'
+            : 'You ship by country. Price flat or by weight.'
         }
         mode="navigate"
         valueLabel={
           sellerDeliveryOn ? sellerDeliverySummary(region.seller_delivery_options, scope, currency) : 'Off'
         }
-        disabled={internationalAfomaActive}
         onPress={() => setWizardVisible(true)}
         showDivider={false}
       />
@@ -140,9 +134,9 @@ export function ShippingRegionSection({
         </View>
       ) : null}
 
-      {internationalAfomaActive ? (
+      {scope === 'international' ? (
         <AppText variant="caption" color="textSecondary" style={styles.hint}>
-          International shipping is one at a time: turn off AFOMA Shipping to use Seller Delivery.
+          You can turn on both. Buyers then choose at checkout.
         </AppText>
       ) : null}
 
@@ -160,6 +154,7 @@ export function ShippingRegionSection({
           visible={wizardVisible}
           currency={currency}
           sellerCountryCode={countryCode}
+          afomaShipping={region.afoma_shipping}
           initialOptions={region.seller_delivery_options}
           onClose={() => setWizardVisible(false)}
           onSave={saveSellerDelivery}

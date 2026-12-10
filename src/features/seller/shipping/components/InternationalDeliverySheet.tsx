@@ -57,6 +57,8 @@ export interface InternationalDeliverySheetProps {
   visible: boolean;
   currency: string;
   sellerCountryCode?: string;
+  /** AFOMA Shipping is also on, so buyers in countries not listed can still order. */
+  afomaShipping?: boolean;
   initialOptions: SellerDeliveryOptions | null;
   onClose: () => void;
   onSave: (options: SellerDeliveryOptions) => void;
@@ -66,6 +68,7 @@ export function InternationalDeliverySheet({
   visible,
   currency,
   sellerCountryCode,
+  afomaShipping = false,
   initialOptions,
   onClose,
   onSave,
@@ -330,7 +333,9 @@ export function InternationalDeliverySheet({
           <AppText variant="bodySmall">
             {hasRest
               ? `Buyers in countries you haven't added will pay your "${REST_OF_WORLD_NAME}" price.`
-              : "Buyers in countries you haven't added won't be able to order from you."}
+              : afomaShipping
+                ? "Buyers in countries you haven't added can only use AFOMA Shipping."
+                : "Buyers in countries you haven't added won't be able to order from you."}
           </AppText>
         </View>
       ) : null}
@@ -432,7 +437,7 @@ export function InternationalDeliverySheet({
               ) : null}
             </View>
           ))}
-          {!hasRest ? (
+          {!hasRest && !afomaShipping ? (
             <Notice tone="warning">Buyers in countries not listed here won't be able to order from you.</Notice>
           ) : null}
           <Notice tone="info">Remember to save your shipping settings after this step.</Notice>
