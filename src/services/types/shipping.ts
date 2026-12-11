@@ -56,6 +56,8 @@ export interface GetShippingRateResponse {
   rateObj?: ShippingRateOption[];
   /** Set when the seller only offers Seller Delivery and cannot deliver to this buyer. */
   sellerDeliveryError?: SellerDeliveryError | null;
+  /** Set when this seller has no shipping option for the address (e.g. no international shipping). */
+  shippingUnavailable?: { code?: string; message?: string } | null;
 }
 
 export interface ProductShippingEstimateRequest {
