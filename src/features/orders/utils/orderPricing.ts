@@ -1,6 +1,41 @@
 import type { CartLineItem } from '../../../services/types/cart';
 import type { OrderDetail } from '../../../services/types/order';
 
+interface PricedTotals {
+  items: number;
+  discount: number;
+  surcharge: number;
+  shipping: number;
+  serviceFee: number;
+  total: number;
+}
+
+interface PricedLine {
+  unitAmount?: number;
+  netAmount?: number;
+}
+
+/**
+ * Server-priced orders (pricingVersion 2) keep every amount in the buyer's currency
+ * (order.currency) in `totals` and cart[].pricing, with the CAD rate fixed at checkout.
+ */
+function pricedTotals(order: OrderDetail): PricedTotals | null {
+  const o = order as OrderDetail & { pricingVersion?: number; totals?: PricedTotals };
+  return Number(o.pricingVersion) === 2 && o.totals ? o.totals : null;
+}
+
+function pricedLine(line: CartLineItem): PricedLine | null {
+  const pricing = (line as CartLineItem & { pricing?: PricedLine }).pricing;
+  return pricing ?? null;
+}
+
+/** Order-currency amount, or CAD when `converted` is false. */
+function fromOrderCurrency(order: OrderDetail, amount: number, converted: boolean): number {
+  if (converted) return amount;
+  const rate = Number((order as OrderDetail & { rateCadToOrder?: number }).rateCadToOrder);
+  return rate > 0 ? parseFloat((amount / rate).toFixed(2)) : amount;
+}
+
 function getConversionRate(order: OrderDetail): number {
   const rate = Number(order.conversionRate);
   return Number.isFinite(rate) && rate > 0 ? rate : 1;
@@ -51,6 +86,9 @@ export function calculateOrderItemUnitPrice(
   converted = true,
   sellerMode = false,
 ): number {
+  if (pricedTotals(order) && pricedLine(line)?.unitAmount != null) {
+    return fromOrderCurrency(order, Number(pricedLine(line)?.unitAmount), converted);
+  }
   const productType = line.productData?.productType;
   let basePrice: number;
 
@@ -81,6 +119,10 @@ export function calculateOrderItemLineTotal(
   converted = true,
   sellerMode = false,
 ): number {
+  if (pricedTotals(order) && pricedLine(line)?.netAmount != null) {
+    // What the buyer paid for the line (after its coupon share).
+    return fromOrderCurrency(order, Number(pricedLine(line)?.netAmount), converted);
+  }
   const productType = line.productData?.productType;
   const discountCode = Number(line.productData?.discountCode);
   const discountFactor =
@@ -114,6 +156,10 @@ export function calculateOrderItemLineTotal(
 }
 
 export function calculateOrderItemsSubTotal(order: OrderDetail, converted = true): number {
+  const priced = pricedTotals(order);
+  if (priced) {
+    return fromOrderCurrency(order, Number(priced.items) - Number(priced.discount || 0), converted);
+  }
   if (!order.cart?.length) {
     return 0;
   }
@@ -169,6 +215,10 @@ function inferOrderShippingCad(order: OrderDetail): number | null {
  * shipping with currency USD — detect via order_price and use implied CAD shipping.
  */
 export function calculateOrderShippingTotal(order: OrderDetail, converted = true): number {
+  const priced = pricedTotals(order);
+  if (priced) {
+    return fromOrderCurrency(order, Number(priced.shipping || 0) + Number(priced.surcharge || 0), converted);
+  }
   const fromLines = sumUniqueSellerLineShipping(order);
   const rate = getConversionRate(order);
   const currency = getOrderCurrency(order).toUpperCase();
@@ -200,6 +250,8 @@ export function calculateOrderShippingTotal(order: OrderDetail, converted = true
 }
 
 export function calculateOrderServiceFees(order: OrderDetail, converted = true): number {
+  const priced = pricedTotals(order);
+  if (priced) return fromOrderCurrency(order, Number(priced.serviceFee || 0), converted);
   const fees = Number(order.serviceFees);
   if (!Number.isFinite(fees) || fees <= 0) {
     return 0;
@@ -209,6 +261,8 @@ export function calculateOrderServiceFees(order: OrderDetail, converted = true):
 }
 
 export function calculateOrderGrandTotal(order: OrderDetail, converted = true): number {
+  const priced = pricedTotals(order);
+  if (priced) return fromOrderCurrency(order, Number(priced.total), converted);
   return (
     calculateOrderItemsSubTotal(order, converted) +
     calculateOrderServiceFees(order, converted) +
@@ -220,6 +274,10 @@ export function getOrderCurrency(order: OrderDetail): string {
   return order.currency?.trim() || 'CAD';
 }
 
+const WHOLE_UNIT_CURRENCIES = new Set(['NGN', 'UGX', 'RWF', 'XOF', 'XAF', 'JPY', 'KRW']);
+
 export function formatOrderMoney(order: OrderDetail, amount: number): string {
-  return `${getOrderCurrency(order)} ${amount.toFixed(2)}`;
+  const currency = getOrderCurrency(order);
+  const digits = WHOLE_UNIT_CURRENCIES.has(currency.toUpperCase()) && pricedTotals(order) ? 0 : 2;
+  return `${currency} ${amount.toFixed(digits)}`;
 }

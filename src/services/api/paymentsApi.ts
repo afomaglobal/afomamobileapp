@@ -1,11 +1,14 @@
 import type { CreateCheckoutOrderRequest } from '../types/order';
 import { apiPost } from './request';
 
-export interface CreateStripePaymentIntentRequest {
-  amount: number;
-  currency_code: string;
-  productName: string;
-}
+export type CreateStripePaymentIntentRequest =
+  | {
+      amount: number;
+      currency_code: string;
+      productName: string;
+    }
+  /** Server-priced checkout: amount and currency come from the quote. */
+  | { quoteId: string; paymentMethod: 'stripe' };
 
 export interface CreateStripePaymentIntentResponse {
   client_secret?: string;

@@ -81,6 +81,10 @@ export interface CreateCheckoutOrderRequest {
   platform?: string;
   /** Korapay hosted checkout return URL (HTTPS storefront /redirect-page). */
   redirect_url?: string;
+  /** Server-priced checkout: the quote this payment is for (amounts come from it). */
+  quoteId?: string;
+  /** PayPal: the currency the PayPal checkout is in (server uses it when PayPal supports it). */
+  chargeCurrency?: string;
 }
 
 export interface CreateCheckoutOrderResponse {

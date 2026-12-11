@@ -156,6 +156,7 @@ export function buildCheckoutOrderCorePayload(params: {
   couponCode?: string;
   displayCurrency?: string;
   displayConversionRate?: number;
+  quoteId?: string;
 }): Omit<CreateCheckoutOrderRequest, keyof ReturnType<typeof buildMobileCreateOrderFields>> {
   const {
     identity,
@@ -168,6 +169,7 @@ export function buildCheckoutOrderCorePayload(params: {
     couponCode,
     displayCurrency,
     displayConversionRate,
+    quoteId,
   } = params;
 
   const normalizedCouponCode = couponCode?.trim() ?? '';
@@ -189,6 +191,7 @@ export function buildCheckoutOrderCorePayload(params: {
     currency: paypalCurrency,
     conversionRate: paypalRate,
     coupon: normalizedCouponCode,
+    ...(quoteId ? { quoteId, chargeCurrency: paypalCurrency } : {}),
   };
 }
 
@@ -203,6 +206,8 @@ export function buildCheckoutOrderPayload(params: {
   couponCode?: string;
   displayCurrency?: string;
   displayConversionRate?: number;
+  /** Server-priced checkout quote id (pricing v2). */
+  quoteId?: string;
 }): CreateCheckoutOrderRequest {
   return {
     ...buildCheckoutOrderCorePayload(params),

@@ -115,6 +115,7 @@ function buildStripePrepareFingerprint(
     currency.toUpperCase(),
     address.email.trim(),
     address.zip.trim(),
+    params.quoteId ?? '',
   ].join('|');
 }
 
@@ -608,12 +609,18 @@ export function useCheckoutPayment() {
     setCheckoutNotice('Korapay checkout was cancelled.');
   }, []);
 
-  const createStripeClientSecret = useCallback(async (displayAmount: number, currency: string) => {
-    const response = await createStripePaymentIntent({
-      amount: toStripeAmount(displayAmount, currency),
-      currency_code: currency.toLowerCase(),
-      productName: 'Product',
-    });
+  const createStripeClientSecret = useCallback(
+    async (displayAmount: number, currency: string, quoteId?: string) => {
+    // Server-priced checkout: the backend sets amount and currency from the quote.
+    const response = await createStripePaymentIntent(
+      quoteId
+        ? { quoteId, paymentMethod: 'stripe' }
+        : {
+            amount: toStripeAmount(displayAmount, currency),
+            currency_code: currency.toLowerCase(),
+            productName: 'Product',
+          },
+    );
 
     const clientSecret = extractStripeClientSecret(response);
     if (!clientSecret) {
@@ -621,7 +628,8 @@ export function useCheckoutPayment() {
     }
 
     return clientSecret;
-  }, []);
+  },
+  []);
 
   const initializeStripePaymentSheet = useCallback(
     async (clientSecret: string, params: CheckoutOrderParams) => {
@@ -664,7 +672,7 @@ export function useCheckoutPayment() {
 
       const prepareTask = (async () => {
         try {
-          const clientSecret = await createStripeClientSecret(displayAmount, currency);
+          const clientSecret = await createStripeClientSecret(displayAmount, currency, params.quoteId);
           await initializeStripePaymentSheet(clientSecret, params);
           stripePreparedRef.current = { fingerprint, clientSecret };
           return true;
@@ -819,7 +827,7 @@ export function useCheckoutPayment() {
           throw new Error(applePayUnavailableCheckoutNotice(usesKorapayCheckout(currency)));
         }
 
-        const clientSecret = await createStripeClientSecret(displayAmount, currency);
+        const clientSecret = await createStripeClientSecret(displayAmount, currency, params.quoteId);
 
         const { error, paymentIntent } = await stripeActions.confirmPlatformPayPayment(clientSecret, {
           applePay: {

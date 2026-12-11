@@ -67,6 +67,7 @@ import {
 
 import { useGuestCheckoutIdentity } from '../hooks/useGuestCheckoutIdentity';
 import type { CheckoutOrderParams } from '../utils/buildCheckoutOrderPayload';
+import { useCheckoutQuote } from '../hooks/useCheckoutQuote';
 import { maskEmail } from '../utils/maskEmail';
 import { resolveCapturedOrderId } from '../utils/resolveCapturedOrderId';
 import {
@@ -369,7 +370,21 @@ function PaymentScreenBody({ route }: Props) {
     [selectedPaymentMethodOption],
   );
 
-  const totals = useMemo(() => {
+  // Server-priced checkout: the server prices the cart in the buyer's currency; payments
+  // send the quote id. 'disabled' = server switch off, the older totals below are used.
+  const quoteState = useCheckoutQuote({
+    cart,
+    selectedOptions: selectedShippingOptions,
+    couponCode: appliedCoupon?.couponCode,
+    currency,
+    country: shippingAddress?.country || (typeof userInfo.country === 'string' ? userInfo.country : undefined),
+    payAtVenue: payAtVenueEligible && effectivePaymentMethod === 'pay_at_venue',
+    enabled: !shippingPending,
+  });
+  const quote = quoteState.status === 'ready' ? quoteState.quote : null;
+  const pricingSettled = quoteState.status === 'ready' || quoteState.status === 'disabled';
+
+  const baseTotals = useMemo(() => {
     const base = calculateCartTotals({
       subtotalCad,
       shippingCad,
@@ -401,6 +416,21 @@ function PaymentScreenBody({ route }: Props) {
     shippingPending,
     subtotalCad,
   ]);
+
+  /** Totals shown and paid: the server quote when there is one. */
+  const totals = useMemo(() => {
+    if (!quote) return baseTotals;
+    const t = quote.totals;
+    return {
+      ...baseTotals,
+      displaySubtotal: t.items,
+      displayDiscount: t.discount,
+      displayShipping: t.shipping + t.surcharge,
+      displayServiceCharge: t.serviceFee,
+      serviceChargeCad: quote.totalsCad.serviceFee,
+      displayTotal: t.total,
+    };
+  }, [quote, baseTotals]);
 
   const handleBackPress = () => {
     if (captureResult) {
@@ -436,6 +466,7 @@ function PaymentScreenBody({ route }: Props) {
     currency,
     conversionRate: currencyRate,
     couponCode: appliedCoupon?.couponCode,
+    quoteId: quote?.quoteId,
   });
 
   useEffect(() => {
@@ -443,6 +474,7 @@ function PaymentScreenBody({ route }: Props) {
       effectivePaymentMethod !== 'stripe' ||
       !stripeConfigured ||
       shippingPending ||
+      !pricingSettled ||
       totals.displayTotal == null
     ) {
       return;
@@ -458,6 +490,8 @@ function PaymentScreenBody({ route }: Props) {
     effectivePaymentMethod,
     stripeConfigured,
     shippingPending,
+    pricingSettled,
+    quote?.quoteId,
     totals.displayTotal,
     currency,
     shippingAddress,
@@ -508,6 +542,15 @@ function PaymentScreenBody({ route }: Props) {
 
     if (totals.displayTotal == null) {
       setFormNotice('Order total is not ready yet.');
+      return;
+    }
+
+    if (quoteState.status === 'loading') {
+      setFormNotice('Pricing your order, one moment…');
+      return;
+    }
+    if (quoteState.status === 'error') {
+      setFormNotice(quoteState.error || 'Please review your cart before paying.');
       return;
     }
 

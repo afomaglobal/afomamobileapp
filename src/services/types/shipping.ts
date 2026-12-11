@@ -43,6 +43,8 @@ export interface ShippingRateOption {
   distance_km?: number;
   weight_kg?: number;
   transit_time_days?: number;
+  /** Saved option id for the server-priced checkout (POST /checkout/quote). */
+  quoteToken?: string;
 }
 
 export interface SellerDeliveryError {
