@@ -1,4 +1,8 @@
 import { getCategories, getSubCategoriesByParent } from '../../../../services/api/categoriesApi';
+import {
+  fetchServiceVerticalBySlug,
+  fetchServiceVerticals,
+} from '../../../services/api/servicesApi';
 import type { Category } from '../../../../services/types/category';
 import { createEmptyCustomizableProductForm } from '../../../seller/products/types/customizableProductForm';
 import { createEmptyDownloadableProductForm } from '../../../seller/products/types/downloadableProductForm';
@@ -15,7 +19,7 @@ function normalizeName(value?: string): string {
   return value?.trim().toLowerCase().replace(/\s+/g, ' ') ?? '';
 }
 
-function findCategoryByName(categories: Category[], name?: string): Category | undefined {
+function findCategoryByName<T extends { name?: string }>(categories: T[], name?: string): T | undefined {
   const target = normalizeName(name);
   if (!target) {
     return undefined;
@@ -57,6 +61,52 @@ export async function resolveAdminAiListingCategoryIds(
   };
 }
 
+/** Word overlap fallback: "Hair & Hair Accessories" → "Hair Services". */
+function findCategoryByWord<T extends { name?: string }>(categories: T[], name?: string): T | undefined {
+  const words = new Set(
+    normalizeName(name)
+      .split(/[^a-z]+/)
+      .filter((w) => w.length > 3 && w !== 'services' && w !== 'service'),
+  );
+  if (!words.size) return undefined;
+  return categories.find((c) =>
+    normalizeName(c.name)
+      .split(/[^a-z]+/)
+      .some((w) => words.has(w)),
+  );
+}
+
+/**
+ * Services must use service categories (Category.vertical === "service"). Shop and service
+ * categories can share a name ("Beauty & Personal Care"), so matching the AI's names against the
+ * shop list put services under shop sub categories, and their pages 404'd.
+ */
+export async function resolveServiceAiListingCategoryIds(
+  categoryName?: string,
+  subcategoryName?: string,
+  apiCategoryId?: string,
+  apiSubCategoryId?: string,
+): Promise<{ categoryId: string; subCategoryId: string }> {
+  const empty = { categoryId: '', subCategoryId: '' };
+  const verticals = (await fetchServiceVerticals().catch(() => [])).filter((v) => v._id && v.slug);
+  if (!verticals.length) return empty;
+
+  const parent =
+    verticals.find((v) => v._id === apiCategoryId?.trim()) ??
+    findCategoryByName(verticals, categoryName) ??
+    (verticals.length === 1 ? verticals[0] : undefined);
+  if (!parent?._id || !parent.slug) return empty;
+
+  const detail = await fetchServiceVerticalBySlug(parent.slug).catch(() => null);
+  const subs = (detail?.subcategories ?? []).filter((s) => s._id);
+  const sub =
+    subs.find((s) => s._id === apiSubCategoryId?.trim()) ??
+    findCategoryByName(subs, subcategoryName) ??
+    findCategoryByWord(subs, subcategoryName);
+
+  return { categoryId: parent._id, subCategoryId: sub?._id?.trim() ?? '' };
+}
+
 function extractCommodityCode(data: AdminProductAiListingResponse): string {
   if (typeof data.hsCode === 'string') {
     return data.hsCode.replace(/\D/g, '').slice(0, 10);
@@ -90,7 +140,9 @@ export async function buildAdminProductAiPrefill(
     return null;
   }
 
-  const { categoryId, subCategoryId } = await resolveAdminAiListingCategoryIds(
+  const resolveCategoryIds =
+    productType === 'Service' ? resolveServiceAiListingCategoryIds : resolveAdminAiListingCategoryIds;
+  const { categoryId, subCategoryId } = await resolveCategoryIds(
     data.category,
     data.subcategory,
     data.category_id,
