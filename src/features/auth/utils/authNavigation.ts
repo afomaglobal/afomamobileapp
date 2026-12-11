@@ -279,6 +279,11 @@ export const authReturnTo = {
     screen: 'AdminSettingsSellerShippingEdit',
     params: { sellerId, initialSeller },
   }),
+  adminCategories: (): AuthReturnTo => ({
+    kind: 'root',
+    name: 'Admin',
+    screen: 'AdminCategories',
+  }),
   adminGlobalAttributes: (): AuthReturnTo => ({
     kind: 'root',
     name: 'Admin',

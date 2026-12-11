@@ -40,6 +40,8 @@ import { AdminSettingsCsvExportScreen } from '../settings/screens/AdminSettingsC
 import { AdminSettingsSellerShippingEditScreen } from '../settings/screens/AdminSettingsSellerShippingEditScreen';
 import { AdminSettingsSellerShippingListScreen } from '../settings/screens/AdminSettingsSellerShippingListScreen';
 import { AdminGlobalAttributesScreen } from '../attributes/screens/AdminGlobalAttributesScreen';
+import { AdminCategoriesScreen } from '../categories/screens/AdminCategoriesScreen';
+import { AdminCategoryFormScreen } from '../categories/screens/AdminCategoryFormScreen';
 import { AdminReviewDetailScreen } from '../reviews/screens/AdminReviewDetailScreen';
 import { AdminReviewsScreen } from '../reviews/screens/AdminReviewsScreen';
 import { AdminCouponDetailScreen } from '../coupons/screens/AdminCouponDetailScreen';
@@ -300,6 +302,16 @@ export function AdminNavigator() {
         name="AdminGlobalAttributes"
         component={AdminGlobalAttributesScreen}
         options={{ title: 'Global Attributes' }}
+      />
+      <Stack.Screen
+        name="AdminCategories"
+        component={AdminCategoriesScreen}
+        options={{ title: 'Categories' }}
+      />
+      <Stack.Screen
+        name="AdminCategoryForm"
+        component={AdminCategoryFormScreen}
+        options={{ title: 'Category' }}
       />
       <Stack.Screen
         name="AdminReviews"

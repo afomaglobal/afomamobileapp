@@ -114,6 +114,23 @@ export type AdminStackParamList = {
     initialSeller?: AdminSellerListItem;
   };
   AdminGlobalAttributes: undefined;
+  AdminCategories:
+    | {
+        vertical?: import('../categories/types/adminCategories').AdminCategoryVertical;
+        notice?: string;
+      }
+    | undefined;
+  AdminCategoryForm: {
+    mode: 'add' | 'edit';
+    level: import('../categories/types/adminCategories').AdminCategoryLevel;
+    vertical: import('../categories/types/adminCategories').AdminCategoryVertical;
+    /** The category being edited. */
+    record?: import('../categories/types/adminCategories').AdminCategoryRecord;
+    /** Preselected parent when adding a subcategory. */
+    parentId?: string;
+    /** Preselected subcategory when adding a child category. */
+    subCategoryId?: string;
+  };
   AdminReviews: undefined;
   AdminReviewDetail: {
     reviewId: string;

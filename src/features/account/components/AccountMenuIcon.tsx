@@ -22,6 +22,7 @@ export type AccountMenuIconName =
   | 'order-management'
   | 'product-management'
   | 'global-attributes'
+  | 'admin-categories'
   | 'admin-reviews'
   | 'admin-coupons'
   | 'admin-settings'
@@ -55,6 +56,7 @@ const ICON_MAP: Record<AccountMenuIconName, ComponentProps<typeof Ionicons>['nam
   'order-management': 'clipboard-outline',
   'product-management': 'layers-outline',
   'global-attributes': 'options-outline',
+  'admin-categories': 'folder-open-outline',
   'admin-reviews': 'star-outline',
   'admin-coupons': 'ticket-outline',
   'admin-settings': 'settings-outline',
