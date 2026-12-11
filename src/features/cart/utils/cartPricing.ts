@@ -110,7 +110,8 @@ export function getCartSubtotalCad(cart: CartMap, userInfo: UserPricingInfo): nu
     subtotal += groupSub + getInternationalDeductedCadForSellerGroup(lines, userInfo);
   }
 
-  return parseFloat(subtotal.toFixed(2));
+  // Unrounded CAD (as web), so the shopper-currency subtotal matches the seller's prices.
+  return parseFloat(subtotal.toFixed(6));
 }
 
 /** Display subtotal in user currency — matches web cart summary "Item(s) total". */
@@ -152,13 +153,14 @@ export function syncCartLinePrices(cart: CartMap, userInfo: UserPricingInfo): Ca
     const unitCad = getCartUnitPriceCad(
       pricedProduct,
       line.selectedVariations as VariationAttributeSelection[] | undefined,
+      userInfo,
     );
 
     nextCart[itemId] = {
       ...line,
       productData: pricedProduct,
       basePrice: unitCad,
-      totalAmount: parseFloat((unitCad * qty).toFixed(2)),
+      totalAmount: parseFloat((unitCad * qty).toFixed(6)),
     };
   }
 

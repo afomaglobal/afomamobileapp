@@ -4,6 +4,7 @@ import {
   compareAtWithDiscountFallback,
 } from '../../../services/pricing/pricingUtils';
 import type { UserPricingInfo } from '../../../services/pricing/types';
+import { sellerPricedUnitCad } from '../../../services/pricing/listingCurrencyDisplay';
 import type { Product, ProductSellerRef, ProductStorePolicy, ProductVariation } from '../../../services/types/product';
 import {
   areAllAttributesSelected,
@@ -200,7 +201,10 @@ export function formatProductPrice(
     return '—';
   }
 
-  return `${currency} ${price.toFixed(2)}`;
+  return `${currency} ${price.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 export function applyProductPricing(
@@ -373,23 +377,41 @@ export function isProductOutOfStockForListing(product: Product): boolean {
 }
 
 /** CAD unit price stored on cart lines — mirrors web `getCartUnitPriceCad`. */
+/**
+ * Unit price stored on a cart line (CAD) — what checkout charges. When the shopper pays in the
+ * listing's currency it comes from the seller's own amount (web getCartUnitPriceCad).
+ */
 export function getCartUnitPriceCad(
   product: Product,
   selectedVariations?: VariationAttributeSelection[],
+  viewer?: UserPricingInfo,
 ): number {
   if (product.productType === 'Customizable' && selectedVariations?.length) {
     const variation = findCartVariation(product, selectedVariations);
     if (variation?.finalPrice != null && Number.isFinite(Number(variation.finalPrice))) {
-      return parseFloat(Number(variation.finalPrice).toFixed(2));
+      return sellerPricedUnitCad(
+        product,
+        variation as { currencyPrice?: unknown; price?: unknown },
+        parseFloat(Number(variation.finalPrice).toFixed(2)),
+        viewer,
+      );
     }
 
     if (variation?.price != null && Number.isFinite(Number(variation.price))) {
-      return parseFloat(Number(variation.price).toFixed(2));
+      return sellerPricedUnitCad(
+        product,
+        variation as { currencyPrice?: unknown; price?: unknown },
+        parseFloat(Number(variation.price).toFixed(2)),
+        viewer,
+      );
     }
   }
 
   if (product.finalPrice != null && Number.isFinite(Number(product.finalPrice))) {
-    return parseFloat(Number(product.finalPrice).toFixed(2));
+    const unitCad = parseFloat(Number(product.finalPrice).toFixed(2));
+    return product.productType === 'Customizable' || product.productType === 'Service'
+      ? unitCad
+      : sellerPricedUnitCad(product, product, unitCad, viewer);
   }
 
   return parseFloat(String(product.price ?? 0)) || 0;

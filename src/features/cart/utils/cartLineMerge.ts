@@ -174,7 +174,7 @@ export function mergeProductIntoCart(
       ? safeCart
       : dropDuplicateProductCartKeys(safeCart, cartKey, pricedProduct);
   const maxQuantity = parseMaxQuantity(input.maxQuantity, pricedProduct.quantity);
-  const unitCad = getCartUnitPriceCad(pricedProduct, selectedVariations);
+  const unitCad = getCartUnitPriceCad(pricedProduct, selectedVariations, input.userInfo);
   const existingLine = workingCart[cartKey];
   const existingQuantity = existingLine?.orderQuantiy ?? 0;
 
@@ -202,7 +202,8 @@ export function mergeProductIntoCart(
     ...(existingLine ?? {}),
     orderQuantiy: totalQuantity,
     basePrice: unitCad,
-    totalAmount: parseFloat((unitCad * totalQuantity).toFixed(2)),
+    // Unrounded (as web): rounding CAD to cents would move an NGN price by a few naira.
+    totalAmount: parseFloat((unitCad * totalQuantity).toFixed(6)),
     maxQuantity: input.maxQuantity ?? pricedProduct.quantity ?? existingLine?.maxQuantity,
     remark: existingLine?.remark ?? '',
     productData: pricedProduct,

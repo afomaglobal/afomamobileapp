@@ -1,5 +1,12 @@
 import type { Product, ProductVariation } from '../types/product';
 import type { UserPricingInfo } from './types';
+import {
+  cadComponentToViewerAmount,
+  isZeroDecimalCurrency,
+  listingDisplayBaseUnit,
+  normalizeCurrencyCode,
+  roundDisplayAmount,
+} from './listingCurrencyDisplay';
 
 /**
  * Ported from web `utils/pricingUtils.js`.
@@ -50,6 +57,7 @@ function applyPricingToStandardProduct(
   const userCountry = resolveUserCountry(userInfo);
   const userSurcharge = userInfo.surCharge ?? {};
   const conversionRate = parseFloat(String(userInfo.currencyRate ?? 1)) || 1;
+  const viewerCurrency = normalizeCurrencyCode(userInfo.currency) || 'cad';
   const sellerCountry = seller.country?.trim() ?? '';
   const shippingConfig = (seller.shippingConfigId ?? {}) as Record<string, any>;
   const isDomestic = sellerCountry === userCountry;
@@ -94,24 +102,37 @@ function applyPricingToStandardProduct(
   const discountCode = parseFloat(String(data.discountCode ?? 0)) || 0;
   const discountFactor = discountCode ? 1 - discountCode / 100 : 1;
   const discountedAmount = basePrice * discountFactor;
-  const amountWithSurcharge = parseFloat(
-    (discountedAmount + surchargeValue + handlingFee).toFixed(2),
+  // Shopper-facing amounts: the seller's own price when the shopper uses the listing's
+  // currency (no CAD round trip), whole units for NGN — same as web calculateSurcharge.
+  const displayDigits = isZeroDecimalCurrency(viewerCurrency) ? 4 : 2;
+  const displayBaseUnit = listingDisplayBaseUnit(data, viewerCurrency, conversionRate);
+  const discountedDisplay = displayBaseUnit * discountFactor;
+  const surchargeDisplay = cadComponentToViewerAmount(surchargeValue, conversionRate, viewerCurrency);
+  const handlingDisplay = cadComponentToViewerAmount(handlingFee, conversionRate, viewerCurrency);
+  const displayWithExtras = parseFloat(
+    (discountedDisplay + surchargeDisplay + handlingDisplay).toFixed(displayDigits),
   );
 
   const next: Product = { ...data };
 
   if (data.productType === 'Standard') {
     next.finalPrice = parseFloat((discountedAmount + handlingFee).toFixed(2));
-    next.surTotalAmount = parseFloat(String(amountWithSurcharge * conversionRate));
+    next.surTotalAmount = roundDisplayAmount(displayWithExtras, viewerCurrency);
     next.surTotalAmountBDis = discountCode
-      ? parseFloat(String((amountWithSurcharge / discountFactor) * conversionRate))
+      ? roundDisplayAmount(
+          discountFactor > 0 ? displayWithExtras / discountFactor : displayWithExtras,
+          viewerCurrency,
+        )
       : next.surTotalAmount;
   }
 
   if (data.productType === 'Downloadable') {
-    next.surTotalAmount = parseFloat(String(discountedAmount * conversionRate));
+    next.surTotalAmount = roundDisplayAmount(discountedDisplay, viewerCurrency);
     next.surTotalAmountBDis = discountCode
-      ? parseFloat(String((discountedAmount / discountFactor) * conversionRate))
+      ? roundDisplayAmount(
+          discountFactor > 0 ? discountedDisplay / discountFactor : discountedDisplay,
+          viewerCurrency,
+        )
       : next.surTotalAmount;
   }
 
@@ -120,9 +141,11 @@ function applyPricingToStandardProduct(
       parseFloat(String(data.finalPrice)) ||
       parseFloat((basePrice * discountFactor).toFixed(2));
     next.finalPrice = servicePrice;
-    next.surTotalAmount = parseFloat((servicePrice * conversionRate).toFixed(2));
+    const serviceDisplay =
+      discountedDisplay || parseFloat((servicePrice * conversionRate).toFixed(2));
+    next.surTotalAmount = roundDisplayAmount(serviceDisplay, viewerCurrency);
     next.surTotalAmountBDis = discountCode
-      ? parseFloat((basePrice * conversionRate).toFixed(2))
+      ? roundDisplayAmount(displayBaseUnit, viewerCurrency)
       : next.surTotalAmount;
   }
 
@@ -131,9 +154,13 @@ function applyPricingToStandardProduct(
       applyPricingToVariation(variation, {
         discountFactor,
         discountCode,
-        surchargeValue,
         handlingFee,
         conversionRate,
+        viewerCurrency,
+        listingCurrency: data.currency,
+        surchargeDisplay,
+        handlingDisplay,
+        displayDigits,
       }),
     );
   }
@@ -146,24 +173,48 @@ function applyPricingToVariation(
   params: {
     discountFactor: number;
     discountCode: number;
-    surchargeValue: number;
     handlingFee: number;
     conversionRate: number;
+    viewerCurrency: string;
+    listingCurrency: unknown;
+    surchargeDisplay: number;
+    handlingDisplay: number;
+    displayDigits: number;
   },
 ): ProductVariation {
   const variationPrice = parseFloat(String(variation.price ?? 0)) || 0;
   const varDiscountedAmount = variationPrice * params.discountFactor;
-  const varAmountWithSurcharge = parseFloat(
-    (varDiscountedAmount + params.surchargeValue + params.handlingFee).toFixed(2),
+  // The seller-entered variation price when the shopper uses the listing's currency.
+  const varDisplayBaseUnit = listingDisplayBaseUnit(
+    {
+      currency: params.listingCurrency,
+      currencyPrice: (variation as { currencyPrice?: unknown }).currencyPrice,
+      price: variation.price,
+    },
+    params.viewerCurrency,
+    params.conversionRate,
   );
+  const varDisplayWithExtras = parseFloat(
+    (
+      varDisplayBaseUnit * params.discountFactor +
+      params.surchargeDisplay +
+      params.handlingDisplay
+    ).toFixed(params.displayDigits),
+  );
+  const surTotalAmount = roundDisplayAmount(varDisplayWithExtras, params.viewerCurrency);
 
   return {
     ...variation,
     finalPrice: parseFloat((varDiscountedAmount + params.handlingFee).toFixed(2)),
-    surTotalAmount: parseFloat(String(varAmountWithSurcharge * params.conversionRate)),
+    surTotalAmount,
     surTotalAmountBDis: params.discountCode
-      ? parseFloat(String((varAmountWithSurcharge / params.discountFactor) * params.conversionRate))
-      : parseFloat(String(varAmountWithSurcharge * params.conversionRate)),
+      ? roundDisplayAmount(
+          params.discountFactor > 0
+            ? varDisplayWithExtras / params.discountFactor
+            : varDisplayWithExtras,
+          params.viewerCurrency,
+        )
+      : surTotalAmount,
   };
 }
 
