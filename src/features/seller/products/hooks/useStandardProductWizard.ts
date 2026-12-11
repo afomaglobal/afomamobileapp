@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getErrorMessage } from '../../../../services/api/errors';
 import {
@@ -32,6 +32,12 @@ import {
   mapProductToStandardForm,
   resolveEditProductStatus,
 } from '../utils/productFormMappers';
+import {
+  cleanPriceInput,
+  getEnteredPriceInput,
+  resolveCadPricing,
+  type SavedListingPrice,
+} from '../utils/listingPrice';
 import { invalidateMarketplaceCatalog } from '../../../../services/cache/marketplaceCatalogInvalidation';
 import { useProductImages } from './useProductImages';
 
@@ -62,6 +68,7 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
   const [currencyRate, setCurrencyRate] = useState(1);
+  const savedPriceRef = useRef<SavedListingPrice | null>(null);
   const { options: currencyOptions, isLoading: isLoadingCurrencies } = useShippingCurrencyOptions(
     values.currency,
   );
@@ -90,7 +97,15 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
           return;
         }
 
-        setValues(mapProductToStandardForm(product));
+        const form = mapProductToStandardForm(product);
+        form.currencyPrice = getEnteredPriceInput(product, form.currency, product.currencyRate);
+        savedPriceRef.current = {
+          currency: form.currency,
+          currencyPrice: form.currencyPrice,
+          price: product.price,
+          currencyRate: product.currencyRate,
+        };
+        setValues(form);
         setImagesFromEntries(mapImagesFromProduct(product));
         setProductStatus(product.productStatus);
         setSavedProductId(product._id ?? productId);
@@ -148,19 +163,23 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
         }
 
         if (field === 'currencyPrice' && typeof nextValue === 'string' && next.currency !== 'cad') {
-          next.price = convertToCadPrice(nextValue, currencyRate);
+          next.currencyPrice = cleanPriceInput(nextValue);
+          next.price = convertToCadPrice(next.currencyPrice, currencyRate);
         }
 
         return next;
       });
 
       setFieldErrors((current) => {
-        if (!(field in current)) {
+        if (!(field in current) && field !== 'currencyPrice') {
           return current;
         }
 
         const next = { ...current };
         delete next[field as string];
+        if (field === 'currencyPrice') {
+          delete next.price;
+        }
         return next;
       });
     },
@@ -225,6 +244,7 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
     setSubmitError(null);
 
     try {
+      const pricing = await resolveCadPricing(values, savedPriceRef.current);
       const readyImages = await uploadPendingImagesWithError();
       const uploadedImages = readyImages.filter((image) => image.imageUrl && image.fileName);
 
@@ -232,7 +252,12 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
         throw new Error('At least 3 uploaded images are required');
       }
 
-      const payload = buildStandardProductPayload(values, readyImages, sellerId, currencyRate);
+      const payload = buildStandardProductPayload(
+        { ...values, price: pricing.price },
+        readyImages,
+        sellerId,
+        pricing.currencyRate,
+      );
       const editId = savedProductId ?? productId;
 
       if (editId) {
@@ -268,7 +293,6 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
       setIsSaving(false);
     }
   }, [
-    currencyRate,
     images,
     productId,
     productStatus,

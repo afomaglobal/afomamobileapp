@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, shadows, spacing } from '../../../../design-system';
-import { formatCadAmount } from '../../../../utils/currencyFormat';
+import { formatSellerPayoutTotal } from '../../earnings/utils/sellerEarningsDisplay';
 import { AdminSectionTitle } from '../../../admin/dashboard/components/AdminSectionTitle';
 import type { SellerDashboardOrderCounts, SellerDashboardPayoutSummary } from '../types';
 import {
@@ -141,7 +141,7 @@ export function SellerOperationalAlertsSection({
                 Awaiting platform payout
               </AppText>
               <AppText variant="bodyMedium" style={styles.pendingValue}>
-                {formatCadAmount(payoutSummary?.totalPendingPayoutAmount, 'CAD 0.00')}
+                {formatSellerPayoutTotal(payoutSummary, 'pending')}
               </AppText>
             </Pressable>
           </View>

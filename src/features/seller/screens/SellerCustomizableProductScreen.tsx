@@ -202,14 +202,14 @@ export function SellerCustomizableProductScreen({ navigation, route }: Props) {
                   />
                 </View>
                 <AppInput tone="surface"
-                  label="Handling fee *"
+                  label={`Handling fee in ${wizard.values.currency.toUpperCase()} *`}
                   value={wizard.values.handlingFee}
                   onChangeText={(text) => wizard.updateField('handlingFee', text)}
                   keyboardType="decimal-pad"
                   error={wizard.fieldErrors.handlingFee}
                 />
                 <AppInput tone="surface"
-                  label="Additional cost"
+                  label={`Additional cost in ${wizard.values.currency.toUpperCase()}`}
                   value={wizard.values.additionalCost}
                   onChangeText={(text) => wizard.updateField('additionalCost', text)}
                   keyboardType="decimal-pad"

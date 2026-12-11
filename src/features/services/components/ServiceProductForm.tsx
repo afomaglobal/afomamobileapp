@@ -43,6 +43,8 @@ export interface ServiceProductFormProps {
   navigation?: NativeStackNavigationProp<SellerStackParamList, 'SellerServiceProduct'>;
   /** Admin — seller picker on basics step (before service name). */
   beforeServiceNameContent?: ReactNode;
+  /** Admin — also show the calculated CAD price. Sellers only see the price they enter. */
+  showCadPrice?: boolean;
 }
 
 function ReviewRow({ label, value }: { label: string; value: string }) {
@@ -61,6 +63,7 @@ export function ServiceProductForm({
   isEditMode,
   navigation,
   beforeServiceNameContent,
+  showCadPrice = false,
 }: ServiceProductFormProps) {
   const verticals = useServiceVerticalPicker();
 
@@ -257,17 +260,22 @@ export function ServiceProductForm({
                 value={wizard.values.currencyPrice}
                 onChangeText={(text) => wizard.patchCurrencyPrice(text)}
                 keyboardType="decimal-pad"
-                error={wizard.fieldErrors.currencyPrice}
+                error={
+                  wizard.fieldErrors.currencyPrice ??
+                  (showCadPrice ? undefined : wizard.fieldErrors.price)
+                }
               />
             ) : null}
-            <AppInput
-              label="Price (CAD) *"
-              value={wizard.values.price}
-              onChangeText={(price) => wizard.patchValues({ price })}
-              keyboardType="decimal-pad"
-              editable={wizard.values.currency === 'cad'}
-              error={wizard.fieldErrors.price}
-            />
+            {showCadPrice || wizard.values.currency === 'cad' ? (
+              <AppInput
+                label="Price in CAD *"
+                value={wizard.values.price}
+                onChangeText={(price) => wizard.patchValues({ price })}
+                keyboardType="decimal-pad"
+                editable={wizard.values.currency === 'cad'}
+                error={wizard.fieldErrors.price}
+              />
+            ) : null}
             <SelectField
               label="Price type"
               value={wizard.values.priceType}
@@ -335,7 +343,9 @@ export function ServiceProductForm({
             />
             <ReviewRow
               label="Price"
-              value={`${wizard.values.currency.toUpperCase()} ${wizard.values.price} (${priceTypeLabel})`}
+              value={`${wizard.values.currency.toUpperCase()} ${
+                wizard.values.currency === 'cad' ? wizard.values.price : wizard.values.currencyPrice
+              } (${priceTypeLabel})`}
             />
             <ReviewRow
               label="Online payment"

@@ -11,6 +11,10 @@ export interface SellerDashboardOrderCounts {
 export interface SellerDashboardPayoutSummary {
   totalPendingPayoutAmount?: number | string | null;
   totalPaidPayoutAmount?: number | string | null;
+  /** The same totals in the seller's own currency (null when a rate is missing). */
+  currency?: string;
+  totalPendingPayoutAmountLocal?: number | null;
+  totalPaidPayoutAmountLocal?: number | null;
   totalCommissionsCount?: number;
   pendingCommissionsCount?: number;
   paidCommissionsCount?: number;

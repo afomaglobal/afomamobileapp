@@ -192,23 +192,23 @@ export function SellerProductVariationsScreen({ navigation, route }: Props) {
                 error={wizard.rowErrors[index]?.quantity}
               />
 
-              <AppInput tone="surface"
-                label="Price (CAD) *"
-                value={row.price}
-                onChangeText={(text) => wizard.updateRowField(row.id, 'price', text)}
-                keyboardType="decimal-pad"
-                error={wizard.rowErrors[index]?.price}
-              />
-
               {wizard.hasCurrency ? (
                 <AppInput tone="surface"
-                  label="Price in selected currency *"
+                  label={`Price in ${wizard.productCurrency.toUpperCase()} *`}
                   value={row.currencyPrice}
                   onChangeText={(text) => wizard.updateRowField(row.id, 'currencyPrice', text)}
                   keyboardType="decimal-pad"
                   error={wizard.rowErrors[index]?.currencyPrice}
                 />
-              ) : null}
+              ) : (
+                <AppInput tone="surface"
+                  label="Price in CAD *"
+                  value={row.price}
+                  onChangeText={(text) => wizard.updateRowField(row.id, 'price', text)}
+                  keyboardType="decimal-pad"
+                  error={wizard.rowErrors[index]?.price}
+                />
+              )}
 
               {wizard.imageOptions.length > 0 ? (
                 <SelectField tone="surface"

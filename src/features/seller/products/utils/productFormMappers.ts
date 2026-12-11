@@ -10,6 +10,7 @@ import { createEmptyDownloadableProductForm } from '../types/downloadableProduct
 import type { StandardProductFormValues, StandardProductImageEntry } from '../types/standardProductForm';
 import { createEmptyStandardProductForm } from '../types/standardProductForm';
 import type { SellerInventoryValue } from '../utils/standardProductConstants';
+import { getLocalFeeInput } from './listingPrice';
 
 function createImageId(): string {
   return `image-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -47,8 +48,16 @@ export function mapProductToStandardForm(product: Product): StandardProductFormV
   form.dispatchDays = product.dispatchDays != null ? String(product.dispatchDays) : '';
   form.isCustomShipping = Boolean(product.freeDelivery || product.handlingFee);
   form.freeDelivery = Boolean(product.freeDelivery);
-  form.handlingFee = product.handlingFee != null ? String(product.handlingFee) : '';
-  form.additionalCost = product.additionalCost != null ? String(product.additionalCost) : '';
+  form.handlingFee = getLocalFeeInput(
+    product.handlingFee,
+    product.currency || 'ngn',
+    product.currencyRate,
+  );
+  form.additionalCost = getLocalFeeInput(
+    product.additionalCost,
+    product.currency || 'ngn',
+    product.currencyRate,
+  );
   form.commodityCode = product.commodityCode ?? '';
   form.metaTitle = product.metaTitle ?? '';
   form.metaKeywords = product.metaKeywords ?? '';
@@ -116,8 +125,16 @@ export function mapProductToCustomizableForm(product: Product): CustomizableProd
   form.dispatchDays = product.dispatchDays != null ? String(product.dispatchDays) : '';
   form.isCustomShipping = Boolean(product.freeDelivery || product.handlingFee);
   form.freeDelivery = Boolean(product.freeDelivery);
-  form.handlingFee = product.handlingFee != null ? String(product.handlingFee) : '';
-  form.additionalCost = product.additionalCost != null ? String(product.additionalCost) : '';
+  form.handlingFee = getLocalFeeInput(
+    product.handlingFee,
+    product.currency || 'ngn',
+    product.currencyRate,
+  );
+  form.additionalCost = getLocalFeeInput(
+    product.additionalCost,
+    product.currency || 'ngn',
+    product.currencyRate,
+  );
   form.commodityCode = product.commodityCode ?? '';
   form.metaTitle = product.metaTitle ?? '';
   form.metaKeywords = product.metaKeywords ?? '';

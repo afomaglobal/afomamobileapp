@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { getErrorMessage } from '../../../services/api/errors';
 import {
@@ -15,7 +15,13 @@ import {
   parseProductTierError,
 } from '../../seller/products/utils/productTierErrors';
 import { useShippingCurrencyOptions } from '../../seller/shipping/hooks/useShippingCurrencyOptions';
-import { convertToCadPrice, fetchCurrencyRateToCad } from '../../seller/products/services/currencyRateService';
+import { fetchCurrencyRateToCad } from '../../seller/products/services/currencyRateService';
+import {
+  cleanPriceInput,
+  getEnteredPriceInput,
+  resolveCadPricing,
+  type SavedListingPrice,
+} from '../../seller/products/utils/listingPrice';
 import { invalidateMarketplaceCatalog } from '../../../services/cache/marketplaceCatalogInvalidation';
 import { useProductImages } from '../../seller/products/hooks/useProductImages';
 import { mapImagesFromProduct } from '../../seller/products/utils/productFormMappers';
@@ -48,7 +54,7 @@ function mapProductToServiceForm(product: Product): ServiceProductFormValues {
     subCategoryId: product.SubCategory?._id ?? (product.SubCategory as string | undefined) ?? '',
     price: String(product.price ?? product.finalPrice ?? ''),
     currency: (product.currency || 'ngn').toLowerCase(),
-    currencyPrice: String(product.currencyPrice ?? product.price ?? ''),
+    currencyPrice: getEnteredPriceInput(product, product.currency || 'ngn', product.currencyRate),
     durationMinutes: String(sd?.durationMinutes ?? 60),
     priceType: sd?.priceType ?? 'fixed',
     serviceLocation: sd?.serviceLocation ?? 'at_salon',
@@ -95,6 +101,7 @@ export function useServiceProductWizard(
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
   const [currencyRate, setCurrencyRate] = useState(1);
+  const savedPriceRef = useRef<SavedListingPrice | null>(null);
   const { options: currencyOptions, isLoading: isLoadingCurrencies } = useShippingCurrencyOptions(
     values.currency,
   );
@@ -135,7 +142,8 @@ export function useServiceProductWizard(
   );
 
   const patchCurrencyPrice = useCallback(
-    (currencyPrice: string) => {
+    (text: string) => {
+      const currencyPrice = cleanPriceInput(text);
       if (values.currency === 'cad') {
         patchValues({ currencyPrice, price: currencyPrice });
         return;
@@ -178,7 +186,14 @@ export function useServiceProductWizard(
         if (cancelled) {
           return;
         }
-        setValues(mapProductToServiceForm(product));
+        const form = mapProductToServiceForm(product);
+        savedPriceRef.current = {
+          currency: form.currency,
+          currencyPrice: form.currencyPrice,
+          price: product.price,
+          currencyRate: product.currencyRate,
+        };
+        setValues(form);
         setImagesFromEntries(mapImagesFromProduct(product));
         setProductStatus(product.productStatus);
         setSavedProductId(product._id ?? productId);
@@ -265,14 +280,13 @@ export function useServiceProductWizard(
     setSaveError(null);
     setSaveSuccessMessage(null);
     try {
+      const pricing = await resolveCadPricing(values, savedPriceRef.current);
       const uploadedImages = await uploadPendingImages(images);
-      const cadPrice = convertToCadPrice(values.price, currencyRate);
-      const formWithCad = { ...values, price: String(cadPrice) };
       const payload = buildServiceProductPayload(
-        formWithCad,
+        { ...values, price: pricing.price },
         uploadedImages,
         effectiveSellerId,
-        currencyRate,
+        pricing.currencyRate,
         isEditMode && productStatus === 'Approved' ? productStatus : 'Draft',
       ) as unknown as SellerProductCreatePayload;
       let product: Product;
@@ -299,7 +313,6 @@ export function useServiceProductWizard(
       setIsSaving(false);
     }
   }, [
-    currencyRate,
     images,
     isEditMode,
     productStatus,

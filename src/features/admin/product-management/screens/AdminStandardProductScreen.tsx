@@ -343,7 +343,7 @@ export function AdminStandardProductScreen({ navigation, route }: Props) {
                   />
                 </View>
                 <AppInput tone="surface"
-                  label="Handling fee *"
+                  label={`Handling fee in ${wizard.values.currency.toUpperCase()} *`}
                   value={wizard.values.handlingFee}
                   onChangeText={(text) => wizard.updateField('handlingFee', text)}
                   placeholder="Enter handling fee"
@@ -351,7 +351,7 @@ export function AdminStandardProductScreen({ navigation, route }: Props) {
                   error={wizard.fieldErrors.handlingFee}
                 />
                 <AppInput tone="surface"
-                  label="Additional cost"
+                  label={`Additional cost in ${wizard.values.currency.toUpperCase()}`}
                   value={wizard.values.additionalCost}
                   onChangeText={(text) => wizard.updateField('additionalCost', text)}
                   placeholder="Required when free delivery is enabled"

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getErrorMessage } from '../../../../services/api/errors';
 import {
@@ -16,6 +16,7 @@ import {
   createEmptyCustomizableProductForm,
   type CustomizableProductFormValues,
 } from '../types/customizableProductForm';
+import { resolveListingRate } from '../utils/listingPrice';
 import { buildCustomizableProductPayload } from '../utils/customizableProductPayload';
 import {
   CUSTOMIZABLE_WIZARD_STEPS,
@@ -57,6 +58,7 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
   const [currencyRate, setCurrencyRate] = useState(1);
+  const savedRateRef = useRef<{ currency: string; currencyRate: unknown } | null>(null);
   const { options: currencyOptions, isLoading: isLoadingCurrencies } = useShippingCurrencyOptions(
     values.currency,
   );
@@ -83,7 +85,9 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
           return;
         }
 
-        setValues(mapProductToCustomizableForm(product));
+        const form = mapProductToCustomizableForm(product);
+        savedRateRef.current = { currency: form.currency, currencyRate: product.currencyRate };
+        setValues(form);
         setImagesFromEntries(mapImagesFromProduct(product));
         setProductStatus(product.productStatus);
         setSavedProductId(product._id ?? productId);
@@ -198,13 +202,14 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
     setSaveError(null);
 
     try {
+      const rate = await resolveListingRate(values.currency || 'ngn', savedRateRef.current);
       const readyImages = await uploadPendingImages(images);
       const editId = savedProductId ?? productId;
       const payload = buildCustomizableProductPayload(
         values,
         readyImages,
         sellerId,
-        currencyRate,
+        rate,
         editId ? resolveEditProductStatus(productStatus) : undefined,
       );
 
@@ -237,7 +242,6 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
       setIsSaving(false);
     }
   }, [
-    currencyRate,
     images,
     productId,
     productStatus,

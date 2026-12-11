@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, shadows, spacing } from '../../../../design-system';
 import type { SellerDashboardPayoutSummary } from '../../dashboard/types';
-import { formatSellerEarningSummaryAmount } from '../utils/sellerEarningsDisplay';
+import { formatSellerPayoutTotal } from '../utils/sellerEarningsDisplay';
 
 export interface SellerEarningsSummaryProps {
   payoutSummary: SellerDashboardPayoutSummary | null;
@@ -30,7 +30,7 @@ export function SellerEarningsSummary({
               PENDING PAYOUTS
             </AppText>
             <AppText variant="h3" style={styles.metricValue}>
-              {formatSellerEarningSummaryAmount(payoutSummary?.totalPendingPayoutAmount)}
+              {formatSellerPayoutTotal(payoutSummary, 'pending')}
             </AppText>
           </View>
 
@@ -41,7 +41,7 @@ export function SellerEarningsSummary({
               COMPLETED
             </AppText>
             <AppText variant="h3" style={styles.metricValue}>
-              {formatSellerEarningSummaryAmount(payoutSummary?.totalPaidPayoutAmount)}
+              {formatSellerPayoutTotal(payoutSummary, 'paid')}
             </AppText>
           </View>
         </View>

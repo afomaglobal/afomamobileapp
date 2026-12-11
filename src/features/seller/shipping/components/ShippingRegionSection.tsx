@@ -10,11 +10,13 @@ import {
   type ShippingScope,
 } from '../types/sellerShipping';
 import { applyInternationalAfomaToggle } from '../utils/sellerShippingMappers';
-import { sellerDeliverySummary } from '../utils/sellerDeliveryUtils';
 import { InternationalDeliverySheet } from './InternationalDeliverySheet';
 import { Notice } from './SellerDeliveryParts';
 import { SellerDeliverySheet } from './SellerDeliverySheet';
 import { ShippingMethodRow } from './ShippingMethodRow';
+
+/** Method icon (40) + gap (spacing.md), so secondary text lines up with the labels. */
+const TEXT_INDENT = 40 + spacing.md;
 
 export interface ShippingRegionSectionProps {
   title: string;
@@ -99,23 +101,24 @@ export function ShippingRegionSection({
             : 'You ship by country. Price flat or by weight.'
         }
         mode="navigate"
-        valueLabel={
-          sellerDeliveryOn ? sellerDeliverySummary(region.seller_delivery_options, scope, currency) : 'Off'
-        }
         onPress={() => setWizardVisible(true)}
         showDivider={false}
       />
 
       {sellerDeliveryOn ? (
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => onChange({ ...region, seller_delivery: false })}
-          style={styles.turnOff}
-        >
-          <AppText variant="caption" color="error">
-            Turn off Seller Delivery
-          </AppText>
-        </Pressable>
+        <>
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => onChange({ ...region, seller_delivery: false })}
+            style={styles.turnOff}
+          >
+            <AppText variant="bodySmall" color="error" style={styles.turnOffLabel}>
+              Turn off Seller Delivery
+            </AppText>
+          </Pressable>
+          <View style={styles.footerDivider} />
+        </>
       ) : null}
 
       {scope === 'domestic' && !sellerDeliveryOn ? (
@@ -181,9 +184,19 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
     lineHeight: 18,
   },
+  // Lines up under the method name (icon width + gap), clear of the row above.
   turnOff: {
     alignSelf: 'flex-start',
+    marginLeft: TEXT_INDENT,
+    marginBottom: spacing.sm,
     paddingVertical: spacing.xs,
+  },
+  turnOffLabel: {
+    fontWeight: '600',
+  },
+  footerDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.border,
   },
   warning: {
     marginTop: spacing.sm,

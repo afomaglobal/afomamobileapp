@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ProductVariation } from '../../../../services/types/product';
 import { getErrorMessage } from '../../../../services/api/errors';
@@ -15,6 +15,14 @@ import {
 } from '../types/customizableProductForm';
 import { validateVariationRows } from '../utils/customizableProductValidation';
 import {
+  calculateCadPricing,
+  cleanPriceInput,
+  getEnteredPriceInput,
+  isCadCurrency,
+  loadRateForSave,
+  type SavedListingPrice,
+} from '../utils/listingPrice';
+import {
   planAttributeToggle,
   reshapeVariationRowsForAttributes,
   VARIATION_META_KEYS,
@@ -24,6 +32,8 @@ import {
 function mapVariationsToRows(
   variations: ProductVariation[],
   attributeNames: string[],
+  currency: string,
+  currencyRate: unknown,
 ): VariationRow[] {
   return variations.map((variation, index) => {
     const row = createEmptyVariationRow(attributeNames);
@@ -36,8 +46,7 @@ function mapVariationsToRows(
     row.inventory = String(variation.inventory ?? '');
     row.quantity = variation.quantity != null ? String(variation.quantity) : '';
     row.price = variation.price != null ? String(variation.price) : '';
-    row.currencyPrice =
-      variation.currencyPrice != null ? String(variation.currencyPrice) : '';
+    row.currencyPrice = getEnteredPriceInput(variation, currency, currencyRate);
     row.image =
       typeof variation.image === 'string'
         ? variation.image
@@ -77,6 +86,8 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
   const [productName, setProductName] = useState('');
   const [productStatus, setProductStatus] = useState<string | undefined>();
   const [productCurrency, setProductCurrency] = useState('ngn');
+  /** Prices as loaded, by row id. */
+  const savedPricesRef = useRef<Record<string, SavedListingPrice>>({});
   const [productImages, setProductImages] = useState<Array<{ imageUrl?: string; altText?: string }>>(
     [],
   );
@@ -103,7 +114,7 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
     [productImages],
   );
 
-  const hasCurrency = productCurrency !== 'cad';
+  const hasCurrency = !isCadCurrency(productCurrency);
   const hasImages = imageOptions.length > 0;
   const canSubmit = canSubmitProductForReview(productStatus);
 
@@ -130,14 +141,32 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
 
         setProductName(product.productName ?? '');
         setProductStatus(product.productStatus);
-        setProductCurrency(product.currency ?? 'ngn');
+        const currency = product.currency || 'ngn';
+        setProductCurrency(currency);
         setProductImages(product.images ?? []);
         setAvailableAttributes(attributes);
 
         const existingVariations = product.variations ?? [];
         const inferredAttributes = inferAttributesFromVariations(existingVariations);
         setSelectedAttributes(inferredAttributes);
-        setRows(mapVariationsToRows(existingVariations, inferredAttributes));
+        const loadedRows = mapVariationsToRows(
+          existingVariations,
+          inferredAttributes,
+          currency,
+          product.currencyRate,
+        );
+        savedPricesRef.current = Object.fromEntries(
+          loadedRows.map((row) => [
+            row.id,
+            {
+              currency,
+              currencyPrice: row.currencyPrice,
+              price: row.price,
+              currencyRate: product.currencyRate,
+            },
+          ]),
+        );
+        setRows(loadedRows);
       } catch (err) {
         if (!cancelled) {
           setLoadError(getErrorMessage(err, 'Failed to load product variations'));
@@ -191,7 +220,10 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
           return row;
         }
 
-        const next = { ...row, [field]: value };
+        const next = {
+          ...row,
+          [field]: field === 'currencyPrice' ? cleanPriceInput(value) : value,
+        };
         if (field === 'inventory' && value === 'Out of Stock') {
           next.quantity = '';
         }
@@ -217,7 +249,11 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
       return false;
     }
 
-    const errors = validateVariationRows(rows, selectedAttributes, hasCurrency, hasImages);
+    // The CAD price is worked out below, so only the visible price is checked here.
+    const rowsToCheck = hasCurrency
+      ? rows.map((row) => ({ ...row, price: row.currencyPrice }))
+      : rows;
+    const errors = validateVariationRows(rowsToCheck, selectedAttributes, hasCurrency, hasImages);
     setRowErrors(errors);
     if (Object.keys(errors).length > 0) {
       setSaveError('Please fix the highlighted variation fields.');
@@ -229,7 +265,16 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
     setSubmitError(null);
 
     try {
-      await updateProductVariations(productId, mapRowsToPayload(rows, selectedAttributes));
+      const liveRate = hasCurrency ? await loadRateForSave(productCurrency) : 1;
+      const pricedRows = rows.map((row) => ({
+        ...row,
+        price: calculateCadPricing(
+          { currency: productCurrency, currencyPrice: row.currencyPrice, price: row.price },
+          liveRate,
+          savedPricesRef.current[row.id],
+        ).price,
+      }));
+      await updateProductVariations(productId, mapRowsToPayload(pricedRows, selectedAttributes));
       setSaveSuccessMessage('Variations saved.');
       return true;
     } catch (err) {
@@ -238,7 +283,7 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
     } finally {
       setIsSaving(false);
     }
-  }, [hasCurrency, hasImages, productId, rows, selectedAttributes]);
+  }, [hasCurrency, hasImages, productCurrency, productId, rows, selectedAttributes]);
 
   const submitForReview = useCallback(async () => {
     if (!productId) {
@@ -289,6 +334,7 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
     rowErrors,
     imageOptions,
     hasCurrency,
+    productCurrency,
     isLoading,
     loadError,
     isSaving,

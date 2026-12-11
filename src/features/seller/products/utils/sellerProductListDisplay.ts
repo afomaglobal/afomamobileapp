@@ -1,14 +1,18 @@
 import type { Product } from '../../../../services/types/product';
 import {
+  formatLocalMoney,
+  normalizeCurrencyCode,
+} from '../../../../utils/currencyFormat';
+import {
   formatProductApprovalStatus,
   formatProductInventoryStatus,
-  formatProductListPrice,
   formatProductListStockLabel,
   getProductListCategoryLabel,
   isProductListDimmed,
   resolveProductListAccentColor,
   resolveProductListStatusChips,
 } from '../../../products/utils/productListDisplayShared';
+import { getEnteredPrice, toPositiveNumber } from './listingPrice';
 
 export type SellerInventoryStatusFilter = '' | 'Active' | 'Inactive';
 
@@ -85,8 +89,26 @@ export const SELLER_INVENTORY_STATUS_FILTERS: Array<{ label: string; value: Sell
   { label: 'Inactive', value: 'Inactive' },
 ];
 
+/**
+ * The price the seller typed, in the listing's currency (before any discount), e.g. "₦35,000".
+ * Same rules as the web list (lib/sellerProductListingCurrency.js).
+ */
 export function formatSellerListPrice(product: Product): string {
-  return formatProductListPrice(product);
+  const row = product.productType === 'Customizable' ? product.variations?.[0] : product;
+  const code = normalizeCurrencyCode(product.currency);
+  const cad = toPositiveNumber(row?.price) || toPositiveNumber(row?.finalPrice);
+  let label = cad ? formatLocalMoney(cad, 'CAD') : '—';
+
+  if (code !== 'CAD') {
+    const { amount: local, isConverted } = getEnteredPrice(row, product.currencyRate);
+    if (local) {
+      // A price converted back from CAD is rounded to a whole amount.
+      label = formatLocalMoney(isConverted ? Math.round(local) : local, code);
+    }
+  }
+
+  const discount = toPositiveNumber(product.discountCode);
+  return discount && label !== '—' ? `${label} (-${discount}%)` : label;
 }
 
 export function formatSellerApprovalStatus(productStatus?: string): string {
