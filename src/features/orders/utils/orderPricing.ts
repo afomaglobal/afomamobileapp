@@ -79,6 +79,27 @@ function applyConversion(value: number, order: OrderDetail, converted = true): n
   return getConversionRate(order) * value;
 }
 
+/**
+ * What an order line was charged, in CAD (orders before server pricing): `basePrice` is the unit
+ * price the cart charged (the seller's own price at that day's rate), `totalAmount` the line after
+ * quantity, discount and coupon. The product's saved CAD price can be older, so it is only a fallback.
+ */
+function chargedLineUnitCad(line: CartLineItem): number | null {
+  const unit = Number(line.basePrice);
+  return Number.isFinite(unit) && unit > 0 ? unit : null;
+}
+
+function chargedLineTotalCad(line: CartLineItem): number | null {
+  const total = Number(line.totalAmount);
+  return chargedLineUnitCad(line) != null && Number.isFinite(total) && total >= 0 ? total : null;
+}
+
+function lineSurcharge(line: CartLineItem, sellerMode: boolean): number {
+  return !sellerMode && Array.isArray(line.shippingOptions) && line.shippingOptions.length
+    ? getShippingDeductedAmount(line)
+    : 0;
+}
+
 /** Unit item price — traced from web pricingUtils.calculateItemPrice. */
 export function calculateOrderItemUnitPrice(
   line: CartLineItem,
@@ -88,6 +109,10 @@ export function calculateOrderItemUnitPrice(
 ): number {
   if (pricedTotals(order) && pricedLine(line)?.unitAmount != null) {
     return fromOrderCurrency(order, Number(pricedLine(line)?.unitAmount), converted);
+  }
+  const chargedUnit = chargedLineUnitCad(line);
+  if (chargedUnit != null) {
+    return applyConversion(chargedUnit + lineSurcharge(line, sellerMode), order, converted);
   }
   const productType = line.productData?.productType;
   let basePrice: number;
@@ -122,6 +147,10 @@ export function calculateOrderItemLineTotal(
   if (pricedTotals(order) && pricedLine(line)?.netAmount != null) {
     // What the buyer paid for the line (after its coupon share).
     return fromOrderCurrency(order, Number(pricedLine(line)?.netAmount), converted);
+  }
+  const chargedTotal = chargedLineTotalCad(line);
+  if (chargedTotal != null) {
+    return applyConversion(chargedTotal + lineSurcharge(line, sellerMode), order, converted);
   }
   const productType = line.productData?.productType;
   const discountCode = Number(line.productData?.discountCode);
