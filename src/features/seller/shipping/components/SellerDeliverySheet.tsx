@@ -9,6 +9,7 @@ import type {
   DistanceBand,
   DomesticPricingMethod,
   SellerDeliveryOptions,
+  WeightBand,
 } from '../types/sellerShipping';
 import {
   DOMESTIC_STEPS,
@@ -16,6 +17,7 @@ import {
   finalizeDomesticOptions,
   formatAmount,
   hasPickupPoint,
+  isWeightPricing,
   needsDistance,
   pickupFromProfile,
   validateDomesticStep,
@@ -69,6 +71,12 @@ const METHODS: { value: DomesticPricingMethod; title: string; body: string; badg
     body: 'A starting fee plus an amount per kilometre.',
   },
   { value: 'flat', title: 'Flat-rate delivery', body: 'The same amount for every delivery within your coverage.' },
+  { value: 'weight_bands', title: 'By weight', body: 'A different price for each weight range of the whole order.' },
+  {
+    value: 'base_plus_kg',
+    title: 'Base fee + price per kg',
+    body: 'A starting fee plus an amount for each kg the order weighs.',
+  },
 ];
 
 const STEP_TITLE: Record<DomesticStep, string> = {
@@ -107,7 +115,8 @@ export function SellerDeliverySheet({
     const merged: SellerDeliveryOptions = { ...base, ...(initialOptions ?? {}) };
     if (!merged.pickup) merged.pickup = pickupFromProfile(profile);
     if (!merged.bands?.length) merged.bands = base.bands;
-    for (const k of ['per_km', 'base_fee', 'flat'] as const) {
+    if (!merged.weight_bands?.length) merged.weight_bands = base.weight_bands;
+    for (const k of ['per_km', 'per_kg', 'base_fee', 'flat'] as const) {
       if (!merged[k]) merged[k] = { currencyPrice: '' };
     }
     setO(merged);
@@ -159,6 +168,11 @@ export function SellerDeliverySheet({
     if (stepIdx === 0) onClose();
     else setStepIdx((i) => i - 1);
   };
+
+  const weightNoOpenEnd =
+    o.pricing_method === 'weight_bands' &&
+    (o.weight_bands?.length ?? 0) > 0 &&
+    o.weight_bands![o.weight_bands!.length - 1].max_kg != null;
 
   const bandsNoOpenEnd =
     o.pricing_method === 'distance_bands' &&
@@ -298,7 +312,38 @@ export function SellerDeliverySheet({
           {o.pricing_method === 'flat' ? (
             <MoneyField label="Delivery charge" currency={currency} value={o.flat} onChange={(flat) => set({ flat })} />
           ) : null}
-          <ChargeBasisChoice value={o.charge_basis} onChange={(charge_basis) => set({ charge_basis })} />
+          {o.pricing_method === 'weight_bands' ? (
+            <>
+              <AppText variant="bodySmall">Set a fee for each weight range of the whole order.</AppText>
+              <RangeEditor
+                bands={(o.weight_bands ?? []) as never}
+                limitKey="max_kg"
+                unit="kg"
+                currency={currency}
+                onChange={(bands) => set({ weight_bands: bands as unknown as WeightBand[] })}
+              />
+              {weightNoOpenEnd ? (
+                <Notice tone="warning">
+                  Orders heavier than your last range can't use Seller Delivery. Make the last range "and above" to cover
+                  them.
+                </Notice>
+              ) : null}
+            </>
+          ) : null}
+          {o.pricing_method === 'base_plus_kg' ? (
+            <>
+              <MoneyField label="Base fee" currency={currency} value={o.base_fee} onChange={(base_fee) => set({ base_fee })} />
+              <MoneyField label="Price per kg" currency={currency} value={o.per_kg} onChange={(per_kg) => set({ per_kg })} />
+            </>
+          ) : null}
+          {isWeightPricing(o) ? (
+            <AppText variant="caption">
+              Weight is the total weight of all items in the order (each product's weight × quantity), so the fee is charged
+              once per order. A product without a weight counts as 0 kg.
+            </AppText>
+          ) : (
+            <ChargeBasisChoice value={o.charge_basis} onChange={(charge_basis) => set({ charge_basis })} />
+          )}
           <AppText variant="caption">
             Amounts are in your store currency ({currency.toUpperCase()}). Delivery days come from each product's dispatch
             days.
@@ -337,7 +382,23 @@ export function SellerDeliverySheet({
           {o.pricing_method === 'flat' ? (
             <ReviewRow label="Delivery charge" value={formatAmount(o.flat?.currencyPrice, currency)} />
           ) : null}
-          <ReviewRow label="Charged" value={o.charge_basis === 'per_item' ? 'Per item' : 'Once per order'} />
+          {o.pricing_method === 'weight_bands'
+            ? (o.weight_bands ?? []).map((b, i) => {
+                const from = i === 0 ? 0 : o.weight_bands![i - 1].max_kg;
+                const range = b.max_kg == null ? `${from} kg and above` : `${from} – ${b.max_kg} kg`;
+                return <ReviewRow key={i} label={range} value={formatAmount(b.currencyPrice, currency)} />;
+              })
+            : null}
+          {o.pricing_method === 'base_plus_kg' ? (
+            <>
+              <ReviewRow label="Base fee" value={formatAmount(o.base_fee?.currencyPrice, currency)} />
+              <ReviewRow label="Per kg" value={formatAmount(o.per_kg?.currencyPrice, currency)} />
+            </>
+          ) : null}
+          <ReviewRow
+            label="Charged"
+            value={o.charge_basis === 'per_item' && !isWeightPricing(o) ? 'Per item' : 'Once per order'}
+          />
           <Notice tone="info">
             You deliver these orders yourself. Remember to save your shipping settings after this step.
           </Notice>

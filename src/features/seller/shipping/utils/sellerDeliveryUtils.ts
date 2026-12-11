@@ -102,19 +102,34 @@ export function defaultDomesticOptions(profile?: SellerProfile | null): SellerDe
       { max_km: 20, currencyPrice: '' },
       { max_km: null, currencyPrice: '' },
     ],
+    weight_bands: newWeightBands(),
     per_km: { currencyPrice: '' },
+    per_kg: { currencyPrice: '' },
     base_fee: { currencyPrice: '' },
     flat: { currencyPrice: '' },
   };
+}
+
+function newWeightBands() {
+  return [
+    { max_kg: 1, currencyPrice: '' },
+    { max_kg: 5, currencyPrice: '' },
+    { max_kg: null, currencyPrice: '' },
+  ];
+}
+
+/** Priced on the order's total weight: no road distance, and always charged once per order. */
+export function isWeightPricing(o: SellerDeliveryOptions): boolean {
+  return o.pricing_method === 'weight_bands' || o.pricing_method === 'base_plus_kg';
 }
 
 export function hasPickupPoint(o: SellerDeliveryOptions): boolean {
   return o.pickup?.latitude != null && o.pickup?.longitude != null;
 }
 
-/** Same rule as the backend: everything except flat pricing (or local coverage) needs road distance. */
+/** Same rule as the backend: distance pricing (or local coverage) needs road distance; flat and weight don't. */
 export function needsDistance(o: SellerDeliveryOptions): boolean {
-  return o.pricing_method !== 'flat' || o.coverage_type === 'local';
+  return (o.pricing_method !== 'flat' && !isWeightPricing(o)) || o.coverage_type === 'local';
 }
 
 export type DomesticStep = 'coverage' | 'pickup' | 'method' | 'rates' | 'review';
@@ -133,7 +148,7 @@ export function validateDomesticStep(step: DomesticStep, o: SellerDeliveryOption
     return 'Local delivery needs your pickup location on the map.';
   }
   if (step === 'method' && needsDistance(o) && !hasPickupPoint(o)) {
-    return 'This pricing needs your pickup location on the map. Choose flat-rate delivery, or set your store address on the AFOMA website first.';
+    return 'This pricing needs your pickup location on the map. Choose flat-rate or weight pricing, or set your store address on the AFOMA website first.';
   }
   if (step === 'rates') {
     if (o.pricing_method === 'flat' && !isFilled(o.flat)) return 'Enter your delivery charge.';
@@ -145,6 +160,13 @@ export function validateDomesticStep(step: DomesticStep, o: SellerDeliveryOption
     }
     if (o.pricing_method === 'distance_bands') {
       return validateBandList(o.bands ?? [], 'max_km', 'km', 'distance range');
+    }
+    if (o.pricing_method === 'base_plus_kg') {
+      if (!isFilled(o.base_fee)) return 'Enter the base fee.';
+      if (!isFilled(o.per_kg, true)) return 'Enter a price per kg greater than 0.';
+    }
+    if (o.pricing_method === 'weight_bands') {
+      return validateBandList(o.weight_bands ?? [], 'max_kg', 'kg', 'weight range');
     }
   }
   return null;
@@ -177,7 +199,8 @@ export function finalizeDomesticOptions(o: SellerDeliveryOptions): SellerDeliver
     excluded_states: o.excluded_states ?? [],
     pickup: o.pickup ?? null,
     pricing_method: o.pricing_method,
-    charge_basis: o.charge_basis === 'per_item' ? 'per_item' : 'per_order',
+    // Weight already counts every item, so weight pricing is always once per order.
+    charge_basis: o.charge_basis === 'per_item' && !isWeightPricing(o) ? 'per_item' : 'per_order',
   };
   if (o.coverage_type === 'local') out.local_radius_km = Number(o.local_radius_km);
   if (o.coverage_type === 'selected') out.selected_states = o.selected_states ?? [];
@@ -189,6 +212,13 @@ export function finalizeDomesticOptions(o: SellerDeliveryOptions): SellerDeliver
   }
   if (o.pricing_method === 'distance_bands') {
     out.bands = (o.bands ?? []).map((b) => ({ max_km: toLimit(b.max_km), currencyPrice: Number(b.currencyPrice) }));
+  }
+  if (o.pricing_method === 'weight_bands') {
+    out.weight_bands = (o.weight_bands ?? []).map((b) => ({ max_kg: toLimit(b.max_kg), currencyPrice: Number(b.currencyPrice) }));
+  }
+  if (o.pricing_method === 'base_plus_kg') {
+    out.base_fee = toNumberPair(o.base_fee);
+    out.per_kg = toNumberPair(o.per_kg);
   }
   return out;
 }
@@ -317,6 +347,8 @@ const DOMESTIC_METHOD_LABEL: Record<string, string> = {
   per_km: 'price per km',
   base_plus_km: 'base fee + per km',
   flat: 'flat rate',
+  weight_bands: 'by weight',
+  base_plus_kg: 'base fee + per kg',
 };
 
 export function sellerDeliverySummary(

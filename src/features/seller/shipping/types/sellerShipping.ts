@@ -11,7 +11,13 @@ export interface MoneyPair {
 }
 
 export type CoverageType = 'local' | 'nationwide' | 'selected';
-export type DomesticPricingMethod = 'distance_bands' | 'per_km' | 'base_plus_km' | 'flat';
+export type DomesticPricingMethod =
+  | 'distance_bands'
+  | 'per_km'
+  | 'base_plus_km'
+  | 'flat'
+  | 'weight_bands'
+  | 'base_plus_kg';
 export type ChargeBasis = 'per_order' | 'per_item';
 export type DestinationType = 'country' | 'zone' | 'rest';
 export type InternationalPricingMethod = 'flat' | 'weight_bands' | 'base_plus_kg';
@@ -57,7 +63,9 @@ export interface SellerDeliveryOptions {
   pricing_method?: DomesticPricingMethod | InternationalPricingMethod;
   charge_basis?: ChargeBasis;
   bands?: DistanceBand[];
+  weight_bands?: WeightBand[];
   per_km?: MoneyPair;
+  per_kg?: MoneyPair;
   base_fee?: MoneyPair;
   flat?: MoneyPair;
   // international
