@@ -5,6 +5,7 @@ import type {
   CreateAdminCouponPayload,
   UpdateAdminCouponPayload,
 } from '../types/adminCoupons';
+import { formatCouponAmount } from '../../../coupons/couponCurrency';
 
 export function isPopulatedAdminCouponUser(
   createdBy: AdminCouponListItem['createdBy'],
@@ -119,8 +120,9 @@ export function formatAdminCouponType(couponType?: string | null): string {
   return couponType.trim();
 }
 
+/** Fixed coupons show their own currency; non-CAD ones add the CAD value saved with them. */
 export function formatAdminCouponDiscount(
-  coupon: Pick<AdminCouponListItem, 'couponType' | 'discountAmount'>,
+  coupon: Pick<AdminCouponListItem, 'couponType' | 'discountAmount' | 'currency' | 'discountAmountCad'>,
 ): string {
   if (coupon.discountAmount == null || Number.isNaN(Number(coupon.discountAmount))) {
     return '—';
@@ -133,7 +135,12 @@ export function formatAdminCouponDiscount(
     return `${amount}%`;
   }
 
-  return String(amount);
+  const currency = String(coupon.currency || 'CAD').toUpperCase();
+  const label = formatCouponAmount(amount, currency);
+  const cad = Number(coupon.discountAmountCad);
+  return currency !== 'CAD' && Number.isFinite(cad) && cad > 0
+    ? `${label} (≈ ${formatCouponAmount(cad, 'CAD')})`
+    : label;
 }
 
 export function formatAdminCouponExpirationDate(expirationDate?: string | null): string {

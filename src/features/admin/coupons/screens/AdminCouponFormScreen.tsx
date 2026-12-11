@@ -15,6 +15,7 @@ import { AppButton } from '../../../../components/ui/AppButton';
 import { AppCard } from '../../../../components/ui/AppCard';
 import { AppInput } from '../../../../components/ui/AppInput';
 import { AppText } from '../../../../components/ui/AppText';
+import { CouponAmountHint, useCouponCurrency } from '../../../coupons/couponCurrency';
 import { colors, spacing } from '../../../../design-system';
 import { COUPON_CODE_MAX_LEN } from '../../../../utils/couponCodeRules';
 import { getDateYearsFromNow, getTodayStartDate } from '../../../../utils/dateInput';
@@ -125,6 +126,8 @@ export function AdminCouponFormScreen({ navigation, route }: Props) {
     );
   }
 
+  // Sellers enter amounts in their own currency; admins in CAD (server decides).
+  const couponCurrency = useCouponCurrency();
   const discountHint =
     values.couponType === 'percentage'
       ? 'Enter percentage (1–100)'
@@ -175,7 +178,9 @@ export function AdminCouponFormScreen({ navigation, route }: Props) {
 
           <AppInput
             tone="surface"
-            label="Discount *"
+            label={
+              values.couponType === 'fixed' ? `Discount (${couponCurrency.currency}) *` : 'Discount *'
+            }
             value={values.discountAmount}
             onChangeText={(text) => updateField('discountAmount', text)}
             onFocus={onFieldFocus}
@@ -184,6 +189,13 @@ export function AdminCouponFormScreen({ navigation, route }: Props) {
             editable={!isBusy}
             error={errors.discountAmount}
           />
+          {values.couponType === 'fixed' ? (
+            <CouponAmountHint
+              amount={values.discountAmount}
+              currency={couponCurrency.currency}
+              rateCadToCurrency={couponCurrency.rateCadToCurrency}
+            />
+          ) : null}
 
           <AppInput
             tone="surface"
@@ -200,7 +212,7 @@ export function AdminCouponFormScreen({ navigation, route }: Props) {
 
           <AppInput
             tone="surface"
-            label="Minimum cart amount *"
+            label={`Minimum cart amount (${couponCurrency.currency}) *`}
             value={values.minimumCartAmount}
             onChangeText={(text) => updateField('minimumCartAmount', text)}
             onFocus={onFieldFocus}
@@ -208,6 +220,11 @@ export function AdminCouponFormScreen({ navigation, route }: Props) {
             keyboardType="number-pad"
             editable={!isBusy}
             error={errors.minimumCartAmount}
+          />
+          <CouponAmountHint
+            amount={values.minimumCartAmount}
+            currency={couponCurrency.currency}
+            rateCadToCurrency={couponCurrency.rateCadToCurrency}
           />
 
           <DateField

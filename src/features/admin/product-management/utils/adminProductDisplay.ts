@@ -95,8 +95,21 @@ export function formatAdminProductInventoryStatus(status?: number): string {
   return formatProductInventoryStatus(status);
 }
 
+/** CAD list price, plus the seller's own price when they list in another currency (as web). */
 export function formatAdminProductListPrice(product: Product): string {
-  return formatProductListPrice(product);
+  const cadPrice = formatProductListPrice(product);
+  const currency = String(product.currency || '').toUpperCase();
+  const sellerAmount = Number(
+    product.productType === 'Customizable'
+      ? (product.variations?.[0] as { currencyPrice?: unknown } | undefined)?.currencyPrice
+      : product.currencyPrice,
+  );
+  if (!currency || currency === 'CAD' || !(sellerAmount > 0)) {
+    return cadPrice;
+  }
+  return `${cadPrice} · Seller: ${currency} ${sellerAmount.toLocaleString('en-US', {
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 export function getAdminProductCategoryLabel(product: Product): string {

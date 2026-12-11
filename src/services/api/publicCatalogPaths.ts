@@ -51,7 +51,6 @@ const PUBLIC_POST_PATHS = new Set([
   '/auth/login',
   '/auth/token',
   '/shipping/getRate',
-  '/coupon/apply-coupon',
   '/sellers/sellerByIds',
 ]);
 

@@ -1,4 +1,5 @@
 import type { SellerCoupon, SellerCouponType } from '../types/sellerCoupon';
+import { formatCouponAmount } from '../../../coupons/couponCurrency';
 
 export function formatSellerCouponType(type?: SellerCouponType | string): string {
   if (type === 'percentage') {
@@ -19,7 +20,7 @@ export function formatSellerCouponDiscount(coupon: SellerCoupon): string {
     return `${amount}%`;
   }
 
-  return `$${amount}`;
+  return formatCouponAmount(amount, coupon.currency);
 }
 
 export function formatSellerCouponExpiration(value?: string): string {

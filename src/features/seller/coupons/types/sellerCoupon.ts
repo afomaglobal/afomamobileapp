@@ -7,6 +7,10 @@ export interface SellerCoupon {
   couponCode: string;
   couponType: SellerCouponType | string;
   discountAmount: number;
+  /** Currency the amounts were entered in (the seller's currency). */
+  currency?: string;
+  /** CAD value saved with the coupon (non-CAD coupons). */
+  discountAmountCad?: number;
   description?: string;
   minimumCartAmount: number;
   expirationDate: string;

@@ -299,6 +299,13 @@ export function calculateOrderGrandTotal(order: OrderDetail, converted = true): 
   );
 }
 
+/** Order total in CAD (admin): saved CAD totals for server-priced orders, else order_price. */
+export function calculateOrderTotalCad(order: OrderDetail): number {
+  const o = order as OrderDetail & { totalsCad?: { total?: number }; order_price?: number | string };
+  if (pricedTotals(order) && o.totalsCad?.total != null) return Number(o.totalsCad.total);
+  return Number(o.order_price) || 0;
+}
+
 export function getOrderCurrency(order: OrderDetail): string {
   return order.currency?.trim() || 'CAD';
 }

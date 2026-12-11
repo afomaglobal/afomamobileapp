@@ -16,6 +16,10 @@ export interface AdminCouponListItem {
   couponCode?: string;
   couponType?: AdminCouponType | string;
   discountAmount?: number;
+  /** Currency the amounts were entered in (seller's currency, or CAD for admin). */
+  currency?: string;
+  /** CAD value saved with the coupon (non-CAD coupons). */
+  discountAmountCad?: number;
   description?: string;
   minimumCartAmount?: number;
   expirationDate?: string;

@@ -5,7 +5,11 @@ import { AppDivider } from '../../../../components/ui/AppDivider';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../design-system';
 import { OrderDetailCollapsibleSection } from '../../../orders/components/OrderDetailCollapsibleSection';
-import { formatOrderMoney } from '../../../orders/utils/orderPricing';
+import {
+  calculateOrderTotalCad,
+  formatOrderMoney,
+  getOrderCurrency,
+} from '../../../orders/utils/orderPricing';
 import type { AdminOrderDetail } from '../types/adminOrderManagement';
 import { formatAdminPaymentStatus } from '../utils/adminOrderDetailDisplay';
 
@@ -84,6 +88,11 @@ export function AdminOrderPaymentSummaryCard({
           {formatOrderMoney(order, total)}
         </AppText>
       </View>
+      {getOrderCurrency(order).toUpperCase() !== 'CAD' && calculateOrderTotalCad(order) > 0 ? (
+        <AppText variant="caption" style={styles.cadTotal}>
+          CAD {calculateOrderTotalCad(order).toFixed(2)}
+        </AppText>
+      ) : null}
 
       {footer ? <View style={styles.footer}>{footer}</View> : null}
     </OrderDetailCollapsibleSection>
@@ -91,6 +100,9 @@ export function AdminOrderPaymentSummaryCard({
 }
 
 const styles = StyleSheet.create({
+  cadTotal: {
+    textAlign: 'right',
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
