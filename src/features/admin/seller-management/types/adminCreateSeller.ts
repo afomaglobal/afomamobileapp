@@ -1,4 +1,6 @@
-export interface AdminCreateSellerFormValues {
+import type { GeoFields } from '../../../../utils/geoFields';
+
+export interface AdminCreateSellerFormValues extends GeoFields {
   firstName: string;
   lastName: string;
   email: string;
@@ -15,7 +17,7 @@ export interface AdminCreateSellerFormValues {
   streetAddress: string;
 }
 
-export interface AdminCreateSellerPayload {
+export interface AdminCreateSellerPayload extends GeoFields {
   enableProduct: false;
   firstName: string;
   lastName: string;

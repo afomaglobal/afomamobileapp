@@ -1,6 +1,6 @@
+import { CountryFirstAddressFields } from './CountryFirstAddressFields';
 import { StyleSheet, View } from 'react-native';
 
-import { CountryStateFields } from '../../../components/forms';
 import { AppInput } from '../../../components/ui/AppInput';
 import { spacing } from '../../../design-system';
 import type {
@@ -12,6 +12,7 @@ interface SavedAddressFormProps {
   value: SavedAddressFormValues;
   errors?: Partial<Record<SavedAddressFormField, string>>;
   onChange: (field: SavedAddressFormField, nextValue: string) => void;
+  onSelectAddress: (patch: Partial<SavedAddressFormValues>) => void;
   disabled?: boolean;
   tone?: 'default' | 'surface';
   hostedCountryStatePickers?: boolean;
@@ -23,6 +24,7 @@ export function SavedAddressForm({
   value,
   errors = {},
   onChange,
+  onSelectAddress,
   disabled = false,
   tone = 'default',
   hostedCountryStatePickers = false,
@@ -49,53 +51,22 @@ export function SavedAddressForm({
         autoCapitalize="words"
         editable={!disabled}
       />
-      <AppInput
+      <CountryFirstAddressFields
         tone={tone}
-        label="Street address *"
-        value={value.streetAddress}
-        onChangeText={(text) => onChange('streetAddress', text)}
-        error={errors.streetAddress}
-        editable={!disabled}
-      />
-      <AppInput
-        tone={tone}
-        label="City *"
-        value={value.city}
-        onChangeText={(text) => onChange('city', text)}
-        error={errors.city}
-        autoCapitalize="words"
-        editable={!disabled}
-      />
-      <CountryStateFields
-        tone={tone}
-        value={{
-          country: value.country,
-          state: value.state,
-          countryCode: value.countryCode ?? '',
-          stateCode: value.stateCode ?? '',
-        }}
-        onChange={(selection) => {
+        value={value}
+        errors={errors}
+        onChangeText={onChange}
+        onChangeRegion={(selection) => {
           onChange('country', selection.country);
           onChange('state', selection.state);
           onChange('countryCode', selection.countryCode);
           onChange('stateCode', selection.stateCode);
         }}
-        countryError={errors.country}
-        stateError={errors.state}
-        disabled={disabled}
-        required
+        onSelectAddress={onSelectAddress}
         hostedPickers={hostedCountryStatePickers}
         onOpenCountryPicker={onOpenCountryPicker}
         onOpenStatePicker={onOpenStatePicker}
-      />
-      <AppInput
-        tone={tone}
-        label="ZIP / Postal code *"
-        value={value.zip}
-        onChangeText={(text) => onChange('zip', text)}
-        error={errors.zip}
-        autoCapitalize="characters"
-        editable={!disabled}
+        disabled={disabled}
       />
     </View>
   );

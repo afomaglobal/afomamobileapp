@@ -1,3 +1,5 @@
+import { AddressAutocompleteInput } from '../../../components/forms/AddressAutocompleteInput';
+import { setAddressField, setAddressRegion } from '../../../utils/geoFields';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -195,7 +197,7 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
   };
 
   const updateField = (field: string, nextValue: string | boolean | SellerPolicyFaqEntry[]) => {
-    setValues((current) => ({ ...current, [field]: nextValue }));
+    setValues((current) => setAddressField(current, field as keyof typeof current, nextValue as never));
     setFieldErrors((current) => {
       if (!current[field]) {
         return current;
@@ -208,19 +210,19 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
   };
 
   const handleAddressRegionChange = (selection: CountryStateSelection) => {
-    setValues((current) => ({
-      ...current,
-      country: selection.country,
-      countryCode: selection.countryCode,
-      state: selection.state,
-      stateCode: selection.stateCode,
-    }));
+    setValues((current) => setAddressRegion(current as SellerAddressFormValues, selection));
     setFieldErrors((current) => {
       const next = { ...current };
       delete next.country;
       delete next.state;
       return next;
     });
+    setSaveError(null);
+  };
+
+  const handleAddressSelect = (patch: Partial<SellerAddressFormValues>) => {
+    setValues((current) => ({ ...current, ...patch }));
+    setFieldErrors({});
     setSaveError(null);
   };
 
@@ -311,7 +313,9 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
               stateError={fieldErrors.state}
               required
             />
-            <AppInput
+            <AddressAutocompleteInput
+              countryCode={form.countryCode}
+              onSelectAddress={({ postalCode, ...address }) => handleAddressSelect({ ...address, ZipCode: postalCode })}
               tone={SELLER_SETUP_FIELD_TONE}
               label="Street address *"
               value={form.streetAddress}

@@ -1,3 +1,4 @@
+import { omitKeys } from '../../../utils/geoFields';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
@@ -364,6 +365,11 @@ export function CartScreen({ route, navigation }: Props) {
     });
   };
 
+  const handleModalAddressSelect = (patch: Partial<typeof modalAddress>) => {
+    setModalAddress((current) => ({ ...current, ...patch }));
+    setModalErrors((current) => omitKeys(current, patch));
+  };
+
   const toggleItemSelection = (itemId: string) => {
     setSelectedItemIds((current) => {
       const next = new Set(current);
@@ -569,6 +575,7 @@ export function CartScreen({ route, navigation }: Props) {
         isSubmitting={cartShipping.isSavingAddress}
         errorMessage={cartShipping.addressError}
         onChange={handleModalAddressChange}
+        onSelectAddress={handleModalAddressSelect}
         onSubmit={handleSubmitDeliveryDetails}
         onClose={() => cartShipping.setAddressModalVisible(false)}
       />

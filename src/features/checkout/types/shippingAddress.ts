@@ -1,4 +1,6 @@
-export interface ShippingAddress {
+import type { GeoFields } from '../../../utils/geoFields';
+
+export interface ShippingAddress extends GeoFields {
   name: string;
   email: string;
   phone: string;

@@ -28,6 +28,7 @@ export interface SavedAddressFormSheetProps {
   isSaving?: boolean;
   errorMessage?: string | null;
   onChange: (field: SavedAddressFormField, nextValue: string) => void;
+  onSelectAddress: (patch: Partial<SavedAddressFormValues>) => void;
   onSave: () => void;
   onClose: () => void;
 }
@@ -46,6 +47,7 @@ export function SavedAddressFormSheet({
   isSaving = false,
   errorMessage,
   onChange,
+  onSelectAddress,
   onSave,
   onClose,
 }: SavedAddressFormSheetProps) {
@@ -144,6 +146,7 @@ export function SavedAddressFormSheet({
             value={value}
             errors={errors ?? {}}
             onChange={onChange}
+            onSelectAddress={onSelectAddress}
             disabled={isSaving}
             hostedCountryStatePickers
             onOpenCountryPicker={() => setActiveRegionPicker('country')}

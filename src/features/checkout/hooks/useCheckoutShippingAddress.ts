@@ -1,3 +1,4 @@
+import { omitKeys } from '../../../utils/geoFields';
 import { useCallback, useEffect, useState } from 'react';
 
 import type { AuthUser } from '../../auth/types';
@@ -52,6 +53,14 @@ export function useCheckoutShippingAddress(user: AuthUser | null) {
     [setShippingAddress],
   );
 
+  const applyAddress = useCallback(
+    (patch: Partial<ShippingAddress>) => {
+      setShippingAddress((current) => ({ ...current, ...patch }));
+      setAddressErrors((currentErrors) => omitKeys(currentErrors, patch));
+    },
+    [setShippingAddress],
+  );
+
   const validateAddress = useCallback(() => {
     const result = validateShippingAddress(shippingAddress);
     setAddressErrors(result.errors);
@@ -62,6 +71,7 @@ export function useCheckoutShippingAddress(user: AuthUser | null) {
     shippingAddress,
     addressErrors,
     updateField,
+    applyAddress,
     validateAddress,
     isLoadingAuthAddress: authShipping.isLoading,
     authAddressError: authShipping.error,

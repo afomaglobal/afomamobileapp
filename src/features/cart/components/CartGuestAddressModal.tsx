@@ -27,6 +27,7 @@ export interface CartGuestAddressModalProps {
   isSubmitting?: boolean;
   errorMessage?: string | null;
   onChange: (field: ShippingAddressField, value: string) => void;
+  onSelectAddress: (patch: Partial<ShippingAddress>) => void;
   onSubmit: () => void;
   onClose: () => void;
 }
@@ -43,6 +44,7 @@ export function CartGuestAddressModal({
   isSubmitting = false,
   errorMessage,
   onChange,
+  onSelectAddress,
   onSubmit,
   onClose,
 }: CartGuestAddressModalProps) {
@@ -130,6 +132,7 @@ export function CartGuestAddressModal({
               value={value}
               errors={errors ?? {}}
               onChange={onChange}
+              onSelectAddress={onSelectAddress}
               hostedCountryStatePickers
               onOpenCountryPicker={() => setActiveRegionPicker('country')}
               onOpenStatePicker={() => setActiveRegionPicker('state')}

@@ -1,3 +1,4 @@
+import type { GeoFields } from '../../../../utils/geoFields';
 import type { AdminManagedUserRole } from './adminUserManagement';
 
 export type AdminUserFormField =
@@ -16,7 +17,7 @@ export type AdminUserFormField =
   | 'zipCode'
   | 'userProfile';
 
-export interface AdminUserFormValues {
+export interface AdminUserFormValues extends GeoFields {
   firstName: string;
   lastName: string;
   email: string;

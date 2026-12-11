@@ -1,3 +1,4 @@
+import { omitKeys, setAddressField, setAddressRegion } from '../../../utils/geoFields';
 import { useCallback, useEffect, useState } from 'react';
 
 import { ApiError, getErrorMessage } from '../../../services/api/errors';
@@ -123,7 +124,7 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
   }, [loadProfile]);
 
   const updateField = useCallback((field: AccountDetailsFormField, nextValue: string) => {
-    setValues((current) => ({ ...current, [field]: nextValue }));
+    setValues((current) => setAddressField(current, field, nextValue));
     setFieldErrors((current) => {
       if (!current[field]) {
         return current;
@@ -138,19 +139,20 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
   }, []);
 
   const updateCountryState = useCallback((selection: CountryStateSelection) => {
-    setValues((current) => ({
-      ...current,
-      country: selection.country,
-      state: selection.state,
-      countryCode: selection.countryCode,
-      stateCode: selection.stateCode,
-    }));
+    setValues((current) => setAddressRegion(current, selection));
     setFieldErrors((current) => {
       const next = { ...current };
       delete next.country;
       delete next.state;
       return next;
     });
+    setSaveError(null);
+    setSaveSuccessMessage(null);
+  }, []);
+
+  const applyAddress = useCallback((patch: Partial<AccountDetailsFormValues>) => {
+    setValues((current) => ({ ...current, ...patch }));
+    setFieldErrors((current) => omitKeys(current, patch));
     setSaveError(null);
     setSaveSuccessMessage(null);
   }, []);
@@ -200,6 +202,7 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
     saveSuccessMessage,
     updateField,
     updateCountryState,
+    applyAddress,
     saveProfile,
     retry: loadProfile,
   };

@@ -1,9 +1,10 @@
+import type { GeoFields } from '../../utils/geoFields';
 import type { UserRole } from '../../features/auth/types';
 import { resolveRequestAccessToken } from './client';
 import { withBearerAuthHeaders } from './authenticatedRequest';
 import { apiDelete, apiGet, apiPut } from './request';
 
-export interface SavedUserAddress {
+export interface SavedUserAddress extends GeoFields {
   _id?: string;
   firstName?: string;
   lastName?: string;
@@ -20,7 +21,7 @@ export interface SavedUserAddress {
   isDefault?: boolean;
 }
 
-export interface UserProfileResponse {
+export interface UserProfileResponse extends GeoFields {
   userId?: string;
   _id?: string;
   userRole?: UserRole;
@@ -51,7 +52,7 @@ export interface UserProfileResponse {
 }
 
 /** PUT /users/{userId} — customer account details (web parity). */
-export interface UpdateUserProfileRequest {
+export interface UpdateUserProfileRequest extends GeoFields {
   firstName: string;
   lastName: string;
   DOB?: string | null;

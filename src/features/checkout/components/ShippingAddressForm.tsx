@@ -1,13 +1,11 @@
-import { useMemo } from 'react';
+import { CountryFirstAddressFields } from './CountryFirstAddressFields';
 import {
   StyleSheet,
   View,
   type TextInputProps,
 } from 'react-native';
-import { CountryStateFields } from '../../../components/forms';
 import { AppInput } from '../../../components/ui/AppInput';
 import { spacing } from '../../../design-system';
-import type { CountryStateSelection } from '../../../utils/regionOptions';
 import type {
   ShippingAddress,
   ShippingAddressErrors,
@@ -18,6 +16,8 @@ interface ShippingAddressFormProps {
   value: ShippingAddress;
   errors: ShippingAddressErrors;
   onChange: (field: ShippingAddressField, nextValue: string) => void;
+  /** Applies every field from a picked suggestion, including coordinates. */
+  onSelectAddress: (patch: Partial<ShippingAddress>) => void;
   tone?: 'default' | 'surface';
   hostedCountryStatePickers?: boolean;
   onOpenCountryPicker?: () => void;
@@ -29,29 +29,13 @@ export function ShippingAddressForm({
   value,
   errors,
   onChange,
+  onSelectAddress,
   tone = 'surface',
   hostedCountryStatePickers = false,
   onOpenCountryPicker,
   onOpenStatePicker,
   onFieldFocus,
 }: ShippingAddressFormProps) {
-  const countryStateValue = useMemo(
-    () => ({
-      country: value.country,
-      state: value.state,
-      countryCode: value.countryCode ?? '',
-      stateCode: value.stateCode ?? '',
-    }),
-    [value.country, value.countryCode, value.state, value.stateCode],
-  );
-
-  const handleCountryStateChange = (selection: CountryStateSelection) => {
-    onChange('country', selection.country);
-    onChange('state', selection.state);
-    onChange('countryCode', selection.countryCode);
-    onChange('stateCode', selection.stateCode);
-  };
-
   return (
     <View style={styles.container}>
       <AppInput
@@ -79,51 +63,22 @@ export function ShippingAddressForm({
         onFocus={onFieldFocus}
       />
 
-      <AppInput
+      <CountryFirstAddressFields
         tone={tone}
-        label="Address *"
-        value={value.streetAddress}
-        onChangeText={(text) => onChange('streetAddress', text)}
-        placeholder="Street address"
-        autoCorrect={false}
-        error={errors.streetAddress}
-        onFocus={onFieldFocus}
-      />
-
-      <AppInput
-        tone={tone}
-        label="City *"
-        value={value.city}
-        onChangeText={(text) => onChange('city', text)}
-        placeholder="City"
-        autoCapitalize="words"
-        autoCorrect={false}
-        error={errors.city}
-        onFocus={onFieldFocus}
-      />
-
-      <CountryStateFields
-        tone={tone}
-        required
-        value={countryStateValue}
-        onChange={handleCountryStateChange}
-        countryError={errors.country}
-        stateError={errors.state}
+        value={value}
+        errors={errors}
+        onChangeText={onChange}
+        onChangeRegion={(selection) => {
+          onChange('country', selection.country);
+          onChange('state', selection.state);
+          onChange('countryCode', selection.countryCode);
+          onChange('stateCode', selection.stateCode);
+        }}
+        onSelectAddress={onSelectAddress}
         hostedPickers={hostedCountryStatePickers}
         onOpenCountryPicker={onOpenCountryPicker}
         onOpenStatePicker={onOpenStatePicker}
-      />
-
-      <AppInput
-        tone={tone}
-        label="Zip/Postal Code *"
-        value={value.zip}
-        onChangeText={(text) => onChange('zip', text)}
-        placeholder="ZIP / Postal code"
-        autoCapitalize="characters"
-        autoCorrect={false}
-        error={errors.zip}
-        onFocus={onFieldFocus}
+        onFieldFocus={onFieldFocus}
       />
 
       <AppInput

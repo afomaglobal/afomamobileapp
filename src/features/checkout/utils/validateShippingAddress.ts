@@ -1,3 +1,4 @@
+import { setAddressField } from '../../../utils/geoFields';
 import type {
   ShippingAddress,
   ShippingAddressErrors,
@@ -99,8 +100,5 @@ export function updateShippingAddressField(
   field: ShippingAddressField,
   value: string,
 ): ShippingAddress {
-  return {
-    ...address,
-    [field]: value,
-  };
+  return setAddressField(address, field, value);
 }

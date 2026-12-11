@@ -78,7 +78,7 @@ function CheckoutScreenBody(_props: Props) {
   const { cart, entries, isLoading, error, retry, totalShippingRate, fetchedShippingRate } = useCart();
   const { appliedCoupon } = useAppliedCoupon(authUserId);
   const discountAmount = appliedCoupon?.discountAmount ?? 0;
-  const { shippingAddress, addressErrors, updateField, validateAddress } =
+  const { shippingAddress, addressErrors, updateField, applyAddress, validateAddress } =
     useCheckoutShippingAddress(user);
   const {
     resolveIdentityForAddress,
@@ -412,6 +412,7 @@ function CheckoutScreenBody(_props: Props) {
                 value={shippingAddress}
                 errors={addressErrors}
                 onChange={updateField}
+                onSelectAddress={applyAddress}
               />
             </View>
 

@@ -1,3 +1,4 @@
+import { AddressAutocompleteInput } from '../../../../components/forms/AddressAutocompleteInput';
 import { useState } from 'react';
 import { StyleSheet, Switch, View } from 'react-native';
 
@@ -36,6 +37,7 @@ export type AdminSellerSectionEditFormProps = {
     state: string;
     stateCode: string;
   }) => void;
+  onAddressSelect: (patch: Partial<AdminSellerAddressFormValues>) => void;
   onPickImage: (kind: SellerSetupImageKind) => Promise<string | null>;
 } & (
   | { sectionId: 'address'; values: AdminSellerAddressFormValues }
@@ -81,6 +83,7 @@ export function AdminSellerSectionEditForm({
   uploadErrorKind,
   onFieldChange,
   onAddressChange,
+  onAddressSelect,
   onPickImage,
 }: AdminSellerSectionEditFormProps) {
   const [faqDraftQuestion, setFaqDraftQuestion] = useState('');
@@ -124,7 +127,9 @@ export function AdminSellerSectionEditForm({
             onChangeText={(value) => onFieldChange('zipCode', value)}
             error={fieldErrors.zipCode}
           />
-          <AppInput
+          <AddressAutocompleteInput
+            countryCode={form.countryCode}
+            onSelectAddress={({ postalCode, ...address }) => onAddressSelect({ ...address, zipCode: postalCode })}
             tone="surface"
             label="Street address *"
             value={form.streetAddress}

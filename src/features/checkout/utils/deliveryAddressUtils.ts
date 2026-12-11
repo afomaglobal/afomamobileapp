@@ -1,3 +1,4 @@
+import { pickGeoFields } from '../../../utils/geoFields';
 import type { SavedUserAddress, UserProfileResponse } from '../../../services/api/usersApi';
 import type { DeliveryAddressListItem, SavedAddressFormValues } from '../types/deliveryAddress';
 import { resolveAddressRegionCodes } from './resolveAddressRegionCodes';
@@ -18,6 +19,7 @@ export function buildDeliveryAddressList(profile: UserProfileResponse): Delivery
     zipcode: profile.zipcode ?? profile.ZipCode,
     phone: profile.phone ?? profile.moNumber,
     moNumber: profile.moNumber ?? profile.phone,
+    ...pickGeoFields(profile),
     isDefault: true,
     id: 1,
   };
@@ -68,6 +70,7 @@ export function formValuesToSavedAddress(
     countryCode: regionCodes.countryCode,
     ZipCode: values.zip.trim(),
     zipcode: values.zip.trim(),
+    ...pickGeoFields(values),
   };
 }
 

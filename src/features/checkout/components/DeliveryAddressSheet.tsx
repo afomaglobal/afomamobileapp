@@ -1,16 +1,19 @@
+import { omitKeys, setAddressField } from '../../../utils/geoFields';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   View,
   useWindowDimensions,
 } from 'react-native';
+import {
+  KeyboardAwareScrollView,
+  KeyboardStickyView,
+} from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '../../../components/ui/AppButton';
@@ -40,6 +43,7 @@ export interface DeliveryAddressSheetProps {
 type SheetMode = 'list' | 'form';
 
 const SHEET_HEIGHT_RATIO = 0.82;
+const FORM_FOOTER_HEIGHT = 56;
 /** Handle, title row, and vertical gaps above the address list. */
 const LIST_SHEET_HEADER_CHROME = 96;
 /** Footer summary + Ship here until first `onLayout`. */
@@ -128,7 +132,7 @@ export function DeliveryAddressSheet({
   };
 
   const handleFormChange = (field: SavedAddressFormField, value: string) => {
-    setFormValues((current) => ({ ...current, [field]: value }));
+    setFormValues((current) => setAddressField(current, field, value));
     setFormErrors((current) => {
       if (!current[field]) {
         return current;
@@ -137,6 +141,11 @@ export function DeliveryAddressSheet({
       delete next[field];
       return next;
     });
+  };
+
+  const handleFormSelectAddress = (patch: Partial<SavedAddressFormValues>) => {
+    setFormValues((current) => ({ ...current, ...patch }));
+    setFormErrors((current) => omitKeys(current, patch));
   };
 
   const handleSaveForm = async () => {
@@ -325,38 +334,38 @@ export function DeliveryAddressSheet({
               </View>
             </>
           ) : (
-            <KeyboardAvoidingView
-              behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-              style={styles.formBody}
-              keyboardVerticalOffset={Platform.OS === 'ios' ? 12 : 0}
-            >
-              <ScrollView
+            <View style={styles.formBody}>
+              {/* Scrolls the focused field above the keyboard; the Save button rides on top of it. */}
+              <KeyboardAwareScrollView
                 style={[styles.scrollArea, { maxHeight: formScrollMaxHeight }]}
                 contentContainerStyle={styles.formContent}
+                bottomOffset={FORM_FOOTER_HEIGHT + spacing.xl}
                 keyboardShouldPersistTaps="handled"
-                keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+                keyboardDismissMode="interactive"
                 showsVerticalScrollIndicator={false}
                 nestedScrollEnabled
                 {...scrollProps}
               >
-                <SavedAddressForm value={formValues} errors={formErrors} onChange={handleFormChange} disabled={isSaving} />
+                <SavedAddressForm value={formValues} errors={formErrors} onChange={handleFormChange} onSelectAddress={handleFormSelectAddress} disabled={isSaving} />
 
                 {error ? (
                   <AppText variant="bodySmall" color="error">
                     {error}
                   </AppText>
                 ) : null}
-              </ScrollView>
+              </KeyboardAwareScrollView>
 
-              <AppButton
-                label={isSaving ? 'Saving...' : 'Save address'}
-                fullWidth
-                size="lg"
-                shape="pill"
-                disabled={isSaving}
-                onPress={() => void handleSaveForm()}
-              />
-            </KeyboardAvoidingView>
+              <KeyboardStickyView offset={{ closed: 0, opened: spacing.sm }}>
+                <AppButton
+                  label={isSaving ? 'Saving...' : 'Save address'}
+                  fullWidth
+                  size="lg"
+                  shape="pill"
+                  disabled={isSaving}
+                  onPress={() => void handleSaveForm()}
+                />
+              </KeyboardStickyView>
+            </View>
           )}
         </View>
       </View>

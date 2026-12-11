@@ -1,3 +1,4 @@
+import { AddressAutocompleteInput } from '../../../../components/forms/AddressAutocompleteInput';
 import { useCallback, useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -256,7 +257,9 @@ export function AdminUserFormScreen({ navigation, route }: Props) {
                   onChangeText={(value) => form.updateField('city', value)}
                   error={form.fieldErrors.city}
                 />
-                <AppInput
+                <AddressAutocompleteInput
+                  countryCode={form.values.countryCode}
+                  onSelectAddress={({ postalCode, ...address }) => form.applyAddress({ ...address, zipCode: postalCode })}
                   tone="surface"
                   label="Street address *"
                   value={form.values.streetAddress}
