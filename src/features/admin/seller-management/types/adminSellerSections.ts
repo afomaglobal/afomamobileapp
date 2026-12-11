@@ -1,4 +1,6 @@
-export interface AdminSellerAddressFormValues {
+import type { GeoFields } from '../../../../utils/geoFields';
+
+export interface AdminSellerAddressFormValues extends GeoFields {
   country: string;
   countryCode: string;
   state: string;

@@ -44,6 +44,7 @@ export function AdminSellerSectionEditScreen({ navigation, route }: Props) {
     saveError,
     updateField,
     updateValues,
+    updateRegion,
     saveSection,
     clearSaveError,
   } = useAdminSellerSectionSave(sectionId, isAuthorized ? sellerId : undefined, displaySeller);
@@ -90,7 +91,8 @@ export function AdminSellerSectionEditScreen({ navigation, route }: Props) {
       countryCode: string;
       state: string;
       stateCode: string;
-    }) => updateValues(selection),
+    }) => updateRegion(selection),
+    onAddressSelect: updateValues,
     onPickImage: pickAndUpload,
   } as AdminSellerSectionEditFormProps;
 

@@ -1,10 +1,12 @@
+import type { GeoFields } from '../../../utils/geoFields';
+
 export type UserRole = 'customer' | 'seller' | 'affiliate' | 'admin';
 
 /**
  * Fields confirmed from web OTP login usage.
  * TODO: Verify full backend user object after live API capture.
  */
-export interface StoredUserProfile {
+export interface StoredUserProfile extends GeoFields {
   userRole?: UserRole;
   userId?: string;
   sellerId?: string;

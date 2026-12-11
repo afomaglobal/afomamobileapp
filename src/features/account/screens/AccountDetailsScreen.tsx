@@ -1,3 +1,4 @@
+import { AddressAutocompleteInput } from '../../../components/forms/AddressAutocompleteInput';
 import { useMemo, useRef } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -65,6 +66,7 @@ export function AccountDetailsScreen(_props: Props) {
     saveSuccessMessage,
     updateField,
     updateCountryState,
+    applyAddress,
     saveProfile,
     retry,
   } = useAccountDetails(authUserId, user);
@@ -226,7 +228,9 @@ export function AccountDetailsScreen(_props: Props) {
               autoCapitalize="words"
               editable={!isSaving}
             />
-            <AppInput
+            <AddressAutocompleteInput
+              countryCode={values.countryCode}
+              onSelectAddress={({ postalCode, ...address }) => applyAddress({ ...address, zipCode: postalCode })}
               tone="surface"
               label="Street Address"
               value={values.streetAddress}

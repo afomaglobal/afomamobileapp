@@ -1,3 +1,4 @@
+import { pickGeoFields } from '../../../../utils/geoFields';
 import { createCountryStateSelection } from '../../../../utils/regionOptions';
 import type { AdminEditableSellerSectionId, AdminSellerListItem } from '../types/adminSellerManagement';
 import type {
@@ -83,6 +84,7 @@ export function adminSectionFormFromSeller(
         streetAddress: seller?.streetAddress?.trim() ?? '',
         city: seller?.city?.trim() ?? '',
         zipCode: seller?.ZipCode?.trim() ?? '',
+        ...pickGeoFields(seller),
       } satisfies AdminSellerAddressFormValues;
     }
     case 'shop-details':
@@ -202,6 +204,7 @@ export function buildAdminSellerSectionPayload(
         streetAddress: form.streetAddress.trim(),
         city: form.city.trim(),
         ZipCode: form.zipCode.trim(),
+        ...pickGeoFields(form),
       };
     }
     case 'shop-details': {

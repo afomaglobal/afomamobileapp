@@ -1,3 +1,4 @@
+import { pickGeoFields } from '../../../../utils/geoFields';
 import { isValidEmail } from '../../../auth/utils/validation';
 import { resolveAddressRegionCodes } from '../../../checkout/utils/resolveAddressRegionCodes';
 import { resolveUserProfileImageUrl } from '../../../../utils/resolveUserProfileImageUrl';
@@ -40,6 +41,7 @@ export function mapAdminUserToFormValues(user: AdminUserListItem): AdminUserForm
     city: user.city ?? '',
     streetAddress: user.streetAddress ?? '',
     zipCode: user.ZipCode ?? '',
+    ...pickGeoFields(user),
     userProfile: resolveUserProfileImageUrl(user.userProfile) ?? user.userProfile ?? '',
     profileLocalUri: '',
   };
@@ -132,6 +134,7 @@ function buildAdminUserWritePayload(values: AdminUserFormValues): AdminUserWrite
     ZipCode: values.zipCode.trim(),
     countryCode,
     stateCode,
+    ...pickGeoFields(values),
   };
 
   if (dobValue) {

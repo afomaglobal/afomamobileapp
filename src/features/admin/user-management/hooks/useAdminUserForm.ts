@@ -1,3 +1,4 @@
+import { omitKeys, setAddressField, setAddressRegion } from '../../../../utils/geoFields';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError, getErrorMessage } from '../../../../services/api/errors';
@@ -133,7 +134,7 @@ export function useAdminUserForm({
     <K extends AdminUserFormField>(key: K, value: AdminUserFormValues[K]) => {
       markDirty();
       setValues((current) => {
-        const next = { ...current, [key]: value };
+        const next = setAddressField<AdminUserFormValues, K>(current, key, value);
 
         if (key === 'userRole' && value !== 'admin') {
           next.fullAccess = false;
@@ -159,13 +160,7 @@ export function useAdminUserForm({
   const updateAddressRegion = useCallback(
     (selection: Pick<AdminUserFormValues, 'country' | 'countryCode' | 'state' | 'stateCode'>) => {
       markDirty();
-      setValues((current) => ({
-        ...current,
-        country: selection.country,
-        countryCode: selection.countryCode,
-        state: selection.state,
-        stateCode: selection.stateCode,
-      }));
+      setValues((current) => setAddressRegion(current, selection));
 
       setFieldErrors((current) => {
         const next = { ...current };
@@ -173,6 +168,16 @@ export function useAdminUserForm({
         delete next.state;
         return next;
       });
+      setSubmitError(null);
+    },
+    [markDirty],
+  );
+
+  const applyAddress = useCallback(
+    (patch: Partial<AdminUserFormValues>) => {
+      markDirty();
+      setValues((current) => ({ ...current, ...patch }));
+      setFieldErrors((current) => omitKeys(current, patch));
       setSubmitError(null);
     },
     [markDirty],
@@ -421,6 +426,7 @@ export function useAdminUserForm({
     profileUploadError: profileUpload.uploadError,
     updateField,
     updateAddressRegion,
+    applyAddress,
     pickProfilePhoto,
     retryProfileUpload,
     removeProfilePhoto,

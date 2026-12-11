@@ -1,3 +1,4 @@
+import { pickGeoFields, type GeoFields } from '../../../utils/geoFields';
 import type { SavedUserAddress } from '../../../services/api/usersApi';
 
 export interface DeliveryAddressListItem extends SavedUserAddress {
@@ -5,7 +6,7 @@ export interface DeliveryAddressListItem extends SavedUserAddress {
   isDefault?: boolean;
 }
 
-export interface SavedAddressFormValues {
+export interface SavedAddressFormValues extends GeoFields {
   firstName: string;
   lastName: string;
   streetAddress: string;
@@ -50,5 +51,6 @@ export function deliveryAddressToFormValues(
     country: address.country?.trim() ?? '',
     countryCode: address.countryCode?.trim() ?? '',
     stateCode: address.stateCode?.trim() ?? '',
+    ...pickGeoFields(address),
   };
 }

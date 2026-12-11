@@ -1,3 +1,4 @@
+import { omitKeys, setAddressField } from '../../../utils/geoFields';
 import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -127,7 +128,7 @@ export function AddressBookScreen({ navigation }: Props) {
   };
 
   const handleFormChange = (field: SavedAddressFormField, value: string) => {
-    setFormValues((current) => ({ ...current, [field]: value }));
+    setFormValues((current) => setAddressField(current, field, value));
     setFormErrors((current) => {
       if (!current[field]) {
         return current;
@@ -136,6 +137,11 @@ export function AddressBookScreen({ navigation }: Props) {
       delete next[field];
       return next;
     });
+  };
+
+  const handleFormSelectAddress = (patch: Partial<SavedAddressFormValues>) => {
+    setFormValues((current) => ({ ...current, ...patch }));
+    setFormErrors((current) => omitKeys(current, patch));
   };
 
   const handleSaveForm = async () => {
@@ -317,6 +323,7 @@ export function AddressBookScreen({ navigation }: Props) {
         isSaving={isSaving}
         errorMessage={error}
         onChange={handleFormChange}
+        onSelectAddress={handleFormSelectAddress}
         onSave={() => void handleSaveForm()}
         onClose={closeFormSheet}
       />

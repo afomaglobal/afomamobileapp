@@ -1,3 +1,4 @@
+import type { GeoFields } from '../../../../utils/geoFields';
 import type { UserRole } from '../../../auth/types';
 
 /** Managed user roles — matches web `lib/select-option.js` userRole. */
@@ -6,7 +7,7 @@ export type AdminManagedUserRole = UserRole;
 /** List filter roles — web sends lowercased values; admin role is not filterable. */
 export type AdminUserRoleFilter = '' | 'customer' | 'seller' | 'affiliate';
 
-export interface AdminUserListItem {
+export interface AdminUserListItem extends GeoFields {
   _id: string;
   firstName?: string;
   lastName?: string;
@@ -45,7 +46,7 @@ export interface AdminUserListResponse {
 /** POST /users — create roles exclude seller (web create-user parity). */
 export type AdminUserCreateRole = Extract<AdminManagedUserRole, 'customer' | 'affiliate' | 'admin'>;
 
-export interface AdminUserWritePayload {
+export interface AdminUserWritePayload extends GeoFields {
   firstName: string;
   lastName: string;
   DOB?: string | null;

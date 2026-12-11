@@ -1,3 +1,4 @@
+import { pickGeoFields } from '../../../../utils/geoFields';
 import type {
   AdminCreateSellerFormValues,
   AdminCreateSellerPayload,
@@ -86,6 +87,7 @@ export function buildAdminCreateSellerPayload(
     status: 'Pending',
     countryCode: values.countryCode.trim(),
     stateCode: values.stateCode.trim(),
+    ...pickGeoFields(values),
   };
 
   return payload;

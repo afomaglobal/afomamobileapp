@@ -1,3 +1,4 @@
+import { pickGeoFields, type GeoFields } from '../../../utils/geoFields';
 import type { StoredUserProfile } from '../../auth/types';
 import type { UpdateUserProfileRequest, UserProfileResponse } from '../../../services/api/usersApi';
 import { resolveUserProfileImageUrl } from '../../../utils/resolveUserProfileImageUrl';
@@ -22,7 +23,7 @@ export type AccountDetailsFormField =
   | 'web3address'
   | 'networkType';
 
-export interface AccountDetailsFormValues {
+export interface AccountDetailsFormValues extends GeoFields {
   firstName: string;
   lastName: string;
   email: string;
@@ -115,6 +116,7 @@ export function accountDetailsFormFromProfile(
     zipCode: profile.ZipCode ?? profile.zipcode ?? cachedUser?.ZipCode ?? cachedUser?.zipcode ?? '',
     web3address: profile.web3address ?? cachedUser?.web3address ?? '',
     networkType: profile.networkType ?? cachedUser?.networkType ?? '',
+    ...pickGeoFields(profile.streetAddress ? profile : cachedUser),
   };
 }
 
@@ -142,6 +144,7 @@ export function accountDetailsFormFromCachedUser(user: StoredUserProfile): Accou
     zipCode: user.ZipCode ?? user.zipcode ?? '',
     web3address: user.web3address ?? '',
     networkType: user.networkType ?? '',
+    ...pickGeoFields(user),
   };
 }
 
@@ -212,6 +215,7 @@ export function buildUpdateUserProfileRequest(
     city: values.city.trim(),
     streetAddress: values.streetAddress.trim(),
     ZipCode: values.zipCode.trim(),
+    ...pickGeoFields(values),
     countryCode,
     stateCode,
   };
@@ -250,6 +254,7 @@ export function mapUserProfileToStoredProfile(
     phone: profile.phone ?? profile.moNumber ?? existing?.phone,
     moNumber: profile.moNumber ?? profile.phone ?? existing?.moNumber,
     company: profile.company ?? existing?.company,
+    ...pickGeoFields(profile.streetAddress ? profile : existing),
   };
 }
 

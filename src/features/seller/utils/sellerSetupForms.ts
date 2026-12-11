@@ -1,3 +1,4 @@
+import { pickGeoFields, type GeoFields } from '../../../utils/geoFields';
 import type { SellerProfile, SellerSetupSectionId } from '../types/sellerProfile';
 import { SELLER_CUSTOM_RETURN_POLICY_VALUE } from './sellerPolicyOptions';
 import type { CountryStateSelection } from '../../../utils/regionOptions';
@@ -39,7 +40,7 @@ export interface SellerDetailsFormValues {
   userProfile: string;
 }
 
-export interface SellerAddressFormValues {
+export interface SellerAddressFormValues extends GeoFields {
   country: string;
   countryCode: string;
   state: string;
@@ -115,6 +116,7 @@ export function sellerAddressFormFromProfile(profile?: SellerProfile | null): Se
     streetAddress: profile?.streetAddress?.trim() ?? '',
     city: profile?.city?.trim() ?? '',
     ZipCode: profile?.ZipCode?.trim() ?? '',
+    ...pickGeoFields(profile),
   };
 }
 
@@ -276,6 +278,7 @@ export function buildSellerAddressPayload(values: SellerAddressFormValues) {
     streetAddress: values.streetAddress.trim(),
     city: values.city.trim(),
     ZipCode: values.ZipCode.trim(),
+    ...pickGeoFields(values),
   };
 }
 

@@ -1,3 +1,4 @@
+import { AddressAutocompleteInput } from '../../../../components/forms/AddressAutocompleteInput';
 import { useCallback } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -33,6 +34,7 @@ export function AdminCreateSellerScreen({ navigation }: Props) {
     isSubmitting,
     updateField,
     updateAddressRegion,
+    applyAddress,
     submitCreateSeller,
     clearSubmitError,
   } = useAdminCreateSeller();
@@ -165,7 +167,9 @@ export function AdminCreateSellerScreen({ navigation }: Props) {
             onChangeText={(value) => updateField('zipCode', value)}
             error={fieldErrors.zipCode}
           />
-          <AppInput
+          <AddressAutocompleteInput
+            countryCode={values.countryCode}
+            onSelectAddress={({ postalCode, ...address }) => applyAddress({ ...address, zipCode: postalCode })}
             tone="surface"
             label="Street address *"
             value={values.streetAddress}

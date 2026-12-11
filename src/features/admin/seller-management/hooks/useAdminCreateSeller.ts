@@ -1,3 +1,4 @@
+import { omitKeys, setAddressField, setAddressRegion } from '../../../../utils/geoFields';
 import { useCallback, useState } from 'react';
 
 import { ApiError, getErrorMessage } from '../../../../services/api/errors';
@@ -22,7 +23,7 @@ export function useAdminCreateSeller() {
 
   const updateField = useCallback(
     <K extends keyof AdminCreateSellerFormValues>(key: K, value: AdminCreateSellerFormValues[K]) => {
-      setValues((current) => ({ ...current, [key]: value }));
+      setValues((current) => setAddressField(current, key, value));
       setFieldErrors((current) => {
         if (!current[key]) {
           return current;
@@ -38,13 +39,7 @@ export function useAdminCreateSeller() {
 
   const updateAddressRegion = useCallback(
     (selection: Pick<AdminCreateSellerFormValues, 'country' | 'countryCode' | 'state' | 'stateCode'>) => {
-      setValues((current) => ({
-        ...current,
-        country: selection.country,
-        countryCode: selection.countryCode,
-        state: selection.state,
-        stateCode: selection.stateCode,
-      }));
+      setValues((current) => setAddressRegion(current, selection));
       setFieldErrors((current) => {
         const next = { ...current };
         delete next.country;
@@ -55,6 +50,12 @@ export function useAdminCreateSeller() {
     },
     [],
   );
+
+  const applyAddress = useCallback((patch: Partial<AdminCreateSellerFormValues>) => {
+    setValues((current) => ({ ...current, ...patch }));
+    setFieldErrors((current) => omitKeys(current, patch));
+    setSubmitError(null);
+  }, []);
 
   const submitCreateSeller = useCallback(async (): Promise<boolean> => {
     const errors = validateAdminCreateSellerForm(values);
@@ -91,6 +92,7 @@ export function useAdminCreateSeller() {
     isSubmitting,
     updateField,
     updateAddressRegion,
+    applyAddress,
     submitCreateSeller,
     clearSubmitError,
   };

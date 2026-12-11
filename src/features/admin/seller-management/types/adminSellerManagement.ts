@@ -1,3 +1,5 @@
+import type { GeoFields } from '../../../../utils/geoFields';
+
 export type AdminSellerApprovalStatus = 'Approved' | 'Pending' | 'Disapproved' | string;
 
 export type AdminSellerApprovalFilter = '' | 'Approved' | 'Pending' | 'Disapproved';
@@ -5,7 +7,7 @@ export type AdminSellerApprovalFilter = '' | 'Approved' | 'Pending' | 'Disapprov
 /** Web API uses Active / Inactive for shopStatus query param. */
 export type AdminSellerShopFilter = '' | 'Active' | 'Inactive';
 
-export interface AdminSellerListItem {
+export interface AdminSellerListItem extends GeoFields {
   _id: string;
   uuid?: string;
   firstName?: string;

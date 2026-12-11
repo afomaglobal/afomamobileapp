@@ -3,6 +3,8 @@ export const env = {
   socketUrl: process.env.EXPO_PUBLIC_SOCKET_URL ?? process.env.EXPO_PUBLIC_API_URL ?? '',
   storefrontUrl: process.env.EXPO_PUBLIC_STOREFRONT_URL ?? '',
   webUrl: process.env.EXPO_PUBLIC_WEB_URL ?? '',
+  googlePlacesIosKey: process.env.EXPO_PUBLIC_GOOGLE_PLACES_IOS_KEY ?? '',
+  googlePlacesAndroidKey: process.env.EXPO_PUBLIC_GOOGLE_PLACES_ANDROID_KEY ?? '',
   paypalClientId: process.env.EXPO_PUBLIC_PAYPAL_CLIENT_ID ?? '',
   stripePublishableKey: process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? '',
   stripeMerchantIdentifier: process.env.EXPO_PUBLIC_STRIPE_MERCHANT_IDENTIFIER ?? '',

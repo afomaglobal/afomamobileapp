@@ -1,3 +1,5 @@
+import type { GeoFields } from '../../../utils/geoFields';
+
 /** Seven backend `profileSetup` flags that gate product creation (web-verified). */
 export interface SellerProfileSetup {
   basicInfo?: boolean;
@@ -47,7 +49,7 @@ export interface SellerShippingConfig {
   international?: SellerShippingRegionOptions;
 }
 
-export interface SellerProfile {
+export interface SellerProfile extends GeoFields {
   _id?: string;
   uuid?: string;
   firstName?: string;

@@ -1,9 +1,11 @@
+import type { CountryStateSelection } from '../../../../utils/regionOptions';
+import { omitKeys, setAddressField, setAddressRegion } from '../../../../utils/geoFields';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { getErrorMessage } from '../../../../services/api/errors';
 import { updateAdminSellerProfile } from '../api/adminSellerManagementApi';
 import type { AdminEditableSellerSectionId, AdminSellerListItem } from '../types/adminSellerManagement';
-import type { AdminSellerSectionFormValues } from '../types/adminSellerSections';
+import type { AdminSellerAddressFormValues, AdminSellerSectionFormValues } from '../types/adminSellerSections';
 import { setAdminSellerSessionPatch } from '../state/adminSellerSessionPatch';
 import {
   adminSectionFormFromSeller,
@@ -49,11 +51,19 @@ export function useAdminSellerSectionSave(
 
   const updateValues = useCallback((patch: Partial<AdminSellerSectionFormValues>) => {
     setValues((current) => ({ ...current, ...patch }));
+    setFieldErrors((current) => omitKeys(current, patch));
+    setSaveError(null);
+  }, []);
+
+  const updateRegion = useCallback((selection: CountryStateSelection) => {
+    setValues((current) =>
+      setAddressRegion(current as AdminSellerAddressFormValues, selection),
+    );
     setSaveError(null);
   }, []);
 
   const updateField = useCallback((key: string, value: unknown) => {
-    setValues((current) => ({ ...current, [key]: value }));
+    setValues((current) => setAddressField(current, key as keyof typeof current, value as never));
     setFieldErrors((current) => {
       if (!current[key]) return current;
       const next = { ...current };
@@ -105,6 +115,7 @@ export function useAdminSellerSectionSave(
     isSaving,
     saveError,
     updateValues,
+    updateRegion,
     updateField,
     saveSection,
     clearSaveError,
