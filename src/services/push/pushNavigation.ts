@@ -120,6 +120,12 @@ function attemptOrderNavigation(target: PendingOrderNavigation): boolean {
       screen: 'AdminOrderDetail',
       params: { orderId: target.orderId },
     });
+  } else if (target.audience === 'buyer') {
+    // "Order placed" push to the buyer: their own order view.
+    marketplaceNavigationRef.navigate('Shopping', {
+      screen: 'OrderDetail',
+      params: { orderId: target.orderId },
+    });
   } else {
     marketplaceNavigationRef.navigate('Seller', {
       screen: 'SellerOrderDetail',
@@ -164,6 +170,10 @@ export function navigateToOrderFromPush(orderId?: string, audience?: string): vo
     }
 
     if (!marketplaceNavigationRef.isReady()) {
+      return;
+    }
+    if (audience === 'buyer') {
+      marketplaceNavigationRef.navigate('Shopping', { screen: 'Orders' });
       return;
     }
     marketplaceNavigationRef.navigate('Seller', { screen: 'SellerOrders' });
