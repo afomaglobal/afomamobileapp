@@ -142,7 +142,7 @@ export function calculateSellerOrderGrandTotal(order: SellerOrder): number {
   );
 }
 
-/** e.g. "₦35,000", "GH₵250.50", "CA$31.50". */
+/** e.g. "₦35,000", "GH₵250.50", "CAD 31.50". */
 export function formatSellerOrderMoney(order: SellerOrder, amount: number): string {
   return formatLocalMoney(amount, getSellerOrderDisplayCurrency(order));
 }

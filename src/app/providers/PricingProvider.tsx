@@ -34,6 +34,9 @@ const defaultUserInfo: UserPricingInfo = {
   currencyRate: 1,
 };
 
+/** Longest wait for currency detection on first launch before showing CAD prices. */
+const PRICING_DETECT_TIMEOUT_MS = 8000;
+
 const PricingContext = createContext<PricingContextValue | undefined>(undefined);
 
 export function PricingProvider({ children }: { children: ReactNode }) {
@@ -44,7 +47,8 @@ export function PricingProvider({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading, user } = useAuthContext();
   const [userInfo, setUserInfo] = useState<UserPricingInfo>(defaultUserInfo);
   const [pricingEpoch, setPricingEpoch] = useState(0);
-  const [isPricingReady, setIsPricingReady] = useState(true);
+  // False until the shopper's currency is known (saved, or detected); prices show a skeleton until then.
+  const [isPricingReady, setIsPricingReady] = useState(false);
   const bootstrapStartedRef = useRef(false);
   const prevAuthenticatedRef = useRef<boolean | null>(null);
 
@@ -86,10 +90,11 @@ export function PricingProvider({ children }: { children: ReactNode }) {
       const stored = await getStoredUserPricingInfo();
       if (isValidStoredPricingInfo(stored)) {
         setUserInfo({ ...defaultUserInfo, ...stored });
+        setIsPricingReady(true);
       }
 
-      setIsPricingReady(true);
-
+      // First launch: wait for detection, but never longer than this (then CAD).
+      const fallbackTimer = setTimeout(() => setIsPricingReady(true), PRICING_DETECT_TIMEOUT_MS);
       try {
         const loginCountry =
           isAuthenticated && user ? resolveLoginCountry(user) : undefined;
@@ -99,7 +104,10 @@ export function PricingProvider({ children }: { children: ReactNode }) {
         });
         applyPricingUpdate(result.userInfo, result.changed);
       } catch {
-        // Keep cached/default pricing visible; geo can retry via refreshPricing.
+        // Detection failed: show cached pricing, or CAD.
+      } finally {
+        clearTimeout(fallbackTimer);
+        setIsPricingReady(true);
       }
     })();
   }, [applyPricingUpdate, isAuthenticated, isLoading, user]);

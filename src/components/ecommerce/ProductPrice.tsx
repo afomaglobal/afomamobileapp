@@ -1,7 +1,7 @@
 import { type ReactNode } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { useDisplayCurrency } from '../../app/providers/PricingProvider';
+import { useDisplayCurrency, usePricing } from '../../app/providers/PricingProvider';
 import { colors, spacing, typography } from '../../design-system';
 import {
   formatProductPrice,
@@ -37,6 +37,18 @@ export function ProductPrice({
   style,
 }: ProductPriceProps) {
   const currency = useDisplayCurrency();
+  const { isPricingReady } = usePricing();
+
+  // Never show a CAD price that then changes: skeleton until the shopper's currency is known.
+  if (!isPricingReady) {
+    return (
+      <View
+        style={[styles.skeleton, styles[`skeleton_${size}`], style]}
+        accessibilityLabel="Loading price"
+        accessibilityRole="progressbar"
+      />
+    );
+  }
   const hasDiscount =
     compareAtPrice !== undefined &&
     price !== undefined &&
@@ -115,6 +127,14 @@ export function ProductPrice({
 }
 
 const styles = StyleSheet.create({
+  skeleton: {
+    width: 72,
+    borderRadius: 4,
+    backgroundColor: '#E5E7EB',
+  },
+  skeleton_sm: { height: 14 },
+  skeleton_md: { height: 18 },
+  skeleton_lg: { height: 24, width: 110 },
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',

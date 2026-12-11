@@ -24,7 +24,7 @@ export function formatMoneyAmount(
 }
 
 const MONEY_SYMBOLS: Record<string, string> = {
-  CAD: 'CA$',
+  CAD: 'CAD ',
   USD: 'US$',
   GBP: '£',
   EUR: '€',
@@ -43,7 +43,7 @@ const MONEY_SYMBOLS: Record<string, string> = {
 };
 
 /**
- * Money in any currency, e.g. "₦35,000", "GH₵250.50", "KSh 1,200", "CA$31.50". Whole amounts drop
+ * Money in any currency, e.g. "₦35,000", "GH₵250.50", "KSh 1,200", "CAD 31.50". Whole amounts drop
  * the decimals, except CAD which always shows cents. Same output as the web (lib/formatMoney.js).
  */
 export function formatLocalMoney(value: unknown, currency?: string, fallback = '—'): string {
