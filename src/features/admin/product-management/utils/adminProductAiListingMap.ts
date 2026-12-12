@@ -45,7 +45,10 @@ export async function resolveAdminAiListingCategoryIds(
   }
 
   const parents = await getCategories();
-  const parentList = Array.isArray(parents) ? parents : [];
+  // Shop categories only: a service category can share a product category's name.
+  const parentList = Array.isArray(parents)
+    ? parents.filter((category) => category?.vertical !== 'service')
+    : [];
   const parent = findCategoryByName(parentList, categoryName);
 
   if (!parent?._id) {

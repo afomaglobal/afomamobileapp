@@ -23,7 +23,10 @@ export function useSellerProductCategories() {
       try {
         const data = await getCategories();
         if (!cancelled) {
-          setParentCategories(Array.isArray(data) ? data : []);
+          // Product forms list shop categories only; service categories belong to the service forms.
+          setParentCategories(
+            Array.isArray(data) ? data.filter((category) => category?.vertical !== 'service') : [],
+          );
         }
       } catch (err) {
         if (!cancelled) {
