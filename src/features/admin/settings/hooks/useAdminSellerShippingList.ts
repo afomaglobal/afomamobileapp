@@ -1,22 +1,42 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useFocusEffect } from '@react-navigation/native';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getErrorMessage } from '../../../../services/api/errors';
 import { getAdminSellerList } from '../../seller-management/api/adminSellerManagementApi';
 import type { AdminSellerListItem } from '../../seller-management/types/adminSellerManagement';
 
-const SELLER_FETCH_LIMIT = 500;
+/** Backend caps GET /sellers at 100 per page. */
+const PAGE_SIZE = 50;
+const SEARCH_DEBOUNCE_MS = 300;
 
+const sellersOnly = (list: AdminSellerListItem[] | undefined) =>
+  (list ?? []).filter((seller) => !seller.userRole || seller.userRole === 'seller');
+
+/**
+ * Seller Shipping list. Search and paging run on the backend (same as Seller Management),
+ * so it matches name, email, shop, phone or seller ID across every seller, not just the
+ * ones already loaded.
+ */
 export function useAdminSellerShippingList(enabled: boolean) {
   const [sellers, setSellers] = useState<AdminSellerListItem[]>([]);
   const [searchInput, setSearchInput] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalSellers, setTotalSellers] = useState(0);
   const [isLoading, setIsLoading] = useState(enabled);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const requestVersionRef = useRef(0);
+  const hasSellersRef = useRef(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setSearchTerm(searchInput.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
   const load = useCallback(
-    async (mode: 'initial' | 'refresh') => {
+    async (mode: 'initial' | 'refresh' | 'more', nextPage = 1) => {
       if (!enabled) {
         setIsLoading(false);
         setIsRefreshing(false);
@@ -24,74 +44,74 @@ export function useAdminSellerShippingList(enabled: boolean) {
       }
 
       const requestVersion = ++requestVersionRef.current;
-
-      if (mode === 'initial' && sellers.length === 0) {
-        setIsLoading(true);
-      } else {
-        setIsRefreshing(true);
-      }
+      if (mode === 'more') setIsLoadingMore(true);
+      else if (mode === 'refresh') setIsRefreshing(true);
+      else setIsLoading(true);
 
       try {
-        const response = await getAdminSellerList({ page: 1, limit: SELLER_FETCH_LIMIT });
+        const response = await getAdminSellerList({
+          page: nextPage,
+          limit: PAGE_SIZE,
+          search: searchTerm || undefined,
+        });
         if (requestVersion !== requestVersionRef.current) {
           return;
         }
 
-        const roleFiltered = (response.sellers ?? []).filter((seller) => seller.userRole === 'seller');
-        setSellers(roleFiltered);
+        const pageSellers = sellersOnly(response.sellers);
+        setSellers((prev) => {
+          const next = mode === 'more' ? [...prev, ...pageSellers] : pageSellers;
+          hasSellersRef.current = next.length > 0;
+          return next;
+        });
+        setPage(nextPage);
+        setTotalPages(Math.max(1, response.totalPages ?? 1));
+        setTotalSellers(response.totalSellers ?? pageSellers.length);
         setError(null);
       } catch (loadError) {
         if (requestVersion !== requestVersionRef.current) {
           return;
         }
-
-        if (!sellers.length) {
+        if (mode !== 'more' || !hasSellersRef.current) {
           setError(getErrorMessage(loadError, 'Failed to load sellers'));
         }
       } finally {
         if (requestVersion === requestVersionRef.current) {
           setIsLoading(false);
           setIsRefreshing(false);
+          setIsLoadingMore(false);
         }
       }
     },
-    [enabled, sellers.length],
+    [enabled, searchTerm],
   );
 
+  // New search (or admin access granted) → start again from page 1.
   useEffect(() => {
-    void load('initial');
-  }, [enabled]); // eslint-disable-line react-hooks/exhaustive-deps -- reload when enabled toggles
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!enabled) {
-        return;
-      }
-
-      void load('refresh');
-    }, [enabled, load]),
-  );
-
-  const refresh = useCallback(async () => {
-    await load('refresh');
+    void load('initial', 1);
   }, [load]);
 
-  const filteredSellers = useMemo(() => {
-    const query = searchInput.trim().toLowerCase();
-    if (!query) {
-      return sellers;
-    }
+  const refresh = useCallback(async () => {
+    await load('refresh', 1);
+  }, [load]);
 
-    return sellers.filter((seller) => `${seller.firstName ?? ''}`.toLowerCase().includes(query));
-  }, [searchInput, sellers]);
+  const loadMore = useCallback(() => {
+    if (isLoading || isRefreshing || isLoadingMore || page >= totalPages) {
+      return;
+    }
+    void load('more', page + 1);
+  }, [isLoading, isLoadingMore, isRefreshing, load, page, totalPages]);
 
   return {
-    sellers: filteredSellers,
+    sellers,
+    totalSellers,
     searchInput,
     setSearchInput,
     isLoading,
     isRefreshing,
+    isLoadingMore,
     error,
     refresh,
+    loadMore,
   };
 }

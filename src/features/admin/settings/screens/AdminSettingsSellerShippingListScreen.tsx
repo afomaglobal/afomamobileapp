@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -52,7 +52,29 @@ export function AdminSettingsSellerShippingListScreen({ navigation }: Props) {
 
   const { isAuthorized } = useRequireAdmin(RETURN_TO);
 
-  const { sellers, searchInput, setSearchInput, isLoading, isRefreshing, error, refresh } =
+  const {
+
+    sellers,
+
+    totalSellers,
+
+    searchInput,
+
+    setSearchInput,
+
+    isLoading,
+
+    isRefreshing,
+
+    isLoadingMore,
+
+    error,
+
+    refresh,
+
+    loadMore,
+
+  } =
 
     useAdminSellerShippingList(isAuthorized);
 
@@ -138,9 +160,9 @@ export function AdminSettingsSellerShippingListScreen({ navigation }: Props) {
 
         onChangeText={setSearchInput}
 
-        placeholder="Search by seller first name"
+        placeholder="Search by name, email, shop or phone"
 
-        accessibilityLabel="Search sellers by first name"
+        accessibilityLabel="Search sellers by name, email, shop or phone"
 
       />
 
@@ -150,7 +172,7 @@ export function AdminSettingsSellerShippingListScreen({ navigation }: Props) {
 
         <AppText variant="bodySmall" color="textSecondary" style={styles.countText}>
 
-          {sellers.length} seller{sellers.length === 1 ? '' : 's'}
+          {totalSellers} seller{totalSellers === 1 ? '' : 's'}
 
         </AppText>
 
@@ -205,6 +227,16 @@ export function AdminSettingsSellerShippingListScreen({ navigation }: Props) {
         contentContainerStyle={styles.listContent}
 
         ItemSeparatorComponent={() => <View style={styles.separator} />}
+
+        onEndReached={loadMore}
+
+        onEndReachedThreshold={0.4}
+
+        ListFooterComponent={
+
+          isLoadingMore ? <ActivityIndicator color={colors.primary} style={styles.footerSpinner} /> : null
+
+        }
 
         refreshControl={
 
@@ -297,6 +329,13 @@ const styles = StyleSheet.create({
     flexGrow: 1,
 
   },
+
+  footerSpinner: {
+
+    paddingVertical: spacing.lg,
+
+  },
+
 
   separator: {
 
