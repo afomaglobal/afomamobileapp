@@ -1,3 +1,4 @@
+import { pickGeoFields } from '../../../utils/geoFields';
 import type { AuthUser } from '../../auth/types';
 import type { CheckoutIdentity } from '../../checkout/types/checkoutIdentity';
 import {
@@ -25,6 +26,7 @@ export function guestProfileToShippingAddress(profile: GuestCheckoutProfile): Sh
     state: profile.state.trim(),
     zip: profile.ZipCode.trim(),
     country: profile.country.trim(),
+    ...pickGeoFields(profile),
   };
 }
 
@@ -54,6 +56,7 @@ export function authUserToShippingAddress(user: AuthUser): ShippingAddress {
     country: user.countryName?.trim() || user.country?.trim() || user.Country?.trim() || profile.country?.trim() || '',
     countryCode: regionCodes.countryCode,
     stateCode: regionCodes.stateCode,
+    ...pickGeoFields(profile),
   };
 }
 

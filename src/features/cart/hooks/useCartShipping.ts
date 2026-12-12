@@ -131,6 +131,16 @@ export function useCartShipping({
     return context;
   }, [authShipping.isLoading, authUserId, guestCheckout.guestProfile, ratesCart, shippingAddress, user]);
 
+  useEffect(() => {
+    if (__DEV__ && authUserId && !authShipping.isLoading && shippingContext.needsDeliveryDetails) {
+      const { errors } = validateShippingAddress(shippingAddress);
+      console.log(
+        '[AFOMA cart] delivery address treated as incomplete. Missing:',
+        Object.keys(errors).join(', ') || '(nothing; check the shipping rates request)',
+      );
+    }
+  }, [authShipping.isLoading, authUserId, shippingAddress, shippingContext.needsDeliveryDetails]);
+
   const {
     groups,
     selectedOptionBySeller,
@@ -281,7 +291,7 @@ export function useCartShipping({
 
   const selectSavedAddress = useCallback(
     async (savedAddress: SavedUserAddress) => {
-      await saveSelectedDeliveryAddress(savedAddress);
+      await saveSelectedDeliveryAddress(authUserId, savedAddress);
       const mapped = mapSavedUserAddressToShippingAddress(savedAddress);
       setShippingAddress((current) =>
         mergeShippingAddress(current, {

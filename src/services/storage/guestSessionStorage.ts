@@ -1,8 +1,9 @@
+import type { GeoFields } from '../../utils/geoFields';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { STORAGE_KEYS } from '../../constants/storageKeys';
 
-export interface GuestCheckoutProfile {
+export interface GuestCheckoutProfile extends GeoFields {
   name: string;
   email: string;
   country: string;

@@ -26,7 +26,7 @@ import {
 import { useAuth } from '../../auth/hooks/useAuth';
 import { useRequireAuth } from '../../auth/hooks/useRequireAuth';
 import { authReturnTo } from '../../auth/utils/authNavigation';
-import { resolveAuthUserId } from '../../auth/utils/resolveAuthUserId';
+import { resolveBackendUserDocumentId } from '../../auth/utils/resolveBackendUserDocumentId';
 import { DeliveryAddressRow } from '../../checkout/components/DeliveryAddressRow';
 import { SavedAddressFormSheet } from '../../checkout/components/SavedAddressFormSheet';
 import { useDeliveryAddresses } from '../../checkout/hooks/useDeliveryAddresses';
@@ -51,7 +51,7 @@ export function AddressBookScreen({ navigation }: Props) {
   const onMarketplaceScroll = useMarketplaceScrollHandler();
   const { isAuthorized } = useRequireAuth(ADDRESS_BOOK_RETURN_TO);
   const { user } = useAuth();
-  const authUserId = resolveAuthUserId(user);
+  const authUserId = resolveBackendUserDocumentId(user);
 
   const [formSheetVisible, setFormSheetVisible] = useState(false);
   const [editingAddress, setEditingAddress] = useState<DeliveryAddressListItem | null>(null);
@@ -68,6 +68,7 @@ export function AddressBookScreen({ navigation }: Props) {
     isSaving,
     error,
     reload,
+    accountPhone,
     selectAddress,
     saveAddress,
     deleteAddress,
@@ -78,13 +79,16 @@ export function AddressBookScreen({ navigation }: Props) {
     [addresses, selectedAddressId],
   );
 
+  // New and older addresses start from the account's phone; the user can change it.
+  const defaultPhone = (accountPhone || user?.phone || user?.moNumber || '').trim();
+
   const openCreateForm = useCallback(() => {
     setEditingAddress(null);
-    setFormValues(emptySavedAddressFormValues());
+    setFormValues({ ...emptySavedAddressFormValues(), phone: defaultPhone });
     setFormErrors({});
     setSaveMessage(null);
     setFormSheetVisible(true);
-  }, []);
+  }, [defaultPhone]);
 
   const showAddressActions = useCallback(() => {
     Alert.alert('Address options', undefined, [
@@ -111,7 +115,7 @@ export function AddressBookScreen({ navigation }: Props) {
 
   const openEditForm = (address: DeliveryAddressListItem) => {
     setEditingAddress(address);
-    setFormValues(deliveryAddressToFormValues(address));
+    setFormValues(deliveryAddressToFormValues(address, defaultPhone));
     setFormErrors({});
     setSaveMessage(null);
     setFormSheetVisible(true);

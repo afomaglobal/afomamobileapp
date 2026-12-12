@@ -16,6 +16,7 @@ export interface SavedAddressFormValues extends GeoFields {
   country: string;
   countryCode?: string;
   stateCode?: string;
+  phone: string;
 }
 
 export type SavedAddressFormField = keyof SavedAddressFormValues;
@@ -31,11 +32,13 @@ export function emptySavedAddressFormValues(): SavedAddressFormValues {
     country: '',
     countryCode: '',
     stateCode: '',
+    phone: '',
   };
 }
 
 export function deliveryAddressToFormValues(
   address: DeliveryAddressListItem | null | undefined,
+  fallbackPhone = '',
 ): SavedAddressFormValues {
   if (!address) {
     return emptySavedAddressFormValues();
@@ -51,6 +54,8 @@ export function deliveryAddressToFormValues(
     country: address.country?.trim() ?? '',
     countryCode: address.countryCode?.trim() ?? '',
     stateCode: address.stateCode?.trim() ?? '',
+    // Addresses saved before phones were collected use the account's number.
+    phone: (address.phone ?? address.moNumber)?.trim() || fallbackPhone,
     ...pickGeoFields(address),
   };
 }

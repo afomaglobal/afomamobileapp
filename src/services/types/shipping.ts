@@ -1,10 +1,11 @@
+import type { GeoFields } from '../../utils/geoFields';
 import type { CartMap } from './cart';
 
 /**
  * Shipping types from cart rate quote and PDP estimate flows.
  * TODO: Verify full rateObj item schema from POST /shipping/getRate.
  */
-export interface ShippingUserInfo {
+export interface ShippingUserInfo extends GeoFields {
   firstName?: string;
   lastName?: string;
   fname?: string;

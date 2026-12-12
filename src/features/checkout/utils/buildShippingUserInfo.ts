@@ -1,3 +1,4 @@
+import { pickGeoFields } from '../../../utils/geoFields';
 import type { ShippingUserInfo } from '../../../services/types/shipping';
 import type { CheckoutIdentity } from '../types/checkoutIdentity';
 import type { ShippingAddress } from '../types/shippingAddress';
@@ -28,6 +29,7 @@ export function buildShippingUserInfo(
     stateCode,
     city: address.city.trim() || identity?.city?.trim() || '',
     streetAddress: address.streetAddress.trim() || identity?.streetAddress?.trim() || '',
+    ...(address.latitude != null && address.longitude != null ? pickGeoFields(address) : null),
     zipcode: zip,
     ZipCode: zip,
     moNumber: address.phone.trim() || identity?.phone?.trim() || '',

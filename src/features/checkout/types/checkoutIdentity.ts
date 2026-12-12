@@ -1,3 +1,4 @@
+import { pickGeoFields } from '../../../utils/geoFields';
 import type { AuthUser } from '../../auth/types';
 import type { GuestCheckoutProfile } from '../../../services/storage/guestSessionStorage';
 import type { ShippingAddress } from '../types/shippingAddress';
@@ -135,6 +136,7 @@ export function shippingAddressToGuestProfile(address: ShippingAddress): GuestCh
     ZipCode: address.zip.trim(),
     city: address.city.trim(),
     phone: address.phone.trim(),
+    ...pickGeoFields(address),
   };
 }
 

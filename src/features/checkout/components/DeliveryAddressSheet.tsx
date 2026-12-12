@@ -17,6 +17,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '../../../components/ui/AppButton';
+import { AppInput } from '../../../components/ui/AppInput';
 import { AppText } from '../../../components/ui/AppText';
 import { useBottomSheetDismiss } from '../../../components/ui/bottomSheetDismiss';
 import { colors, radius, shadows, spacing } from '../../../design-system';
@@ -70,6 +71,7 @@ export function DeliveryAddressSheet({
   const [formValues, setFormValues] = useState<SavedAddressFormValues>(emptySavedAddressFormValues());
   const [formErrors, setFormErrors] = useState<Partial<Record<SavedAddressFormField, string>>>({});
   const [listFooterHeight, setListFooterHeight] = useState(LIST_SHEET_FOOTER_FALLBACK);
+  const [phoneInput, setPhoneInput] = useState('');
 
   const listScrollMaxHeight = useMemo(
     () =>
@@ -97,6 +99,7 @@ export function DeliveryAddressSheet({
     isSaving,
     error,
     reload,
+    accountPhone,
     selectAddress,
     saveAddress,
     deleteAddress,
@@ -117,16 +120,19 @@ export function DeliveryAddressSheet({
     [addresses, selectedAddressId],
   );
 
+  // New and older addresses start from the account's phone; the user can change it.
+  const defaultPhone = (accountPhone || user?.phone || user?.moNumber || '').trim();
+
   const openCreateForm = () => {
     setEditingAddress(null);
-    setFormValues(emptySavedAddressFormValues());
+    setFormValues({ ...emptySavedAddressFormValues(), phone: defaultPhone });
     setFormErrors({});
     setMode('form');
   };
 
   const openEditForm = (address: DeliveryAddressListItem) => {
     setEditingAddress(address);
-    setFormValues(deliveryAddressToFormValues(address));
+    setFormValues(deliveryAddressToFormValues(address, defaultPhone));
     setFormErrors({});
     setMode('form');
   };
@@ -177,13 +183,27 @@ export function DeliveryAddressSheet({
     );
   };
 
+  // Delivery needs a contact number; saved addresses store none, so use the account's.
+  const knownPhone = (
+    selectedAddress?.phone ||
+    selectedAddress?.moNumber ||
+    addresses.find((item) => item.isDefault)?.phone ||
+    user?.phone ||
+    user?.moNumber ||
+    ''
+  ).trim();
+  const needsPhone = Boolean(selectedAddress) && knownPhone.replace(/D/g, '').length < 7;
+  const phoneIsValid = phoneInput.replace(/D/g, '').length >= 7;
+
   const handleUseAddress = async () => {
-    if (!selectedAddress) {
+    if (!selectedAddress || (needsPhone && !phoneIsValid)) {
       return;
     }
 
-    await selectAddress(selectedAddress);
-    await onSelectAddress(selectedAddress);
+    const phone = needsPhone ? phoneInput.trim() : knownPhone;
+    const address = phone ? { ...selectedAddress, phone, moNumber: phone } : selectedAddress;
+    await selectAddress(address);
+    await onSelectAddress(address);
     onClose();
   };
 
@@ -323,12 +343,24 @@ export function DeliveryAddressSheet({
                   )}
                 </View>
 
+                {needsPhone ? (
+                  <AppInput
+                    label="Phone number for delivery *"
+                    value={phoneInput}
+                    onChangeText={setPhoneInput}
+                    placeholder="Phone number"
+                    keyboardType="phone-pad"
+                    autoCorrect={false}
+                    error={phoneInput && !phoneIsValid ? 'Enter a valid phone number.' : undefined}
+                  />
+                ) : null}
+
                 <AppButton
                   label="Ship here"
                   fullWidth
                   size="lg"
                   shape="pill"
-                  disabled={!selectedAddress || isSaving || !resolvedUserId}
+                  disabled={!selectedAddress || isSaving || !resolvedUserId || (needsPhone && !phoneIsValid)}
                   onPress={() => void handleUseAddress()}
                 />
               </View>
