@@ -63,6 +63,11 @@ export interface SellerDeliveryOptions {
   pricing_method?: DomesticPricingMethod | InternationalPricingMethod;
   charge_basis?: ChargeBasis;
   bands?: DistanceBand[];
+  /** Domestic: the price covers orders up to this weight (0.5, 1, 2, 3 or 5 kg). */
+  included_weight_kg?: number | string;
+  /** Domestic: added for each extra 0.1 kg above included_weight_kg. */
+  extra_weight_fee?: MoneyPair;
+  /** Older domestic weight-only methods (still priced, no longer offered) and international. */
   weight_bands?: WeightBand[];
   per_km?: MoneyPair;
   per_kg?: MoneyPair;

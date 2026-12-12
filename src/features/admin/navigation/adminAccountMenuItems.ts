@@ -21,6 +21,7 @@ export const ADMIN_ACCOUNT_MENU_ITEMS: AdminAccountMenuItem[] = [
     requiresFullAccess: true,
   },
   { label: 'Commission', icon: 'commission', screen: 'AdminCommission', requiresFullAccess: true },
+  { label: 'Categories', icon: 'admin-categories', screen: 'AdminCategories' },
   { label: 'Global Attributes', icon: 'global-attributes', screen: 'AdminGlobalAttributes' },
   { label: 'Reviews', icon: 'admin-reviews', screen: 'AdminReviews' },
   { label: 'Coupon', icon: 'admin-coupons', screen: 'AdminCoupons' },

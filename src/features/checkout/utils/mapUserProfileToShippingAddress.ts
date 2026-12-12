@@ -1,3 +1,4 @@
+import { pickGeoFields } from '../../../utils/geoFields';
 import type { SavedUserAddress, UserProfileResponse } from '../../../services/api/usersApi';
 import type { ShippingAddress } from '../types/shippingAddress';
 import { resolveAddressRegionCodes } from './resolveAddressRegionCodes';
@@ -32,6 +33,7 @@ export function mapSavedUserAddressToShippingAddress(address: SavedUserAddress):
     country: pickString(address.country),
     countryCode: regionCodes.countryCode,
     stateCode: regionCodes.stateCode,
+    ...pickGeoFields(address),
   };
 }
 
@@ -57,6 +59,7 @@ export function mapUserProfileToShippingAddress(
     country: pickString(profile.country, profile.countryName, profile.Country),
     countryCode: regionCodes.countryCode,
     stateCode: regionCodes.stateCode,
+    ...pickGeoFields(profile),
   };
 }
 
@@ -75,6 +78,8 @@ export function mergeShippingAddress(
     country: pickString(next.country, current.country),
     countryCode: pickString(next.countryCode, current.countryCode),
     stateCode: pickString(next.stateCode, current.stateCode),
+    // Coordinates belong to whichever side supplied the street.
+    ...pickGeoFields(next.streetAddress.trim() ? next : current),
   };
 }
 

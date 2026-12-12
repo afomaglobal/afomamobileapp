@@ -7,12 +7,18 @@ import {
   type SavedUserAddress,
 } from '../../../services/api/usersApi';
 import {
+  loadAddressPhones,
+  removeAddressPhone,
+  saveAddressPhone,
+} from '../../../services/storage/addressPhoneStorage';
+import {
   clearSelectedDeliveryAddress,
   loadSelectedDeliveryAddress,
   saveSelectedDeliveryAddress,
 } from '../../../services/storage/selectedDeliveryAddressStorage';
 import type { DeliveryAddressListItem, SavedAddressFormValues } from '../types/deliveryAddress';
 import {
+  applyLocalAddressPhones,
   buildDeliveryAddressList,
   formValuesToSavedAddress,
   resolveInitialSelectedAddressId,
@@ -30,6 +36,7 @@ export function useDeliveryAddresses({ userId, enabled = true }: UseDeliveryAddr
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [accountPhone, setAccountPhone] = useState('');
 
   const loadAddresses = useCallback(async () => {
     if (!enabled) {
@@ -48,11 +55,13 @@ export function useDeliveryAddresses({ userId, enabled = true }: UseDeliveryAddr
     setError(null);
 
     try {
-      const [profile, selectedAddress] = await Promise.all([
+      const [profile, selectedAddress, phones] = await Promise.all([
         getUserProfile(userId),
-        loadSelectedDeliveryAddress(),
+        loadSelectedDeliveryAddress(userId),
+        loadAddressPhones(userId),
       ]);
-      const nextAddresses = buildDeliveryAddressList(profile);
+      setAccountPhone((profile.phone ?? profile.moNumber ?? '').trim());
+      const nextAddresses = applyLocalAddressPhones(buildDeliveryAddressList(profile), phones);
       setAddresses(nextAddresses);
       setSelectedAddressId(resolveInitialSelectedAddressId(nextAddresses, selectedAddress));
     } catch (err) {
@@ -74,11 +83,11 @@ export function useDeliveryAddresses({ userId, enabled = true }: UseDeliveryAddr
         return null;
       }
 
-      await saveSelectedDeliveryAddress(address);
+      await saveSelectedDeliveryAddress(userId, address);
       setSelectedAddressId(address._id);
       return address;
     },
-    [],
+    [userId],
   );
 
   const saveAddress = useCallback(
@@ -105,7 +114,17 @@ export function useDeliveryAddresses({ userId, enabled = true }: UseDeliveryAddr
         }
 
         const response = await updateUserAddresses(userId, nextSecondaryAddresses);
-        const nextAddresses = buildDeliveryAddressList(response);
+        const responseAddresses = buildDeliveryAddressList(response);
+        // An edited address keeps its id; a new one (or a copy of the default) is appended last.
+        const savedId =
+          editingAddress?.id && !editingAddress.isDefault
+            ? editingAddress._id
+            : responseAddresses[responseAddresses.length - 1]?._id;
+        await saveAddressPhone(userId, savedId, values.phone);
+        const nextAddresses = applyLocalAddressPhones(
+          responseAddresses,
+          await loadAddressPhones(userId),
+        );
         setAddresses(nextAddresses);
         setSelectedAddressId((current) =>
           resolveInitialSelectedAddressId(nextAddresses, current ? { _id: current } : null),
@@ -132,16 +151,20 @@ export function useDeliveryAddresses({ userId, enabled = true }: UseDeliveryAddr
       setError(null);
 
       try {
-        const selectedAddress = await loadSelectedDeliveryAddress();
+        const selectedAddress = await loadSelectedDeliveryAddress(userId);
         const nextSecondaryAddresses = stripClientAddressFields(addresses).filter(
           (item) => item._id !== address._id,
         );
         const response = await updateUserAddresses(userId, nextSecondaryAddresses);
-        const nextAddresses = buildDeliveryAddressList(response);
+        await removeAddressPhone(userId, address._id);
+        const nextAddresses = applyLocalAddressPhones(
+          buildDeliveryAddressList(response),
+          await loadAddressPhones(userId),
+        );
         setAddresses(nextAddresses);
 
         if (selectedAddress?._id && selectedAddress._id === address._id) {
-          await clearSelectedDeliveryAddress();
+          await clearSelectedDeliveryAddress(userId);
           setSelectedAddressId(nextAddresses[0]?._id);
         } else {
           setSelectedAddressId((current) =>
@@ -167,6 +190,7 @@ export function useDeliveryAddresses({ userId, enabled = true }: UseDeliveryAddr
     isSaving,
     error,
     reload: loadAddresses,
+    accountPhone,
     selectAddress,
     saveAddress,
     deleteAddress,

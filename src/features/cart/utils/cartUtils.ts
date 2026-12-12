@@ -131,7 +131,7 @@ export function updateCartLineQuantity(
     [itemId]: {
       ...line,
       orderQuantiy: quantity,
-      totalAmount: parseFloat((unitPrice * quantity).toFixed(2)),
+      totalAmount: parseFloat((unitPrice * quantity).toFixed(6)),
     },
   };
 }

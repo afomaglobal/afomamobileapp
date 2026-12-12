@@ -33,6 +33,17 @@ export function buildDeliveryAddressList(profile: UserProfileResponse): Delivery
   return [defaultEntry, ...additional];
 }
 
+/** Fills in the phone numbers saved on this device for addresses that have none from the server. */
+export function applyLocalAddressPhones(
+  addresses: DeliveryAddressListItem[],
+  phones: Record<string, string>,
+): DeliveryAddressListItem[] {
+  return addresses.map((address) => {
+    const phone = (address.phone ?? address.moNumber)?.trim() || (address._id ? phones[address._id] : '');
+    return phone ? { ...address, phone, moNumber: phone } : address;
+  });
+}
+
 export function resolveInitialSelectedAddressId(
   addresses: DeliveryAddressListItem[],
   selectedAddress: SavedUserAddress | null,
@@ -70,6 +81,8 @@ export function formValuesToSavedAddress(
     countryCode: regionCodes.countryCode,
     ZipCode: values.zip.trim(),
     zipcode: values.zip.trim(),
+    phone: values.phone.trim(),
+    moNumber: values.phone.trim(),
     ...pickGeoFields(values),
   };
 }

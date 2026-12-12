@@ -4,6 +4,7 @@ import type { SellerProfile } from '../../types/sellerProfile';
 import type {
   DefaultShippingZone,
   DistanceBand,
+  DomesticPricingMethod,
   InternationalDestination,
   InternationalPricingMethod,
   MoneyPair,
@@ -102,23 +103,37 @@ export function defaultDomesticOptions(profile?: SellerProfile | null): SellerDe
       { max_km: 20, currencyPrice: '' },
       { max_km: null, currencyPrice: '' },
     ],
-    weight_bands: newWeightBands(),
     per_km: { currencyPrice: '' },
-    per_kg: { currencyPrice: '' },
     base_fee: { currencyPrice: '' },
     flat: { currencyPrice: '' },
+    included_weight_kg: DEFAULT_INCLUDED_WEIGHT_KG,
+    extra_weight_fee: { currencyPrice: '' },
   };
 }
 
-function newWeightBands() {
-  return [
-    { max_kg: 1, currencyPrice: '' },
-    { max_kg: 5, currencyPrice: '' },
-    { max_kg: null, currencyPrice: '' },
-  ];
+/**
+ * Standard domestic weight rule (same as the backend and web): the distance or flat price covers
+ * the order up to one of these weights, then each started 0.1 kg above it adds extra_weight_fee.
+ * Always charged once per order; quantity counts through the order weight.
+ */
+export const INCLUDED_WEIGHT_OPTIONS_KG = [0.5, 1, 2, 3, 5] as const;
+export const DEFAULT_INCLUDED_WEIGHT_KG = 1;
+
+/** Methods sellers can choose for domestic delivery. */
+export const OFFERED_DOMESTIC_METHODS: DomesticPricingMethod[] = ['distance_bands', 'per_km', 'base_plus_km', 'flat'];
+
+export function includedWeightKg(o: SellerDeliveryOptions): number {
+  const v = Number(o.included_weight_kg);
+  return (INCLUDED_WEIGHT_OPTIONS_KG as readonly number[]).includes(v) ? v : DEFAULT_INCLUDED_WEIGHT_KG;
 }
 
-/** Priced on the order's total weight: no road distance, and always charged once per order. */
+/** Started 0.1 kg steps above the included weight (whole grams, like the backend). */
+export function extraWeightSteps(weightKg: number, includedKg: number): number {
+  const over = Math.round(weightKg * 1000) - Math.round(includedKg * 1000);
+  return over > 0 ? Math.ceil(over / 100) : 0;
+}
+
+/** Older domestic weight-only methods: priced on total weight, no road distance. No longer offered. */
 export function isWeightPricing(o: SellerDeliveryOptions): boolean {
   return o.pricing_method === 'weight_bands' || o.pricing_method === 'base_plus_kg';
 }
@@ -148,9 +163,15 @@ export function validateDomesticStep(step: DomesticStep, o: SellerDeliveryOption
     return 'Local delivery needs your pickup location on the map.';
   }
   if (step === 'method' && needsDistance(o) && !hasPickupPoint(o)) {
-    return 'This pricing needs your pickup location on the map. Choose flat-rate or weight pricing, or set your store address on the AFOMA website first.';
+    return 'This pricing needs your pickup location on the map. Choose flat-rate delivery, or set your store address on the AFOMA website first.';
+  }
+  if (step === 'method' && !OFFERED_DOMESTIC_METHODS.includes(o.pricing_method as DomesticPricingMethod)) {
+    return 'Choose how you charge for delivery.';
   }
   if (step === 'rates') {
+    if (!(INCLUDED_WEIGHT_OPTIONS_KG as readonly number[]).includes(Number(o.included_weight_kg))) {
+      return 'Choose how much weight your price covers.';
+    }
     if (o.pricing_method === 'flat' && !isFilled(o.flat)) return 'Enter your delivery charge.';
     if (o.pricing_method === 'per_km' && !isFilled(o.per_km, true)) {
       return 'Enter a price per kilometre greater than 0.';
@@ -160,13 +181,6 @@ export function validateDomesticStep(step: DomesticStep, o: SellerDeliveryOption
     }
     if (o.pricing_method === 'distance_bands') {
       return validateBandList(o.bands ?? [], 'max_km', 'km', 'distance range');
-    }
-    if (o.pricing_method === 'base_plus_kg') {
-      if (!isFilled(o.base_fee)) return 'Enter the base fee.';
-      if (!isFilled(o.per_kg, true)) return 'Enter a price per kg greater than 0.';
-    }
-    if (o.pricing_method === 'weight_bands') {
-      return validateBandList(o.weight_bands ?? [], 'max_kg', 'kg', 'weight range');
     }
   }
   return null;
@@ -199,8 +213,10 @@ export function finalizeDomesticOptions(o: SellerDeliveryOptions): SellerDeliver
     excluded_states: o.excluded_states ?? [],
     pickup: o.pickup ?? null,
     pricing_method: o.pricing_method,
-    // Weight already counts every item, so weight pricing is always once per order.
-    charge_basis: o.charge_basis === 'per_item' && !isWeightPricing(o) ? 'per_item' : 'per_order',
+    // Always once per order: quantity counts through the order weight.
+    charge_basis: 'per_order',
+    included_weight_kg: includedWeightKg(o),
+    extra_weight_fee: { currencyPrice: Number(o.extra_weight_fee?.currencyPrice) || 0 },
   };
   if (o.coverage_type === 'local') out.local_radius_km = Number(o.local_radius_km);
   if (o.coverage_type === 'selected') out.selected_states = o.selected_states ?? [];
@@ -212,13 +228,6 @@ export function finalizeDomesticOptions(o: SellerDeliveryOptions): SellerDeliver
   }
   if (o.pricing_method === 'distance_bands') {
     out.bands = (o.bands ?? []).map((b) => ({ max_km: toLimit(b.max_km), currencyPrice: Number(b.currencyPrice) }));
-  }
-  if (o.pricing_method === 'weight_bands') {
-    out.weight_bands = (o.weight_bands ?? []).map((b) => ({ max_kg: toLimit(b.max_kg), currencyPrice: Number(b.currencyPrice) }));
-  }
-  if (o.pricing_method === 'base_plus_kg') {
-    out.base_fee = toNumberPair(o.base_fee);
-    out.per_kg = toNumberPair(o.per_kg);
   }
   return out;
 }
@@ -370,5 +379,9 @@ export function sellerDeliverySummary(
       : o.coverage_type === 'selected'
         ? `${o.selected_states?.length ?? 0} states`
         : 'Nationwide';
-  return `${coverage} · ${DOMESTIC_METHOD_LABEL[o.pricing_method ?? ''] ?? ''}`;
+  const method = DOMESTIC_METHOD_LABEL[o.pricing_method ?? ''] ?? '';
+  if (isWeightPricing(o)) return `${coverage} · ${method}`;
+  const fee = Number(o.extra_weight_fee?.currencyPrice) || 0;
+  const weight = fee > 0 ? ` · up to ${includedWeightKg(o)} kg, then ${formatAmount(fee, currency)} per 0.1 kg` : '';
+  return `${coverage} · ${method}${weight}`;
 }

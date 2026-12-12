@@ -229,7 +229,9 @@ export function useCheckoutShippingRates(
 
           const options = mapRateOptions(sellerGroup, response.rateObj, currencyRate, currency);
           if (options.length === 0) {
-            const message = response.sellerDeliveryError?.message?.trim();
+            const message = (
+              response.sellerDeliveryError?.message ?? response.shippingUnavailable?.message
+            )?.trim();
             if (message) {
               blockedSellers.push({ sellerName: sellerGroup.sellerName, message });
             }

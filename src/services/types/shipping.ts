@@ -1,10 +1,11 @@
+import type { GeoFields } from '../../utils/geoFields';
 import type { CartMap } from './cart';
 
 /**
  * Shipping types from cart rate quote and PDP estimate flows.
  * TODO: Verify full rateObj item schema from POST /shipping/getRate.
  */
-export interface ShippingUserInfo {
+export interface ShippingUserInfo extends GeoFields {
   firstName?: string;
   lastName?: string;
   fname?: string;
@@ -56,6 +57,8 @@ export interface GetShippingRateResponse {
   rateObj?: ShippingRateOption[];
   /** Set when the seller only offers Seller Delivery and cannot deliver to this buyer. */
   sellerDeliveryError?: SellerDeliveryError | null;
+  /** Set when this seller has no shipping option for the address (e.g. no international shipping). */
+  shippingUnavailable?: { code?: string; message?: string } | null;
 }
 
 export interface ProductShippingEstimateRequest {

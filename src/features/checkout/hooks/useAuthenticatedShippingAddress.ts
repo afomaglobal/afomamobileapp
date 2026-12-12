@@ -1,9 +1,15 @@
+import { pickGeoFields } from '../../../utils/geoFields';
 import { useCallback, useEffect, useState } from 'react';
 
 import { getErrorMessage } from '../../../services/api/errors';
-import { getUserProfile } from '../../../services/api/usersApi';
+import { getUserProfile, type UserProfileResponse } from '../../../services/api/usersApi';
+import { loadAddressPhones } from '../../../services/storage/addressPhoneStorage';
 import { updateStoredProfile } from '../../../services/auth/authSession';
-import { loadSelectedDeliveryAddress } from '../../../services/storage/selectedDeliveryAddressStorage';
+import {
+  clearSelectedDeliveryAddress,
+  loadSelectedDeliveryAddress,
+} from '../../../services/storage/selectedDeliveryAddressStorage';
+import { applyLocalAddressPhones, buildDeliveryAddressList } from '../utils/deliveryAddressUtils';
 import type { AuthUser } from '../../auth/types';
 import type { ShippingAddress } from '../types/shippingAddress';
 import { emptyShippingAddress } from '../types/shippingAddress';
@@ -36,19 +42,55 @@ export function useAuthenticatedShippingAddress(user: AuthUser | null, authUserI
     setError(null);
 
     try {
-      const selectedAddress = await loadSelectedDeliveryAddress();
+      const storedAddress = await loadSelectedDeliveryAddress(authUserId);
+
+      let profile: UserProfileResponse | null = null;
+      try {
+        profile = await getUserProfile(authUserId, user.accessToken);
+      } catch (profileError) {
+        // Offline: fall back to the last address this account chose.
+        if (!storedAddress?.streetAddress?.trim()) {
+          throw profileError;
+        }
+      }
+
+      // Trust the stored choice only while it is still one of this account's saved addresses,
+      // and use the current server copy so edits made elsewhere are not lost.
+      let selectedAddress = profile ? undefined : storedAddress;
+      if (profile && storedAddress?._id) {
+        const savedAddresses = applyLocalAddressPhones(
+          buildDeliveryAddressList(profile),
+          await loadAddressPhones(authUserId),
+        );
+        selectedAddress = savedAddresses.find((item) => item._id === storedAddress._id);
+        if (!selectedAddress) {
+          await clearSelectedDeliveryAddress(authUserId);
+        }
+      }
+
       if (selectedAddress?.streetAddress?.trim()) {
         const mappedSelected = mapSavedUserAddressToShippingAddress(selectedAddress);
+        // Saved addresses carry no phone, and shipping needs one: take it from the account.
+        let accountPhone = '';
+        try {
+          const profile = await getUserProfile(authUserId, user.accessToken);
+          accountPhone = (profile.phone ?? profile.moNumber ?? '').trim();
+        } catch {
+          // Shipping can still proceed if the phone is already known.
+        }
         setShippingAddress((current) =>
           mergeShippingAddress(current, {
             ...mappedSelected,
             email: mappedSelected.email || user.email?.trim() || current.email,
+            phone: mappedSelected.phone || accountPhone,
           }),
         );
         return;
       }
 
-      const profile = await getUserProfile(authUserId, user.accessToken);
+      if (!profile) {
+        return;
+      }
       const mappedProfile = mapUserProfileToShippingAddress(profile, user.email?.trim() ?? '');
 
       setShippingAddress((current) => mergeShippingAddress(current, mappedProfile));
@@ -72,6 +114,7 @@ export function useAuthenticatedShippingAddress(user: AuthUser | null, authUserI
         phone: profile.phone ?? profile.moNumber,
         moNumber: profile.moNumber ?? profile.phone,
         company: profile.company,
+        ...pickGeoFields(profile),
         sellerId: user.sellerId,
         userRole: user.userRole ?? profile.userRole,
       });

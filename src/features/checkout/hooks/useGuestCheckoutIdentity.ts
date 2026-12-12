@@ -1,3 +1,4 @@
+import { pickGeoFields } from '../../../utils/geoFields';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { getErrorMessage } from '../../../services/api/errors';
@@ -134,6 +135,7 @@ export function useGuestCheckoutIdentity(authUser: AuthUser | null) {
           state: guestProfile?.state ?? '',
           zip: guestProfile?.ZipCode ?? '',
           country: guestProfile?.country ?? '',
+          ...pickGeoFields(guestProfile),
         }),
         userId: response.user.userId ?? response.user._id,
         _id: response.user._id ?? response.user.userId,

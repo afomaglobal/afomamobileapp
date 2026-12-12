@@ -68,6 +68,16 @@ export function SavedAddressForm({
         onOpenStatePicker={onOpenStatePicker}
         disabled={disabled}
       />
+      <AppInput
+        tone={tone}
+        label="Phone number *"
+        value={value.phone}
+        onChangeText={(text) => onChange('phone', text)}
+        error={errors.phone}
+        keyboardType="phone-pad"
+        autoCorrect={false}
+        editable={!disabled}
+      />
     </View>
   );
 }
