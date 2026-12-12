@@ -67,6 +67,27 @@ export function cadComponentToViewerAmount(
 }
 
 /**
+ * Cart line unit price (CAD), unrounded: stored CAD price × discount, plus whatever the stored
+ * (cent-rounded) line price adds on top (flat-rate handling). `finalPrice` is rounded to cents,
+ * and cents of CAD become visible gaps once converted (CAD 9.6508 → 9.65 is PKR 0.16), so the
+ * cart would not match the product card. Same as web pricingUtils.exactUnitCad.
+ */
+export function exactUnitCad(
+  product: { discountCode?: unknown },
+  priceRow: ListingPriceRow,
+  unitCad: number,
+): number {
+  const storedCad = parseFloat(String(priceRow?.price ?? ''));
+  if (!(storedCad > 0) || !Number.isFinite(unitCad)) return unitCad;
+  const discount = Number(product?.discountCode);
+  const factor = Number.isFinite(discount) && discount > 0 ? 1 - discount / 100 : 1;
+  const extrasCad = Math.round((unitCad - storedCad * factor) * 100) / 100;
+  // Only a cent-level rounding gap is corrected; anything else means unitCad is priced differently.
+  if (extrasCad < 0) return unitCad;
+  return parseFloat((storedCad * factor + extrasCad).toFixed(6));
+}
+
+/**
  * Cart line unit price (CAD) when the shopper pays in the listing's currency: from the
  * seller-entered amount, unrounded, so it converts back to exactly the seller's price.
  * `unitCad` is the stored CAD line price (discount + handling already applied).
@@ -90,11 +111,13 @@ export function sellerPricedUnitCad(
     !(sellerAmount > 0) ||
     !(storedCad > 0)
   ) {
-    return unitCad;
+    return exactUnitCad(product, priceRow, unitCad);
   }
   const sellerCad = sellerAmount / rate;
   // Ignore seller amounts that don't match the stored price (bad or legacy data).
-  if (Math.abs(sellerCad - storedCad) > storedCad * 0.25) return unitCad;
+  if (Math.abs(sellerCad - storedCad) > storedCad * 0.25) {
+    return exactUnitCad(product, priceRow, unitCad);
+  }
   const discount = Number(product?.discountCode);
   const factor = Number.isFinite(discount) && discount > 0 ? 1 - discount / 100 : 1;
   // Whatever the stored line price adds on top of the discounted price (flat-rate handling).

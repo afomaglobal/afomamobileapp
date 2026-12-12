@@ -423,9 +423,11 @@ function PaymentScreenBody({ route }: Props) {
     const t = quote.totals;
     return {
       ...baseTotals,
-      displaySubtotal: t.items,
+      // The AFOMA surcharge is part of the item price on every screen before this one, so it
+      // stays in Items here (the quote keeps it apart); Shipping is the shipping charge only.
+      displaySubtotal: parseFloat((t.items + t.surcharge).toFixed(2)),
       displayDiscount: t.discount,
-      displayShipping: t.shipping + t.surcharge,
+      displayShipping: t.shipping,
       displayServiceCharge: t.serviceFee,
       serviceChargeCad: quote.totalsCad.serviceFee,
       displayTotal: t.total,

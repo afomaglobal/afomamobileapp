@@ -1,3 +1,4 @@
+import { roundDisplayAmount } from '../../../services/pricing/listingCurrencyDisplay';
 import type { UserPricingInfo } from '../../../services/pricing/types';
 import { calculateSurcharge } from '../../../services/pricing/pricingUtils';
 import type { CartLineItem, CartMap } from '../../../services/types/cart';
@@ -54,8 +55,12 @@ export function getInternationalDeductedCadForSellerGroup(
         ] ?? 0;
     }
 
-    const qty = parseFloat(String(item.orderQuantiy)) || 0;
-    return surcharge * (qty - 1 + products.length);
+    // Per unit, like the listing price and the server quote: every unit in the seller's group.
+    const units = products.reduce(
+      (sum, line) => sum + (parseFloat(String(line.orderQuantiy)) || 0),
+      0,
+    );
+    return surcharge * units;
   }
 
   return 0;
@@ -74,9 +79,20 @@ export function getCartLineDisplayAmountUserCurrency(
     0,
   );
   const lineCad = parseFloat(String(lineItem.totalAmount ?? 0));
-  const shareCad = groupSub > 0 ? (lineCad / groupSub) * deductedCad : 0;
+  const qty = parseFloat(String(lineItem.orderQuantiy)) || 1;
+  const groupUnits = sellerGroupLines.reduce(
+    (sum, item) => sum + (parseFloat(String(item.orderQuantiy)) || 0),
+    0,
+  );
+  // The surcharge is per unit (same for every unit in the seller's group).
+  const surchargeUnitCad = groupUnits > 0 && groupSub > 0 ? deductedCad / groupUnits : 0;
 
-  return parseFloat(((lineCad + shareCad) * rate).toFixed(2));
+  // Same as the product card and the server quote: the unit price rounds in the shopper's
+  // currency (surcharge rounded on its own), then × quantity, so card × qty = cart = checkout.
+  const currency = userInfo.currency;
+  const surchargeUnit = surchargeUnitCad ? roundDisplayAmount(surchargeUnitCad * rate, currency) : 0;
+  const unit = roundDisplayAmount((lineCad / qty) * rate + surchargeUnit, currency);
+  return roundDisplayAmount(unit * qty, currency);
 }
 
 export function groupCartLinesBySeller(cart: CartMap): Map<string, CartLineItem[]> {
@@ -128,7 +144,7 @@ export function getCartLineDisplayAmount(
   const sellerId = getProductSellerId(line.productData?.seller);
   if (!sellerId) {
     const rate = parseFloat(String(userInfo.currencyRate ?? 1)) || 1;
-    return parseFloat(((line.totalAmount ?? 0) * rate).toFixed(2));
+    return roundDisplayAmount((line.totalAmount ?? 0) * rate, userInfo.currency);
   }
 
   const sellerGroupLines = groupCartLinesBySeller(cart).get(sellerId) ?? [line];
