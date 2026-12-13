@@ -1,3 +1,5 @@
+import { AppState } from 'react-native';
+
 import type { SubCategoryBrowserSection } from '../../features/categories/types/subCategoryBrowser';
 import {
   getCategoryRouteId,
@@ -27,6 +29,11 @@ let childCategoriesBySubCategoryId = new Map<string, Category[]>();
 let sectionsByParentId = new Map<string, SubCategoryBrowserSection[]>();
 let loadPromise: Promise<void> | null = null;
 let lastLoadError: string | null = null;
+/** When the tree last loaded; admin edits (images, names, order) show once it is reloaded. */
+let loadedAt = 0;
+
+/** Reload categories when older than this, so admin changes reach the app like the website. */
+const CATEGORY_TREE_MAX_AGE_MS = 5 * 60 * 1000;
 
 const listeners = new Set<() => void>();
 
@@ -273,6 +280,10 @@ export function prefetchCategoryTree(): void {
 }
 
 export async function ensureCategoryTreeLoaded(): Promise<void> {
+  // Stale: reload. The old tree stays on screen until the new one replaces it.
+  if (loadPromise && loadedAt && Date.now() - loadedAt > CATEGORY_TREE_MAX_AGE_MS) {
+    loadPromise = null;
+  }
   if (loadPromise) {
     return loadPromise;
   }
@@ -280,6 +291,7 @@ export async function ensureCategoryTreeLoaded(): Promise<void> {
   loadPromise = (async () => {
     try {
       await loadCategoryTree();
+      loadedAt = Date.now();
       notifyListeners();
     } catch (err) {
       lastLoadError = getErrorMessage(err, 'Failed to load categories');
@@ -291,6 +303,15 @@ export async function ensureCategoryTreeLoaded(): Promise<void> {
 
   return loadPromise;
 }
+
+/** Coming back to the app reloads categories that are out of date (screens update via listeners). */
+AppState.addEventListener('change', (state) => {
+  if (state === 'active' && loadedAt && Date.now() - loadedAt > CATEGORY_TREE_MAX_AGE_MS) {
+    ensureCategoryTreeLoaded().catch(() => {
+      // Keep showing the categories already loaded.
+    });
+  }
+});
 
 export function getCachedParentCategories(): Category[] {
   return parentCategories;

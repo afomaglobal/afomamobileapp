@@ -16,8 +16,7 @@ import type {
 } from '../types/referralEarning';
 import { REFERRAL_EARNINGS_PAGE_SIZE } from '../utils/referralEarningsListTabs';
 import {
-  buildReferralEarningsSummary,
-  EMPTY_REFERRAL_EARNINGS_SUMMARY,
+  buildReferralEarningsSummary,
 } from '../utils/referralEarningsSummary';
 
 const SUMMARY_FETCH_LIMIT = 100;
@@ -187,7 +186,8 @@ export function useReferralEarnings(userId?: string, initialStatusFilter: Referr
 
   return {
     commissions,
-    summary: summary ?? EMPTY_REFERRAL_EARNINGS_SUMMARY,
+    // null until loaded, so the card shows a dash instead of CAD 0.00 first.
+    summary,
     totalCount,
     currentPage,
     totalPages,

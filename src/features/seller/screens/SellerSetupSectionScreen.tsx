@@ -418,8 +418,8 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
             <AppText variant="caption" color="textSecondary" style={styles.sectionCopy}>
               Payouts are sent to this bank account after orders are completed.
             </AppText>
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Account holder name *" value={form.accountHolderName} onChangeText={(v) => updateField('accountHolderName', v)} onFocus={onFieldFocus} error={fieldErrors.accountHolderName} autoCapitalize="words" />
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Account number *" value={form.accountNumber} onChangeText={(v) => updateField('accountNumber', v)} onFocus={onFieldFocus} error={fieldErrors.accountNumber} keyboardType="number-pad" />
+            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Account holder name" value={form.accountHolderName} onChangeText={(v) => updateField('accountHolderName', v)} onFocus={onFieldFocus} error={fieldErrors.accountHolderName} autoCapitalize="words" />
+            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Account number" value={form.accountNumber} onChangeText={(v) => updateField('accountNumber', v)} onFocus={onFieldFocus} error={fieldErrors.accountNumber} keyboardType="number-pad" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Bank name" value={form.bankName} onChangeText={(v) => updateField('bankName', v)} onFocus={onFieldFocus} />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="SWIFT code" value={form.swiftCode} onChangeText={(v) => updateField('swiftCode', v)} onFocus={onFieldFocus} error={fieldErrors.swiftCode} autoCapitalize="characters" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="IBAN" value={form.ibanNumber} onChangeText={(v) => updateField('ibanNumber', v)} onFocus={onFieldFocus} error={fieldErrors.ibanNumber} autoCapitalize="characters" />

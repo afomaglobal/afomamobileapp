@@ -36,7 +36,7 @@ export function resolveReferralEarningListStatusChips(record: ReferralCommission
 }
 
 export function getReferralEarningListSubtitle(record: ReferralCommissionRecord): string {
-  return `Referral commission · ${formatReferralAmount(record.referralAmount)}`;
+  return `Referral commission · ${formatReferralAmount(record)}`;
 }
 
 export function getReferralEarningPurchasedDate(record: ReferralCommissionRecord): string {

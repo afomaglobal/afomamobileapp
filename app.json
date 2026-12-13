@@ -53,7 +53,10 @@
             ]
           }
         ]
-      }
+      },
+      "associatedDomains": [
+        "applinks:afomamarketplace.com"
+      ]
     },
     "android": {
       "adaptiveIcon": {
@@ -70,7 +73,29 @@
         "android.permission.RECORD_AUDIO"
       ],
       "package": "com.afomamarketplace.afomamobile",
-      "googleServicesFile": "./google-services.json"
+      "googleServicesFile": "./google-services.json",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "afomamarketplace.com",
+              "pathPrefix": "/product/"
+            },
+            {
+              "scheme": "https",
+              "host": "afomamarketplace.com",
+              "pathPrefix": "/shop/"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"

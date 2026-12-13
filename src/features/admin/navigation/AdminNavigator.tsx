@@ -34,6 +34,10 @@ import { AdminCommissionDetailScreen } from '../commission/screens/AdminCommissi
 import { AdminSettingsCommissionRateScreen } from '../settings/screens/AdminSettingsCommissionRateScreen';
 import { AdminSettingsCommissionRatesScreen } from '../settings/screens/AdminSettingsCommissionRatesScreen';
 import { AdminSettingsFeaturedShopsScreen } from '../settings/screens/AdminSettingsFeaturedShopsScreen';
+import { AdminHomeBannerScreen } from '../home-content/screens/AdminHomeBannerScreen';
+import { AdminHomeCollectionScreen } from '../home-content/screens/AdminHomeCollectionScreen';
+import { AdminHomeHeroScreen } from '../home-content/screens/AdminHomeHeroScreen';
+import { HOME_COLLECTION_CONFIG } from '../home-content/utils/homeMediaSpecs';
 import { AdminSettingsHubScreen } from '../settings/screens/AdminSettingsHubScreen';
 import { AdminSettingsShippingConfigScreen } from '../settings/screens/AdminSettingsShippingConfigScreen';
 import { AdminSettingsCsvExportScreen } from '../settings/screens/AdminSettingsCsvExportScreen';
@@ -277,6 +281,13 @@ export function AdminNavigator() {
         name="AdminSettingsFeaturedShops"
         component={AdminSettingsFeaturedShopsScreen}
         options={{ title: 'Featured Shops' }}
+      />
+      <Stack.Screen name="AdminHomeHero" component={AdminHomeHeroScreen} options={{ title: 'Hero carousel' }} />
+      <Stack.Screen name="AdminHomeBanner" component={AdminHomeBannerScreen} options={{ title: 'Promo banner' }} />
+      <Stack.Screen
+        name="AdminHomeCollection"
+        component={AdminHomeCollectionScreen}
+        options={({ route }) => ({ title: HOME_COLLECTION_CONFIG[route.params.type].title })}
       />
       <Stack.Screen
         name="AdminSettingsShippingConfig"

@@ -10,6 +10,9 @@ type SettingsHubScreen = Extract<
   | 'AdminSettingsShippingConfig'
   | 'AdminSettingsCsvExport'
   | 'AdminSettingsSellerShippingList'
+  | 'AdminHomeHero'
+  | 'AdminHomeBanner'
+  | 'AdminHomeCollection'
 >;
 
 export type AdminSettingsHubMetaKey =
@@ -24,6 +27,8 @@ export interface AdminSettingsHubItem {
   icon: keyof typeof Ionicons.glyphMap;
   accentColor?: string;
   screen: SettingsHubScreen;
+  /** Route params, for a screen that serves more than one setting. */
+  params?: AdminStackParamList[SettingsHubScreen];
   metaKey?: AdminSettingsHubMetaKey;
 }
 
@@ -46,6 +51,42 @@ export const ADMIN_SETTINGS_HUB_SECTIONS: AdminSettingsHubSection[] = [
         icon: 'pie-chart-outline',
         screen: 'AdminSettingsCommissionRates',
         metaKey: 'commissionRates',
+      },
+    ],
+  },
+  {
+    id: 'homepage',
+    title: 'Homepage & marketing',
+    items: [
+      {
+        id: 'hero-carousel',
+        title: 'Hero carousel',
+        description: 'The large slides at the top of the homepage',
+        icon: 'images-outline',
+        screen: 'AdminHomeHero',
+      },
+      {
+        id: 'promo-banner',
+        title: 'Promo banner',
+        description: 'A wide image strip for a sale, event or campaign',
+        icon: 'megaphone-outline',
+        screen: 'AdminHomeBanner',
+      },
+      {
+        id: 'trending-now',
+        title: 'Trending now',
+        description: 'Products in the homepage Trending Now rail',
+        icon: 'trending-up-outline',
+        screen: 'AdminHomeCollection',
+        params: { type: 'home-trending' },
+      },
+      {
+        id: 'team-picks',
+        title: 'AFOMA team picks',
+        description: 'Hand-selected products in the AFOMA Team Picks band',
+        icon: 'ribbon-outline',
+        screen: 'AdminHomeCollection',
+        params: { type: 'home-team-picks' },
       },
     ],
   },

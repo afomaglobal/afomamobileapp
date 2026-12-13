@@ -225,14 +225,14 @@ export function AdminSellerSectionEditForm({
         <View style={styles.form}>
           <AppInput
             tone="surface"
-            label="Account holder name *"
+            label="Account holder name"
             value={form.accountHolderName}
             onChangeText={(value) => onFieldChange('accountHolderName', value)}
             error={fieldErrors.accountHolderName}
           />
           <AppInput
             tone="surface"
-            label="Account number *"
+            label="Account number"
             value={form.accountNumber}
             onChangeText={(value) => onFieldChange('accountNumber', value)}
             error={fieldErrors.accountNumber}

@@ -13,6 +13,10 @@ export interface AffiliateCommissionRecord {
   affiliateAmount?: number | string;
   commissionAmount?: number | string;
   payoutAmount?: number | string;
+  /** The referral/affiliate earning in CAD, and in the earner's own currency (null: no rate). */
+  earningAmount?: number;
+  earningAmountDisplay?: number | null;
+  displayCurrency?: string;
   createdAt?: string;
   orderId?: CommissionOrderRef;
   userId?: {

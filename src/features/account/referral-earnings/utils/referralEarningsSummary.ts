@@ -1,9 +1,24 @@
 import type { AffiliateCommissionRecord } from '../../../../services/types/commission';
 import type { ReferralEarningsSummary } from '../types/referralEarning';
 
-export function sumReferralAmount(records: AffiliateCommissionRecord[]): number {
+/** Earning in CAD (older servers send no earningAmount). */
+export function referralEarningCad(record: AffiliateCommissionRecord): number {
+  const value = Number(record.earningAmount ?? (record.affiliateAmount || record.referralAmount));
+  return Number.isFinite(value) ? value : 0;
+}
+
+/** Currency every record can be shown in: the earner's own when the server converted all of them. */
+export function referralSummaryCurrency(records: AffiliateCommissionRecord[]): string {
+  const local = records.find((r) => r.displayCurrency)?.displayCurrency;
+  if (local && records.every((r) => r.displayCurrency === local && r.earningAmountDisplay != null)) {
+    return local;
+  }
+  return 'CAD';
+}
+
+export function sumReferralAmount(records: AffiliateCommissionRecord[], currency = 'CAD'): number {
   return records.reduce((total, record) => {
-    const value = Number(record.referralAmount);
+    const value = currency === 'CAD' ? referralEarningCad(record) : Number(record.earningAmountDisplay);
     return total + (Number.isFinite(value) ? value : 0);
   }, 0);
 }
@@ -14,11 +29,16 @@ export function buildReferralEarningsSummary(
   pendingCount: number,
   paidCount: number,
 ): ReferralEarningsSummary {
+  const all = [...pendingRecords, ...paidRecords];
+  const currency = all.length
+    ? referralSummaryCurrency(all)
+    : (pendingRecords[0]?.displayCurrency ?? 'CAD');
   return {
-    pendingAmount: sumReferralAmount(pendingRecords),
-    paidAmount: sumReferralAmount(paidRecords),
+    pendingAmount: sumReferralAmount(pendingRecords, currency),
+    paidAmount: sumReferralAmount(paidRecords, currency),
     pendingCount,
     paidCount,
+    currency,
   };
 }
 
@@ -27,4 +47,5 @@ export const EMPTY_REFERRAL_EARNINGS_SUMMARY: ReferralEarningsSummary = {
   paidAmount: 0,
   pendingCount: 0,
   paidCount: 0,
+  currency: 'CAD',
 };
