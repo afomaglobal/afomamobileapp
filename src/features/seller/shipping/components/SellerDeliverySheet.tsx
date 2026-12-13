@@ -190,6 +190,10 @@ export function SellerDeliverySheet({
   const extraFee = Number(o.extra_weight_fee?.currencyPrice) || 0;
   const exampleWeight = Math.round((includedKg + 0.8) * 10) / 10;
   const exampleSteps = extraWeightSteps(exampleWeight, includedKg);
+  // Optional saved settings (default for new Nigerian sellers), kept as saved.
+  const weightPerKm = Number(o.extra_weight_per_km) > 0 ? Number(o.extra_weight_per_km) : null;
+  const perKmText = weightPerKm ? ` for every ${weightPerKm} km` : '';
+  const exampleBlocks = weightPerKm ? Math.ceil(25 / weightPerKm) : 1;
 
   const bandsNoOpenEnd =
     o.pricing_method === 'distance_bands' &&
@@ -390,19 +394,22 @@ export function SellerDeliverySheet({
               onChange={(kg) => set({ included_weight_kg: Number(kg) || DEFAULT_INCLUDED_WEIGHT_KG })}
             />
             <MoneyField
-              label={`Each extra 0.1 kg above ${includedKg} kg costs`}
+              label={`Each extra 0.1 kg above ${includedKg} kg costs${perKmText}`}
               currency={currency}
               value={o.extra_weight_fee}
               onChange={(extra_weight_fee) => set({ extra_weight_fee })}
             />
             <AppText variant="caption">
               {extraFee > 0
-                ? `Example: a ${exampleWeight} kg order adds ${exampleSteps} × ${formatAmount(extraFee, currency)} = ${formatAmount(exampleSteps * extraFee, currency)} to the price above.`
+                ? weightPerKm
+                  ? `Example: a ${exampleWeight} kg order going 25 km adds ${exampleBlocks} × ${exampleSteps} × ${formatAmount(extraFee, currency)} = ${formatAmount(exampleBlocks * exampleSteps * extraFee, currency)} to the price above.`
+                  : `Example: a ${exampleWeight} kg order adds ${exampleSteps} × ${formatAmount(extraFee, currency)} = ${formatAmount(exampleSteps * extraFee, currency)} to the price above.`
                 : 'Leave it at 0 to charge the same price whatever the order weighs.'}
             </AppText>
             <AppText variant="caption">
-              Order weight is every product's weight × quantity, charged once per order. A product without a weight counts
-              as 0.5 kg, so keep your product weights up to date.
+              {o.volumetric_weight
+                ? "Order weight is every product's weight or size-based weight (length × width × height in cm ÷ 5,000), whichever is higher, × quantity, charged once per order. A product without a weight counts as 0.5 kg, so keep your product weights and sizes up to date."
+                : "Order weight is every product's weight × quantity, charged once per order. A product without a weight counts as 0.5 kg, so keep your product weights up to date."}
             </AppText>
           </View>
           <AppText variant="caption">
@@ -446,8 +453,9 @@ export function SellerDeliverySheet({
           <ReviewRow label="Price covers" value={`Orders up to ${includedKg} kg`} />
           <ReviewRow
             label="Each extra 0.1 kg"
-            value={extraFee > 0 ? formatAmount(extraFee, currency) : 'No extra charge'}
+            value={extraFee > 0 ? `${formatAmount(extraFee, currency)}${perKmText}` : 'No extra charge'}
           />
+          {o.volumetric_weight ? <ReviewRow label="Weight used" value="Actual or size-based, whichever is higher" /> : null}
           <ReviewRow label="Charged" value="Once per order" />
           <Notice tone="info">
             You deliver these orders yourself. Remember to save your shipping settings after this step.

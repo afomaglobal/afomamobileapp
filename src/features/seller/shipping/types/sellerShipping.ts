@@ -74,6 +74,10 @@ export interface SellerDeliveryOptions {
   included_weight_kg?: number | string;
   /** Domestic: added for each extra 0.1 kg above included_weight_kg. */
   extra_weight_fee?: MoneyPair;
+  /** Optional: the extra-weight fee applies for every started N km of road distance. */
+  extra_weight_per_km?: number | string;
+  /** Optional: each product weighs the higher of actual and L × W × H (cm) ÷ 5000. */
+  volumetric_weight?: boolean;
   /** Older domestic weight-only methods (still priced, no longer offered) and international. */
   weight_bands?: WeightBand[];
   per_km?: MoneyPair;

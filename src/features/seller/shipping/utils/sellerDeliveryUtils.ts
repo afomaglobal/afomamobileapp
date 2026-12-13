@@ -218,6 +218,9 @@ export function finalizeDomesticOptions(o: SellerDeliveryOptions): SellerDeliver
     included_weight_kg: includedWeightKg(o),
     extra_weight_fee: { currencyPrice: Number(o.extra_weight_fee?.currencyPrice) || 0 },
   };
+  // Optional saved settings (default for new Nigerian sellers): keep them as saved.
+  if (Number(o.extra_weight_per_km) > 0) out.extra_weight_per_km = Number(o.extra_weight_per_km);
+  if (o.volumetric_weight === true) out.volumetric_weight = true;
   if (o.coverage_type === 'local') out.local_radius_km = Number(o.local_radius_km);
   if (o.coverage_type === 'selected') out.selected_states = o.selected_states ?? [];
   if (o.pricing_method === 'flat') out.flat = toNumberPair(o.flat);
@@ -382,6 +385,7 @@ export function sellerDeliverySummary(
   const method = DOMESTIC_METHOD_LABEL[o.pricing_method ?? ''] ?? '';
   if (isWeightPricing(o)) return `${coverage} · ${method}`;
   const fee = Number(o.extra_weight_fee?.currencyPrice) || 0;
-  const weight = fee > 0 ? ` · up to ${includedWeightKg(o)} kg, then ${formatAmount(fee, currency)} per 0.1 kg` : '';
+  const perKm = Number(o.extra_weight_per_km) > 0 ? ` per ${o.extra_weight_per_km} km` : '';
+  const weight = fee > 0 ? ` · up to ${includedWeightKg(o)} kg, then ${formatAmount(fee, currency)} per 0.1 kg${perKm}` : '';
   return `${coverage} · ${method}${weight}`;
 }
