@@ -120,46 +120,7 @@ export const INCLUDED_WEIGHT_OPTIONS_KG = [0.5, 1, 2, 3, 5] as const;
 export const DEFAULT_INCLUDED_WEIGHT_KG = 1;
 
 /** Methods sellers can choose for domestic delivery. */
-export const OFFERED_DOMESTIC_METHODS: DomesticPricingMethod[] = [
-  'afoma_standard',
-  'distance_bands',
-  'per_km',
-  'base_plus_km',
-  'flat',
-];
-
-/**
- * AFOMA standard rate: the default for Nigerian sellers, set in code. Same numbers as the backend's
- * AFOMA_STANDARD_RATE (helpers/sellerDelivery.js) and the web: keep them in step.
- *   fee = D × perKm + ⌈D ÷ distanceStepKm⌉ × ⌈(W − includedKg) ÷ weightStepKg⌉ × extraWeightFee
- * W = per product the higher of actual weight and L × W × H (cm) ÷ volumetricDivisor, times quantity.
- */
-export const AFOMA_STANDARD_RATE = {
-  currency: 'NGN',
-  perKm: 260,
-  extraWeightFee: 10,
-  includedKg: 1,
-  weightStepKg: 0.1,
-  distanceStepKm: 10,
-  volumetricDivisor: 5000,
-} as const;
-
-export function isAfomaStandard(o: SellerDeliveryOptions | null | undefined): boolean {
-  return o?.pricing_method === 'afoma_standard';
-}
-
-/** AFOMA standard fee in NGN for a road distance (km) and chargeable weight (kg). */
-export function afomaStandardFee(distanceKm: number, weightKg: number): number {
-  const r = AFOMA_STANDARD_RATE;
-  const metres = Math.max(0, Math.round((Number(distanceKm) || 0) * 1000));
-  const grams = Math.max(0, Math.round((Number(weightKg) || 0) * 1000));
-  const distancePart = (metres / 1000) * r.perKm;
-  const over = grams - Math.round(r.includedKg * 1000);
-  if (over <= 0 || metres === 0) return Math.ceil(distancePart - 1e-9);
-  const weightSteps = Math.ceil(over / Math.round(r.weightStepKg * 1000));
-  const distanceSteps = Math.ceil(metres / Math.round(r.distanceStepKm * 1000));
-  return Math.ceil(distancePart + distanceSteps * weightSteps * r.extraWeightFee - 1e-9);
-}
+export const OFFERED_DOMESTIC_METHODS: DomesticPricingMethod[] = ['distance_bands', 'per_km', 'base_plus_km', 'flat'];
 
 export function includedWeightKg(o: SellerDeliveryOptions): number {
   const v = Number(o.included_weight_kg);
@@ -201,15 +162,13 @@ export function validateDomesticStep(step: DomesticStep, o: SellerDeliveryOption
   if (step === 'pickup' && o.coverage_type === 'local' && !hasPickupPoint(o)) {
     return 'Local delivery needs your pickup location on the map.';
   }
-  // AFOMA standard measures from the store address when there is no pickup point on the map.
-  if (step === 'method' && needsDistance(o) && !hasPickupPoint(o) && !isAfomaStandard(o)) {
+  if (step === 'method' && needsDistance(o) && !hasPickupPoint(o)) {
     return 'This pricing needs your pickup location on the map. Choose flat-rate delivery, or set your store address on the AFOMA website first.';
   }
   if (step === 'method' && !OFFERED_DOMESTIC_METHODS.includes(o.pricing_method as DomesticPricingMethod)) {
     return 'Choose how you charge for delivery.';
   }
   if (step === 'rates') {
-    if (isAfomaStandard(o)) return null;
     if (!(INCLUDED_WEIGHT_OPTIONS_KG as readonly number[]).includes(Number(o.included_weight_kg))) {
       return 'Choose how much weight your price covers.';
     }
@@ -259,11 +218,6 @@ export function finalizeDomesticOptions(o: SellerDeliveryOptions): SellerDeliver
     included_weight_kg: includedWeightKg(o),
     extra_weight_fee: { currencyPrice: Number(o.extra_weight_fee?.currencyPrice) || 0 },
   };
-  if (isAfomaStandard(o)) {
-    // AFOMA sets these prices; the seller's own weight settings don't apply.
-    delete out.included_weight_kg;
-    delete out.extra_weight_fee;
-  }
   if (o.coverage_type === 'local') out.local_radius_km = Number(o.local_radius_km);
   if (o.coverage_type === 'selected') out.selected_states = o.selected_states ?? [];
   if (o.pricing_method === 'flat') out.flat = toNumberPair(o.flat);
@@ -398,7 +352,6 @@ export const INTERNATIONAL_METHOD_LABEL: Record<InternationalPricingMethod, stri
 /* ----------------------------- Summary ---------------------------- */
 
 const DOMESTIC_METHOD_LABEL: Record<string, string> = {
-  afoma_standard: 'AFOMA standard rate',
   distance_bands: 'distance bands',
   per_km: 'price per km',
   base_plus_km: 'base fee + per km',
@@ -428,9 +381,6 @@ export function sellerDeliverySummary(
         : 'Nationwide';
   const method = DOMESTIC_METHOD_LABEL[o.pricing_method ?? ''] ?? '';
   if (isWeightPricing(o)) return `${coverage} · ${method}`;
-  if (isAfomaStandard(o)) {
-    return `${coverage} · ${method}: NGN ${AFOMA_STANDARD_RATE.perKm}/km, up to ${AFOMA_STANDARD_RATE.includedKg} kg included`;
-  }
   const fee = Number(o.extra_weight_fee?.currencyPrice) || 0;
   const weight = fee > 0 ? ` · up to ${includedWeightKg(o)} kg, then ${formatAmount(fee, currency)} per 0.1 kg` : '';
   return `${coverage} · ${method}${weight}`;

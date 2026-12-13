@@ -13,11 +13,8 @@ import type {
   SellerDeliveryOptions,
 } from '../types/sellerShipping';
 import {
-  AFOMA_STANDARD_RATE as STD,
   DEFAULT_INCLUDED_WEIGHT_KG,
   DOMESTIC_STEPS,
-  afomaStandardFee,
-  isAfomaStandard,
   INCLUDED_WEIGHT_OPTIONS_KG,
   defaultDomesticOptions,
   extraWeightSteps,
@@ -64,20 +61,11 @@ const COVERAGE: { value: CoverageType; title: string; body: string; hint: string
   },
 ];
 
-type MethodChoice = { value: DomesticPricingMethod; title: string; body: string; badge?: string };
-
-/** AFOMA's own rate: no prices to enter. Offered to naira stores, or to a seller already on it. */
-const STANDARD_METHOD: MethodChoice = {
-  value: 'afoma_standard',
-  title: 'AFOMA standard rate',
-  badge: 'Recommended',
-  body: `NGN ${STD.perKm} per km of road distance, covering orders up to ${STD.includedKg} kg. Heavier or bulky orders add NGN ${STD.extraWeightFee} per ${STD.weightStepKg} kg for every ${STD.distanceStepKm} km. No prices to set.`,
-};
-
-const METHODS: MethodChoice[] = [
+const METHODS: { value: DomesticPricingMethod; title: string; body: string; badge?: string }[] = [
   {
     value: 'distance_bands',
     title: 'Distance bands',
+    badge: 'Best for most sellers',
     body: 'A different price for each distance range.',
   },
   { value: 'per_km', title: 'Price per kilometre', body: 'One price for every kilometre travelled.' },
@@ -169,11 +157,6 @@ export function SellerDeliverySheet({
   const stateName = (code: string) => states.find((s) => s.value === code)?.label ?? code;
 
   const step = DOMESTIC_STEPS[stepIdx];
-  // Nigerian sellers (even before they pick a store currency), naira stores, or a seller already on it.
-  const offerStandard =
-    countryCode === 'NG' || currency.toLowerCase() === 'ngn' || initialOptions?.pricing_method === 'afoma_standard';
-  const methods = offerStandard ? [STANDARD_METHOD, ...METHODS] : METHODS;
-  const standard = isAfomaStandard(o);
   const set = (patch: Partial<SellerDeliveryOptions>) => {
     setError(null);
     setO((prev) => ({ ...prev, ...patch }));
@@ -354,7 +337,7 @@ export function SellerDeliverySheet({
               covers and what each extra 0.1 kg costs.
             </Notice>
           ) : null}
-          {methods.map((m) => (
+          {METHODS.map((m) => (
             <ChoiceCard
               key={m.value}
               selected={o.pricing_method === m.value}
@@ -367,35 +350,7 @@ export function SellerDeliverySheet({
         </View>
       ) : null}
 
-      {step === 'rates' && standard ? (
-        <View style={partStyles.stack}>
-          <AppText variant="bodySmall">
-            AFOMA sets these prices, so there is nothing to enter. Buyers see the delivery fee at checkout.
-          </AppText>
-          <ReviewRow label="Price per km" value={formatAmount(STD.perKm, 'ngn')} />
-          <ReviewRow label="Weight included" value={`Up to ${STD.includedKg} kg`} />
-          <ReviewRow
-            label={`Each extra ${STD.weightStepKg} kg, per ${STD.distanceStepKm} km`}
-            value={formatAmount(STD.extraWeightFee, 'ngn')}
-          />
-          <AppText variant="label">Examples</AppText>
-          <ReviewRow label="0.5 kg parcel, 12 km" value={formatAmount(afomaStandardFee(12, 0.5), 'ngn')} />
-          <ReviewRow label="3 kg parcel, 20 km" value={formatAmount(afomaStandardFee(20, 3), 'ngn')} />
-          <ReviewRow label="8 kg parcel, 25 km" value={formatAmount(afomaStandardFee(25, 8), 'ngn')} />
-          <AppText variant="caption">
-            Weight is each product's weight or its size-based weight (length × width × height in cm ÷{' '}
-            {STD.volumetricDivisor}), whichever is higher, times quantity. A product without a weight counts as 0.5 kg.
-          </AppText>
-          {currency.toLowerCase() !== 'ngn' ? (
-            <Notice tone="warning">
-              Your store currency is {currency.toUpperCase()}, so buyers are charged the naira fee converted at today's
-              exchange rate.
-            </Notice>
-          ) : null}
-        </View>
-      ) : null}
-
-      {step === 'rates' && !standard ? (
+      {step === 'rates' ? (
         <View style={partStyles.stack}>
           {o.pricing_method === 'distance_bands' ? (
             <>
@@ -468,7 +423,7 @@ export function SellerDeliverySheet({
             <ReviewRow label="Not delivering to" value={o.excluded_states.map(stateName).join(', ')} />
           ) : null}
           {needsDistance(o) ? <ReviewRow label="Pickup" value={o.pickup?.address || 'Saved location'} /> : null}
-          <ReviewRow label="Pricing" value={methods.find((m) => m.value === o.pricing_method)?.title ?? ''} />
+          <ReviewRow label="Pricing" value={METHODS.find((m) => m.value === o.pricing_method)?.title ?? ''} />
           {o.pricing_method === 'distance_bands'
             ? (o.bands ?? []).map((b, i) => {
                 const from = i === 0 ? 0 : o.bands![i - 1].max_km;
@@ -488,25 +443,11 @@ export function SellerDeliverySheet({
           {o.pricing_method === 'flat' ? (
             <ReviewRow label="Delivery charge" value={formatAmount(o.flat?.currencyPrice, currency)} />
           ) : null}
-          {standard ? (
-            <>
-              <ReviewRow label="Per km" value={formatAmount(STD.perKm, 'ngn')} />
-              <ReviewRow label="Price covers" value={`Orders up to ${STD.includedKg} kg`} />
-              <ReviewRow
-                label={`Each extra ${STD.weightStepKg} kg, per ${STD.distanceStepKm} km`}
-                value={formatAmount(STD.extraWeightFee, 'ngn')}
-              />
-              <ReviewRow label="Weight used" value="Actual or size-based, whichever is higher" />
-            </>
-          ) : (
-            <>
-              <ReviewRow label="Price covers" value={`Orders up to ${includedKg} kg`} />
-              <ReviewRow
-                label="Each extra 0.1 kg"
-                value={extraFee > 0 ? formatAmount(extraFee, currency) : 'No extra charge'}
-              />
-            </>
-          )}
+          <ReviewRow label="Price covers" value={`Orders up to ${includedKg} kg`} />
+          <ReviewRow
+            label="Each extra 0.1 kg"
+            value={extraFee > 0 ? formatAmount(extraFee, currency) : 'No extra charge'}
+          />
           <ReviewRow label="Charged" value="Once per order" />
           <Notice tone="info">
             You deliver these orders yourself. Remember to save your shipping settings after this step.

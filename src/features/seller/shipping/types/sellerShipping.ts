@@ -19,7 +19,6 @@ export interface MoneyPair {
 
 export type CoverageType = 'local' | 'nationwide' | 'selected';
 export type DomesticPricingMethod =
-  | 'afoma_standard'
   | 'distance_bands'
   | 'per_km'
   | 'base_plus_km'
