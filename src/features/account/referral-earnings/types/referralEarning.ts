@@ -9,4 +9,6 @@ export interface ReferralEarningsSummary {
   paidAmount: number;
   pendingCount: number;
   paidCount: number;
+  /** Currency the amounts are in. */
+  currency: string;
 }

@@ -1,4 +1,4 @@
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { SelectField } from '../../../components/forms/SelectField';
 import { AppText } from '../../../components/ui/AppText';
@@ -27,16 +27,11 @@ export function ProductVariationSelectors({
     return null;
   }
 
-  const handleSizeGuidePress = () => {
-    Alert.alert('Coming soon', 'Size guide will be available in a future update.');
-  };
-
   return (
     <View style={styles.container}>
       {attributeNames.map((attributeName) => {
         const options = attributeOptions[attributeName] ?? [];
         const selectedValue = normalizeVariationAttributeValue(selectedAttributes[attributeName]);
-        const isSizeAttribute = attributeName.trim().toLowerCase().includes('size');
 
         return (
           <View key={attributeName} style={styles.group}>
@@ -44,13 +39,6 @@ export function ProductVariationSelectors({
               <AppText variant="label" style={{ color: theme.textPrimary }}>
                 {attributeName}
               </AppText>
-              {isSizeAttribute ? (
-                <Pressable accessibilityRole="button" onPress={handleSizeGuidePress}>
-                  <AppText variant="bodySmall" style={{ color: theme.textPrimary }}>
-                    Size guide
-                  </AppText>
-                </Pressable>
-              ) : null}
             </View>
 
             <SelectField

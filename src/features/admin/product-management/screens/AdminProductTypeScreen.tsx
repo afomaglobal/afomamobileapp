@@ -48,8 +48,7 @@ export function AdminProductTypeScreen({ navigation, route }: Props) {
             What are you listing?
           </AppText>
           <AppText variant="bodySmall" color="textSecondary">
-            Choose the type of product you want to list. Downloadable products are managed on the
-            website.
+            Choose the type of product you want to list.
           </AppText>
         </View>
 

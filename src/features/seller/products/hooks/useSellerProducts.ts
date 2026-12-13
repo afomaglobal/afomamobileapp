@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getSellerProductsManagementPage } from '../../../../services/api/productsApi';
 import type { PaginationParams } from '../../../../services/types/common';
 import { getErrorMessage } from '../../../../services/api/errors';
+import { isDownloadableProductManagementBlocked } from '../../../products/utils/downloadableProductManagementPolicy';
 import type { Product } from '../../../../services/types/product';
 import {
   filterSellerProducts,
@@ -80,6 +81,7 @@ export function useSellerProducts(
           page: resolvedPage,
           limit: ITEMS_PER_PAGE,
           view: listingKindToApiView(listingKind),
+          excludeDownloadable: 1,
         };
         let response = await getSellerProductsManagementPage(sellerId, listParams);
 
@@ -96,7 +98,13 @@ export function useSellerProducts(
           return;
         }
 
-        setProducts(Array.isArray(response.products) ? response.products : []);
+        // Digital products aren't offered in the app; also filtered here in case the server
+        // hasn't been updated with excludeDownloadable yet.
+        setProducts(
+          Array.isArray(response.products)
+            ? response.products.filter((product) => !isDownloadableProductManagementBlocked(product.productType))
+            : [],
+        );
         setTotalPages(Math.max(1, response.pagination?.totalPages ?? 1));
         setTotalProducts(response.pagination?.totalProducts ?? 0);
         setCurrentPage(resolvedPage);

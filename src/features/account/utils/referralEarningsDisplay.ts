@@ -1,14 +1,23 @@
 import type { AffiliateCommissionRecord } from '../../../services/types/commission';
-import { formatCadAmount } from '../../../utils/currencyFormat';
+import { formatLocalMoney } from '../../../utils/currencyFormat';
+import { referralEarningCad } from '../referral-earnings/utils/referralEarningsSummary';
 import { formatCustomerName, formatOrderDate, formatOrderDisplayId } from '../../orders/utils/orderDisplay';
 import type { AppBadgeProps } from '../../../components/ui/AppBadge';
 
-export function formatReferralSummaryAmount(amount?: number | string | null): string {
-  return formatCadAmount(amount, 'CAD 0.00');
+/** A summary total; '—' until it has loaded, so no other currency shows first. */
+export function formatReferralSummaryAmount(amount: number | null | undefined, currency?: string): string {
+  if (amount == null || !currency) {
+    return '—';
+  }
+  return formatLocalMoney(amount, currency);
 }
 
-export function formatReferralAmount(amount?: number | string): string {
-  return formatCadAmount(amount);
+/** One earning, in the earner's own currency when the server converted it, else CAD. */
+export function formatReferralAmount(record: AffiliateCommissionRecord): string {
+  if (record.displayCurrency && record.earningAmountDisplay != null) {
+    return formatLocalMoney(record.earningAmountDisplay, record.displayCurrency);
+  }
+  return formatLocalMoney(referralEarningCad(record), 'CAD');
 }
 
 export function formatCommissionOrderId(record: AffiliateCommissionRecord): string {

@@ -289,18 +289,6 @@ export function validateShippingForm(
     return { valid: false, message: 'Select a store currency.' };
   }
 
-  const normalizedCountry = countryCode?.trim().toUpperCase();
-  if (
-    form.domestic.afoma_shipping &&
-    normalizedCountry &&
-    !['CA', 'US'].includes(normalizedCountry)
-  ) {
-    return {
-      valid: false,
-      message: 'Domestic AFOMA Shipping is only available for sellers in Canada or the United States.',
-    };
-  }
-
   if (
     form.international.afoma_shipping &&
     (form.international.flat_rate || form.international.hand_delivery)

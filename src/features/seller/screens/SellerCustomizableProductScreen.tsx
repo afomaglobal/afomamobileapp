@@ -30,6 +30,8 @@ import { useSellerProfile } from '../hooks/useSellerProfile';
 import { ProductMediaPicker } from '../products/components/ProductMediaPicker';
 import { ProductShippingEstimateTrigger } from '../products/components/ProductShippingEstimateTrigger';
 import { useCustomizableProductWizard } from '../products/hooks/useCustomizableProductWizard';
+import { consumeAdminProductAiPrefill } from '../../admin/product-management/state/adminProductAiPrefill';
+import { navigateToSellerProductAiListing } from '../products/utils/sellerProductAiListingNavigation';
 import { useSellerProductCategories } from '../products/hooks/useSellerProductCategories';
 import { navigateToCustomizableVariations } from '../products/utils/sellerProductNavigation';
 import { navigateToIncompleteSellerSetup } from '../products/utils/sellerProductCreationNavigation';
@@ -50,6 +52,16 @@ export function SellerCustomizableProductScreen({ navigation, route }: Props) {
   const { profile, isLoading: isProfileLoading } = useSellerProfile(isAuthorized ? sellerId : undefined);
   const canCreate = canSellerCreateProducts(profile);
   const wizard = useCustomizableProductWizard(sellerId, productId);
+
+  // Apply the AI listing helper's result when this form is shown (new listing or after Edit with AI).
+  useFocusEffect(
+    useCallback(() => {
+      const prefill = consumeAdminProductAiPrefill('Customizable');
+      if (prefill) {
+        wizard.applyAiPrefill(prefill);
+      }
+    }, [wizard.applyAiPrefill]),
+  );
   const categories = useSellerProductCategories();
   const [isAddingImage, setIsAddingImage] = useState(false);
 
@@ -305,6 +317,14 @@ export function SellerCustomizableProductScreen({ navigation, route }: Props) {
   return (
     <>
     <KeyboardAwareFormScreen contentContainerStyle={styles.content}>
+        <AppButton
+          label={isEditMode ? 'Edit with AI' : 'Generate with AI'}
+          variant="outline"
+          onPress={() =>
+            navigateToSellerProductAiListing(navigation, 'Customizable', { returnToForm: true })
+          }
+          style={styles.aiButton}
+        />
         <View style={styles.progressRow}>
           {CUSTOMIZABLE_WIZARD_STEPS.map((step, index) => (
             <View key={step.id} style={[styles.progressDot, index <= wizard.stepIndex && styles.progressDotActive]} />
@@ -333,6 +353,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, gap: spacing.lg },
   centeredState: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+  aiButton: {
+    alignSelf: 'flex-end',
+  },
   progressRow: { flexDirection: 'row', gap: spacing.xs },
   progressDot: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.borderStrong },
   progressDotActive: { backgroundColor: colors.primary },

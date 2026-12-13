@@ -30,7 +30,7 @@ export function ReferralEarningsSummaryCard({
               PENDING
             </AppText>
             <AppText variant="h3" style={styles.metricValue}>
-              {formatReferralSummaryAmount(summary?.pendingAmount)}
+              {formatReferralSummaryAmount(summary?.pendingAmount, summary?.currency)}
             </AppText>
             {summary && summary.pendingCount > 0 ? (
               <AppText variant="caption" color="textSecondary">
@@ -46,7 +46,7 @@ export function ReferralEarningsSummaryCard({
               PAID OUT
             </AppText>
             <AppText variant="h3" style={styles.metricValue}>
-              {formatReferralSummaryAmount(summary?.paidAmount)}
+              {formatReferralSummaryAmount(summary?.paidAmount, summary?.currency)}
             </AppText>
             {summary && summary.paidCount > 0 ? (
               <AppText variant="caption" color="textSecondary">

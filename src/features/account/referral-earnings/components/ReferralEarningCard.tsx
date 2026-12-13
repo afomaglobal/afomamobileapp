@@ -74,7 +74,7 @@ export function ReferralEarningCard({ record, onPress }: ReferralEarningCardProp
                 REFERRAL
               </AppText>
               <AppText variant="h3" style={styles.amountValue}>
-                {formatReferralAmount(record.referralAmount)}
+                {formatReferralAmount(record)}
               </AppText>
             </View>
 

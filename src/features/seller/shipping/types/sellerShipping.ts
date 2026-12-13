@@ -1,4 +1,11 @@
-export const AFOMA_DOMESTIC_SHIPPING_COUNTRIES = ['CA', 'US'] as const;
+/** Seller countries where domestic AFOMA Shipping is offered (same list as the website). */
+export const AFOMA_DOMESTIC_SHIPPING_COUNTRIES = ['CA', 'US', 'NG'] as const;
+
+/** Same rule as the website: needs a known seller country on the list. */
+export function canEnableDomesticAfomaShipping(countryCode?: string | null): boolean {
+  const cc = countryCode?.trim().toUpperCase();
+  return Boolean(cc) && (AFOMA_DOMESTIC_SHIPPING_COUNTRIES as readonly string[]).includes(cc as string);
+}
 
 export type ShippingScope = 'domestic' | 'international';
 

@@ -11,9 +11,7 @@ import { AppText } from '../../components/ui/AppText';
 
 import { colors, typography } from '../../design-system';
 
-import { useAuth } from '../../features/auth/hooks/useAuth';
 
-import { authReturnTo, openAuthLogin } from '../../features/auth/utils/authNavigation';
 
 import {
 
@@ -119,7 +117,6 @@ export function MarketplaceFooterNav({
 
   const insets = useSafeAreaInsets();
 
-  const { isAuthenticated, isLoading } = useAuth();
 
   const bottomInset = getMarketplaceTabBarBottomInset(insets.bottom);
 
@@ -169,15 +166,7 @@ export function MarketplaceFooterNav({
 
         const onPress = () => {
 
-          if (item.routeName === 'AccountTab' && !isLoading && !isAuthenticated) {
-
-            openAuthLogin(navigation, authReturnTo.homeTab());
-
-            return;
-
-          }
-
-
+          // Guests open the Account tab too: it offers sign-in plus help and legal pages.
 
           if (isMarketplaceSegmentItem && item.segment) {
             navigation.dispatch(

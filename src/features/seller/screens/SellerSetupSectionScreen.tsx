@@ -295,8 +295,8 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="First name *" value={form.firstName} onChangeText={(v) => updateField('firstName', v)} onFocus={onFieldFocus} error={fieldErrors.firstName} autoCapitalize="words" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Last name *" value={form.lastName} onChangeText={(v) => updateField('lastName', v)} onFocus={onFieldFocus} error={fieldErrors.lastName} autoCapitalize="words" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Email *" value={form.email} onChangeText={(v) => updateField('email', v)} onFocus={onFieldFocus} error={fieldErrors.email} keyboardType="email-address" autoCapitalize="none" />
-            <AccountGenderSelector tone={SELLER_SETUP_FIELD_TONE} value={form.gender} onChange={(v) => updateField('gender', v)} error={fieldErrors.gender} />
-            <DateField tone={SELLER_SETUP_FIELD_TONE} label="Date of birth *" value={form.dob} onChange={(v) => updateField('dob', v)} error={fieldErrors.dob} placeholder="Pick a date" />
+            <AccountGenderSelector tone={SELLER_SETUP_FIELD_TONE} label="Gender (optional)" allowClear value={form.gender} onChange={(v) => updateField('gender', v)} error={fieldErrors.gender} />
+            <DateField tone={SELLER_SETUP_FIELD_TONE} label="Date of birth (optional)" value={form.dob} onChange={(v) => updateField('dob', v)} error={fieldErrors.dob} placeholder="Pick a date" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Phone" value={form.phone} onChangeText={(v) => updateField('phone', v)} onFocus={onFieldFocus} keyboardType="phone-pad" />
           </>
         );
@@ -418,8 +418,8 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
             <AppText variant="caption" color="textSecondary" style={styles.sectionCopy}>
               Payouts are sent to this bank account after orders are completed.
             </AppText>
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Account holder name *" value={form.accountHolderName} onChangeText={(v) => updateField('accountHolderName', v)} onFocus={onFieldFocus} error={fieldErrors.accountHolderName} autoCapitalize="words" />
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Account number *" value={form.accountNumber} onChangeText={(v) => updateField('accountNumber', v)} onFocus={onFieldFocus} error={fieldErrors.accountNumber} keyboardType="number-pad" />
+            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Account holder name" value={form.accountHolderName} onChangeText={(v) => updateField('accountHolderName', v)} onFocus={onFieldFocus} error={fieldErrors.accountHolderName} autoCapitalize="words" />
+            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Account number" value={form.accountNumber} onChangeText={(v) => updateField('accountNumber', v)} onFocus={onFieldFocus} error={fieldErrors.accountNumber} keyboardType="number-pad" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Bank name" value={form.bankName} onChangeText={(v) => updateField('bankName', v)} onFocus={onFieldFocus} />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="SWIFT code" value={form.swiftCode} onChangeText={(v) => updateField('swiftCode', v)} onFocus={onFieldFocus} error={fieldErrors.swiftCode} autoCapitalize="characters" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="IBAN" value={form.ibanNumber} onChangeText={(v) => updateField('ibanNumber', v)} onFocus={onFieldFocus} error={fieldErrors.ibanNumber} autoCapitalize="characters" />

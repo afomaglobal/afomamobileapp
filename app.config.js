@@ -15,6 +15,20 @@ const IS_TEST = process.env.APP_VARIANT === 'test';
 const LIVE_ID = 'com.afomamarketplace.afomamobile';
 const TEST_ID = `${LIVE_ID}.test`;
 
+/** The test app opens shared links from the staging site (its storefront), not the live one. */
+const TEST_LINK_HOST = 'staging.afomamarketplace.com';
+const linkFilters = (host) => [
+  {
+    action: 'VIEW',
+    autoVerify: true,
+    data: [
+      { scheme: 'https', host, pathPrefix: '/product/' },
+      { scheme: 'https', host, pathPrefix: '/shop/' },
+    ],
+    category: ['BROWSABLE', 'DEFAULT'],
+  },
+];
+
 module.exports = ({ config }) => {
   if (!IS_TEST) {
     return config;
@@ -26,10 +40,12 @@ module.exports = ({ config }) => {
     ios: {
       ...config.ios,
       bundleIdentifier: TEST_ID,
+      associatedDomains: [`applinks:${TEST_LINK_HOST}`],
     },
     android: {
       ...config.android,
       package: TEST_ID,
+      intentFilters: linkFilters(TEST_LINK_HOST),
       // google-services.json must contain an Android client for TEST_ID (add the app in
       // Firebase, then re-download the file — one file covers both packages).
       googleServicesFile: process.env.GOOGLE_SERVICES_JSON || config.android?.googleServicesFile,

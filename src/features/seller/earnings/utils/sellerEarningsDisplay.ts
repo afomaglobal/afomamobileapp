@@ -40,6 +40,10 @@ export function formatSellerPayoutTotal(
   summary: SellerDashboardPayoutSummary | null | undefined,
   kind: 'pending' | 'paid',
 ): string {
+  // Not loaded yet: show a dash, not CAD 0.00 that then changes to the seller's currency.
+  if (!summary) {
+    return '—';
+  }
   const local =
     kind === 'pending' ? summary?.totalPendingPayoutAmountLocal : summary?.totalPaidPayoutAmountLocal;
   if (local != null && summary?.currency) {

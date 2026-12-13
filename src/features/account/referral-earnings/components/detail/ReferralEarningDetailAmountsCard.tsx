@@ -22,7 +22,7 @@ export function ReferralEarningDetailAmountsCard({ record }: ReferralEarningDeta
       <View style={styles.rows}>
         <AdminProductDetailMetricRow
           label="Referral amount"
-          value={formatReferralAmount(record.referralAmount)}
+          value={formatReferralAmount(record)}
         />
         <AdminProductDetailMetricRow label="Customer" value={formatCommissionCustomerName(record)} />
         <AdminProductDetailMetricRow label="Payout status" value={formatPayoutStatus(record.payoutStatus)} />

@@ -11,7 +11,7 @@ import { SellerProductsScreen } from '../../features/seller/screens/SellerProduc
 import { SellerProductTypeScreen } from '../../features/seller/screens/SellerProductTypeScreen';
 import { SellerProductSubtypeScreen } from '../../features/seller/screens/SellerProductSubtypeScreen';
 import { SellerStandardProductScreen } from '../../features/seller/screens/SellerStandardProductScreen';
-import { SellerDownloadableProductScreen } from '../../features/seller/screens/SellerDownloadableProductScreen';
+import { DigitalProductUnavailableScreen } from '../../features/products/screens/DigitalProductUnavailableScreen';
 import { SellerServiceProductScreen } from '../../features/seller/screens/SellerServiceProductScreen';
 import { SellerProductAiListingScreen } from '../../features/seller/screens/SellerProductAiListingScreen';
 import { SellerServiceTeamsSettingsScreen } from '../../features/seller/screens/SellerServiceTeamsSettingsScreen';
@@ -38,6 +38,7 @@ import { getSectionTitle } from '../../features/seller/utils/sellerSetupForms';
 // the app shows a read-only plan screen and has no membership checkout.
 import { SellerPlanStatusScreen } from '../../features/seller/membership/screens/SellerPlanStatusScreen';
 import { SellerCreatorWalletScreen } from '../../features/seller/membership/screens/SellerCreatorWalletScreen';
+import { IS_CREATOR_WALLET_AVAILABLE } from '../../features/seller/membership/utils/creatorWalletAvailability';
 
 const Stack = createNativeStackNavigator<SellerStackParamList>();
 
@@ -120,7 +121,7 @@ export function SellerNavigator() {
       />
       <Stack.Screen
         name="SellerDownloadableProduct"
-        component={SellerDownloadableProductScreen}
+        component={DigitalProductUnavailableScreen}
         options={({ route }) => ({
           title: route.params?.productId ? 'Edit Downloadable Product' : 'Create Downloadable Product',
         })}
@@ -252,11 +253,13 @@ export function SellerNavigator() {
         component={SellerPlanStatusScreen}
         options={{ title: 'Seller plan status' }}
       />
-      <Stack.Screen
-        name="SellerCreatorWallet"
-        component={SellerCreatorWalletScreen}
-        options={{ title: 'My Wallet' }}
-      />
+      {IS_CREATOR_WALLET_AVAILABLE ? (
+        <Stack.Screen
+          name="SellerCreatorWallet"
+          component={SellerCreatorWalletScreen}
+          options={{ title: 'My Wallet' }}
+        />
+      ) : null}
     </Stack.Navigator>
   );
 }

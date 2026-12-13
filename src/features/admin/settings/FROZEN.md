@@ -41,7 +41,9 @@ Admin Settings
 
 ## Explicitly out of scope (unchanged)
 
-- Reward Management, Chatbot Knowledge, Banner/Carousel CMS
+- Reward Management, Chatbot Knowledge
+- Homepage hero carousel, promo banner, Trending now and AFOMA team picks: built separately in
+  `src/features/admin/home-content/` (2026-12-13); only their hub entries and the hub's route params were added here
 - Terms & Conditions editing (web admin only; customer read path in `src/features/legal/`)
 - Seller enable/disable (Seller Management)
 - Attributes, Reviews, Coupons

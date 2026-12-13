@@ -128,16 +128,19 @@ export function HomeMarketplaceContent({ navigation }: HomeMarketplaceContentPro
     >
       <HomePromoCarousel slides={promoSlides} onPress={handlePromoPress} />
 
-      <View style={styles.section}>
-        <SectionHeader title="Featured Shops" />
-        <HomeFeaturedSellersSection
-          sellers={featuredSellers}
-          isLoading={isFeaturedSellersLoading}
-          error={featuredSellersError}
-          onRetry={retryFeaturedSellers}
-          onSellerPress={handleSellerPress}
-        />
-      </View>
+      {/* Hide the section when no featured sellers are set, rather than an empty "coming soon". */}
+      {isFeaturedSellersLoading || featuredSellersError || featuredSellers.length > 0 ? (
+        <View style={styles.section}>
+          <SectionHeader title="Featured Shops" />
+          <HomeFeaturedSellersSection
+            sellers={featuredSellers}
+            isLoading={isFeaturedSellersLoading}
+            error={featuredSellersError}
+            onRetry={retryFeaturedSellers}
+            onSellerPress={handleSellerPress}
+          />
+        </View>
+      ) : null}
 
       <View style={styles.section}>
         <SectionHeader

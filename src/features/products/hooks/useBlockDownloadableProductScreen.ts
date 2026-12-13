@@ -1,12 +1,10 @@
 import { useEffect } from 'react';
 
-import { alertDownloadableProductBlockedInApp } from '../utils/downloadableProductManagementPolicy';
-
 type NavigationGoBack = { goBack: () => void };
 
-/** Deep links may still open downloadable wizard routes; block and return. */
+/** Digital products aren't offered in the app: close the screen without showing anything. */
 export function useBlockDownloadableProductScreen(navigation: NavigationGoBack): void {
   useEffect(() => {
-    alertDownloadableProductBlockedInApp(() => navigation.goBack());
+    navigation.goBack();
   }, [navigation]);
 }

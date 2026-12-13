@@ -20,6 +20,8 @@ export type SellerStackParamList = {
   SellerServiceProduct: { productId?: string } | undefined;
   SellerProductAiListing: {
     productType: import('../../features/admin/product-management/types/adminProductAiPrefill').AdminProductAiListingType;
+    /** Opened from inside a listing form: go back to that form instead of opening a new one. */
+    returnToForm?: boolean;
   };
   SellerServiceTeamsSettings: undefined;
   SellerProductVariations: { productId: string };

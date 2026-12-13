@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AdminProductAiPrefill } from '../../../admin/product-management/types/adminProductAiPrefill';
 
 import { getErrorMessage } from '../../../../services/api/errors';
 import {
@@ -11,6 +12,7 @@ import { createProductWithTierGate } from '../utils/createProductWithTierGate';
 import {
   getProductTierUserMessage,
   parseProductTierError,
+  getSellerListingErrorMessage,
 } from '../utils/productTierErrors';
 import { useShippingCurrencyOptions } from '../../shipping/hooks/useShippingCurrencyOptions';
 import { convertToCadPrice, fetchCurrencyRateToCad } from '../services/currencyRateService';
@@ -74,6 +76,34 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
   );
 
   const isEditMode = Boolean(productId);
+
+  /**
+   * Fill the form from the AI listing helper (same as the web "Edit Listing" AI modal). New photos
+   * replace the empty list on a new listing; on an existing listing they are added after the
+   * current photos, so nothing the seller already uploaded is lost.
+   */
+  const imagesRef = useRef(images);
+  imagesRef.current = images;
+  const applyAiPrefill = useCallback(
+    (prefill: AdminProductAiPrefill) => {
+      if (prefill.standardValues) {
+        setValues((current) => ({ ...current, ...prefill.standardValues! }));
+      }
+      if (prefill.images.length > 0) {
+        if (isEditMode) {
+          const current = imagesRef.current;
+          const known = new Set(current.map((entry) => entry.imageUrl ?? entry.localUri));
+          const added = prefill.images.filter(
+            (entry) => !known.has(entry.imageUrl ?? entry.localUri),
+          );
+          setImagesFromEntries([...current, ...added]);
+        } else {
+          setImagesFromEntries(prefill.images);
+        }
+      }
+    },
+    [isEditMode, setImagesFromEntries],
+  );
   const canSubmit = canSubmitProductForReview(productStatus);
 
   const currentStep = STANDARD_WIZARD_STEPS[stepIndex];
@@ -286,7 +316,7 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
       setSaveError(
         tierError
           ? getProductTierUserMessage(tierError)
-          : getErrorMessage(err, 'Failed to save product'),
+          : getSellerListingErrorMessage(err, 'Failed to save product'),
       );
       return null;
     } finally {
@@ -323,7 +353,7 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
       setSaveSuccessMessage('Product submitted for approval.');
       return true;
     } catch (err) {
-      setSubmitError(getErrorMessage(err, 'Failed to submit product for review'));
+      setSubmitError(getSellerListingErrorMessage(err, 'Failed to submit product for review'));
       return false;
     } finally {
       setIsSubmitting(false);
@@ -331,6 +361,7 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
   }, [productId, productStatus, savedProductId]);
 
   return {
+    applyAiPrefill,
     values,
     images,
     uploadedImageCount,

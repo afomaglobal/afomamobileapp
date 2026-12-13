@@ -31,6 +31,7 @@ import type { AdminProductAiListingType } from '../../admin/product-management/t
 import { useRequireSeller } from '../hooks/useRequireSeller';
 
 import { navigateToSellerWizardAfterAiPrefill } from '../products/utils/sellerProductAiListingNavigation';
+import { clearAdminProductAiPrefill } from '../../admin/product-management/state/adminProductAiPrefill';
 
 
 
@@ -61,6 +62,7 @@ export function SellerProductAiListingScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
 
   const productType = route.params.productType;
+  const returnToForm = route.params.returnToForm === true;
 
   const { isAuthorized, sellerId } = useRequireSeller(RETURN_TO);
 
@@ -78,17 +80,27 @@ export function SellerProductAiListingScreen({ navigation, route }: Props) {
 
     }
 
+    if (returnToForm) {
+      // The form that opened this screen picks the result up when it is shown again.
+      navigation.goBack();
+      return;
+    }
     navigateToSellerWizardAfterAiPrefill(navigation, productType);
 
-  }, [aiListing, navigation, productType]);
+  }, [aiListing, navigation, productType, returnToForm]);
 
 
 
   const handleSkip = useCallback(() => {
 
+    if (returnToForm) {
+      clearAdminProductAiPrefill();
+      navigation.goBack();
+      return;
+    }
     navigateToSellerWizardAfterAiPrefill(navigation, productType, true);
 
-  }, [navigation, productType]);
+  }, [navigation, productType, returnToForm]);
 
 
 

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { State } from 'country-state-city';
 
+import { AddressAutocompleteInput } from '../../../../components/forms/AddressAutocompleteInput';
+import { AppButton } from '../../../../components/ui/AppButton';
 import { AppText } from '../../../../components/ui/AppText';
 import type { SellerProfile } from '../../types/sellerProfile';
 import type {
@@ -125,6 +127,9 @@ export function SellerDeliverySheet({
   const [error, setError] = useState<string | null>(null);
   // Set when the saved config uses an older weight-only method: the seller picks a new one.
   const [legacyMethod, setLegacyMethod] = useState<string | null>(null);
+  // Web parity: the seller can search for a different pickup address right in this step.
+  const [changingPickup, setChangingPickup] = useState(false);
+  const [pickupQuery, setPickupQuery] = useState('');
 
   // Reset from the saved options each time the sheet opens.
   useEffect(() => {
@@ -144,6 +149,8 @@ export function SellerDeliverySheet({
     setO(merged);
     setStepIdx(0);
     setError(null);
+    setChangingPickup(false);
+    setPickupQuery('');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
@@ -271,7 +278,7 @@ export function SellerDeliverySheet({
 
       {step === 'pickup' ? (
         <View style={partStyles.stack}>
-          {hasPickupPoint(o) ? (
+          {hasPickupPoint(o) && !changingPickup ? (
             <Notice tone="info" title="Pickup location">
               <AppText variant="bodySmall" color="textPrimary">
                 {o.pickup?.address || 'Saved location'}
@@ -280,15 +287,62 @@ export function SellerDeliverySheet({
                 Delivery distance is measured by road from here to the buyer's address.
               </AppText>
             </Notice>
+          ) : null}
+          {hasPickupPoint(o) && !changingPickup ? (
+            <AppButton
+              label="Use a different pickup address"
+              variant="outline"
+              onPress={() => {
+                setPickupQuery('');
+                setChangingPickup(true);
+              }}
+            />
           ) : (
-            <Notice tone="warning" title="Your store has no map location yet">
-              <AppText variant="bodySmall">
-                Distance pricing and local delivery need it. Set your store address on the AFOMA website, or continue and
-                choose flat-rate delivery with nationwide or selected-states coverage.
-              </AppText>
-            </Notice>
+            <>
+              {!hasPickupPoint(o) ? (
+                <Notice tone="warning" title="Your store has no map location yet">
+                  <AppText variant="bodySmall">
+                    Search for your pickup address below, or continue and choose flat-rate delivery with nationwide
+                    or selected-states coverage.
+                  </AppText>
+                </Notice>
+              ) : null}
+              <AddressAutocompleteInput
+                label="Pickup address"
+                placeholder="Search for your pickup address"
+                countryCode={countryCode || undefined}
+                value={pickupQuery}
+                onChangeText={setPickupQuery}
+                onSelectAddress={(place) => {
+                  if (place.latitude == null || place.longitude == null) {
+                    setError('Choose an address from the list so we can find it on the map.');
+                    return;
+                  }
+                  const address = [place.streetAddress, place.city, place.state].filter(Boolean).join(', ');
+                  set({
+                    pickup: {
+                      address,
+                      latitude: place.latitude,
+                      longitude: place.longitude,
+                      placeId: place.googlePlaceId,
+                      countryCode: place.countryCode,
+                      stateCode: place.stateCode,
+                    },
+                  });
+                  setPickupQuery(address);
+                  setError(null);
+                  setChangingPickup(false);
+                }}
+              />
+              {hasPickupPoint(o) ? (
+                <AppButton
+                  label={`Keep current address (${o.pickup?.address || 'saved location'})`}
+                  variant="ghost"
+                  onPress={() => setChangingPickup(false)}
+                />
+              ) : null}
+            </>
           )}
-          <AppText variant="caption">To change the pickup address, update your store address on the AFOMA website.</AppText>
         </View>
       ) : null}
 

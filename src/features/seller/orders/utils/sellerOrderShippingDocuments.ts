@@ -1,6 +1,7 @@
 import { Linking, Platform } from 'react-native';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as Print from 'expo-print';
+import * as Sharing from 'expo-sharing';
 
 function sanitizeFileName(value: string): string {
   const normalized = value.replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/-+/g, '-');
@@ -47,13 +48,17 @@ async function openLocalPdf(localUri: string): Promise<void> {
     return;
   }
 
-  const canOpen = await Linking.canOpenURL(localUri);
-  if (canOpen) {
-    await Linking.openURL(localUri);
-    return;
+  // iOS has no handler for file:// links, so Linking can't open a local PDF. The share sheet
+  // previews the PDF and offers Print, Save to Files, AirDrop and Mail.
+  if (!(await Sharing.isAvailableAsync())) {
+    throw new Error('Unable to open the shipping document on this device.');
   }
 
-  throw new Error('Unable to open the shipping label on this device.');
+  await Sharing.shareAsync(localUri, {
+    mimeType: 'application/pdf',
+    UTI: 'com.adobe.pdf',
+    dialogTitle: 'Shipping document',
+  });
 }
 
 async function savePdfToAndroidDownloads(localUri: string, fileName: string): Promise<void> {

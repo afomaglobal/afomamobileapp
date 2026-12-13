@@ -31,6 +31,8 @@ import { StandardProductImageList } from '../products/components/StandardProduct
 import { ProductShippingEstimateTrigger } from '../products/components/ProductShippingEstimateTrigger';
 import { useSellerProductCategories } from '../products/hooks/useSellerProductCategories';
 import { useStandardProductWizard } from '../products/hooks/useStandardProductWizard';
+import { consumeAdminProductAiPrefill } from '../../admin/product-management/state/adminProductAiPrefill';
+import { navigateToSellerProductAiListing } from '../products/utils/sellerProductAiListingNavigation';
 import { navigateToIncompleteSellerSetup } from '../products/utils/sellerProductCreationNavigation';
 import {
   SELLER_INVENTORY_OPTIONS,
@@ -50,6 +52,16 @@ export function SellerStandardProductScreen({ navigation, route }: Props) {
   const canCreate = canSellerCreateProducts(profile);
 
   const wizard = useStandardProductWizard(sellerId, productId);
+
+  // Apply the AI listing helper's result when this form is shown (new listing or after Edit with AI).
+  useFocusEffect(
+    useCallback(() => {
+      const prefill = consumeAdminProductAiPrefill('Standard');
+      if (prefill) {
+        wizard.applyAiPrefill(prefill);
+      }
+    }, [wizard.applyAiPrefill]),
+  );
   const categories = useSellerProductCategories();
   const [isAddingImage, setIsAddingImage] = useState(false);
 
@@ -458,6 +470,14 @@ export function SellerStandardProductScreen({ navigation, route }: Props) {
   return (
     <>
     <KeyboardAwareFormScreen contentContainerStyle={styles.content}>
+        <AppButton
+          label={isEditMode ? 'Edit with AI' : 'Generate with AI'}
+          variant="outline"
+          onPress={() =>
+            navigateToSellerProductAiListing(navigation, 'Standard', { returnToForm: true })
+          }
+          style={styles.aiButton}
+        />
         <View style={styles.progressRow}>
           {STANDARD_WIZARD_STEPS.map((step, index) => (
             <View
@@ -508,6 +528,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.background,
+  },
+  aiButton: {
+    alignSelf: 'flex-end',
   },
   progressRow: {
     flexDirection: 'row',

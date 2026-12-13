@@ -106,6 +106,11 @@ export type AdminStackParamList = {
     rateType: AdminCommissionRateSettingType;
   };
   AdminSettingsFeaturedShops: undefined;
+  AdminHomeHero: undefined;
+  AdminHomeBanner: undefined;
+  AdminHomeCollection: {
+    type: import('../home-content/utils/homeMediaSpecs').HomeCollectionType;
+  };
   AdminSettingsShippingConfig: undefined;
   AdminSettingsCsvExport: undefined;
   AdminSettingsSellerShippingList: undefined;

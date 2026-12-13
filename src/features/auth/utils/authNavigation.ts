@@ -255,6 +255,22 @@ export const authReturnTo = {
     name: 'Admin',
     screen: 'AdminSettingsFeaturedShops',
   }),
+  adminHomeHero: (): AuthReturnTo => ({
+    kind: 'root',
+    name: 'Admin',
+    screen: 'AdminHomeHero',
+  }),
+  adminHomeBanner: (): AuthReturnTo => ({
+    kind: 'root',
+    name: 'Admin',
+    screen: 'AdminHomeBanner',
+  }),
+  adminHomeCollection: (type: 'home-trending' | 'home-team-picks'): AuthReturnTo => ({
+    kind: 'root',
+    name: 'Admin',
+    screen: 'AdminHomeCollection',
+    params: { type },
+  }),
   adminSettingsShippingConfig: (): AuthReturnTo => ({
     kind: 'root',
     name: 'Admin',

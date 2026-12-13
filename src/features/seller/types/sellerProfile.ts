@@ -114,4 +114,6 @@ export interface SellerSetupSectionDefinition {
   description: string;
   /** Omitted for non-gated steps such as business address. */
   setupFlag?: keyof SellerProfileSetup;
+  /** Optional steps never block listing or count toward setup progress (e.g. bank details). */
+  optional?: boolean;
 }

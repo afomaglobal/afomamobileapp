@@ -13,6 +13,7 @@ import { createProductWithTierGate } from '../../seller/products/utils/createPro
 import {
   getProductTierUserMessage,
   parseProductTierError,
+  getSellerListingErrorMessage,
 } from '../../seller/products/utils/productTierErrors';
 import { useShippingCurrencyOptions } from '../../seller/shipping/hooks/useShippingCurrencyOptions';
 import { fetchCurrencyRateToCad } from '../../seller/products/services/currencyRateService';
@@ -307,7 +308,7 @@ export function useServiceProductWizard(
       return id ?? null;
     } catch (err) {
       const tier = parseProductTierError(err);
-      setSaveError(tier ? getProductTierUserMessage(tier) : getErrorMessage(err, 'Failed to save service'));
+      setSaveError(tier ? getProductTierUserMessage(tier) : getSellerListingErrorMessage(err, 'Failed to save service'));
       return null;
     } finally {
       setIsSaving(false);
@@ -337,7 +338,7 @@ export function useServiceProductWizard(
       invalidateMarketplaceCatalog({ productId: id });
       return true;
     } catch (err) {
-      setSubmitError(getErrorMessage(err, 'Failed to submit service'));
+      setSubmitError(getSellerListingErrorMessage(err, 'Failed to submit service'));
       return false;
     } finally {
       setIsSubmitting(false);

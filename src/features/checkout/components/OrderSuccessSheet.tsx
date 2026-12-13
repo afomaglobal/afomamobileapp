@@ -10,14 +10,22 @@ export interface OrderSuccessSheetProps {
   visible: boolean;
   onTrackOrder: () => void;
   onContinueShopping?: () => void;
+  /**
+   * Set for a guest checkout. Guests have no account, so the order screen (which needs sign-in)
+   * isn't offered: the sheet points them to the confirmation and tracking emails instead.
+   */
+  guest?: { email?: string; orderNumber?: string };
 }
 
 export function OrderSuccessSheet({
   visible,
   onTrackOrder,
   onContinueShopping,
+  guest,
 }: OrderSuccessSheetProps) {
   const handleDismiss = onContinueShopping ?? onTrackOrder;
+  const guestEmail = guest?.email?.trim();
+  const guestOrderNumber = guest?.orderNumber?.trim();
 
   return (
     <BottomSheet
@@ -39,16 +47,39 @@ export function OrderSuccessSheet({
           Your order will be packed by the seller and should arrive within 3 to 4 business days.
         </AppText>
 
-        <AppButton
-          label="Order Tracking"
-          fullWidth
-          size="lg"
-          shape="pill"
-          onPress={onTrackOrder}
-          style={styles.primaryAction}
-        />
+        {guest ? (
+          <>
+            {guestOrderNumber ? (
+              <AppText variant="body" style={styles.message}>
+                Order number: {guestOrderNumber}
+              </AppText>
+            ) : null}
+            <AppText variant="body" color="textSecondary" style={styles.message}>
+              {guestEmail
+                ? `We've sent your order confirmation to ${guestEmail}. We'll email you tracking details as soon as your order ships.`
+                : "We've emailed your order confirmation. We'll email you tracking details as soon as your order ships."}
+            </AppText>
+            <AppButton
+              label="Continue shopping"
+              fullWidth
+              size="lg"
+              shape="pill"
+              onPress={handleDismiss}
+              style={styles.primaryAction}
+            />
+          </>
+        ) : (
+          <AppButton
+            label="Order Tracking"
+            fullWidth
+            size="lg"
+            shape="pill"
+            onPress={onTrackOrder}
+            style={styles.primaryAction}
+          />
+        )}
 
-        {onContinueShopping ? (
+        {onContinueShopping && !guest ? (
           <AppButton
             label="Continue shopping"
             variant="ghost"

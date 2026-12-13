@@ -8,7 +8,7 @@ import {
 export function presentSellerSetupCompleteAlert(onContinue: () => void): void {
   Alert.alert(
     'Seller setup complete',
-    `All ${SELLER_SETUP_SCREEN_SECTION_COUNT} sections are finished. You're ready to list products and services.`,
+    `All ${SELLER_SETUP_SCREEN_SECTION_COUNT} required sections are finished. You're ready to list products and services.`,
     [{ text: 'Continue', onPress: onContinue }],
   );
 }

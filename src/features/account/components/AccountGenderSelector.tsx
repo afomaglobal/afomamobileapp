@@ -9,6 +9,9 @@ interface AccountGenderSelectorProps {
   onChange: (nextValue: string) => void;
   error?: string;
   tone?: 'default' | 'surface';
+  label?: string;
+  /** Tapping the selected option again clears it (for optional fields). */
+  allowClear?: boolean;
 }
 
 export function AccountGenderSelector({
@@ -16,13 +19,15 @@ export function AccountGenderSelector({
   onChange,
   error,
   tone = 'default',
+  label = 'Gender',
+  allowClear = false,
 }: AccountGenderSelectorProps) {
   const isSurfaceTone = tone === 'surface';
 
   return (
     <View style={styles.container}>
       <AppText variant="label" style={isSurfaceTone ? styles.labelSurface : undefined}>
-        Gender
+        {label}
       </AppText>
       <View style={styles.optionsRow}>
         {GENDER_OPTIONS.map((option) => {
@@ -33,7 +38,7 @@ export function AccountGenderSelector({
               key={option.value}
               accessibilityRole="button"
               accessibilityState={{ selected }}
-              onPress={() => onChange(option.value)}
+              onPress={() => onChange(allowClear && selected ? '' : option.value)}
               style={({ pressed }) => [
                 styles.option,
                 isSurfaceTone && styles.optionSurface,

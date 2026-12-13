@@ -160,9 +160,10 @@ export function validateAdminSellerSectionForm(
     case 'payment-information': {
       const form = values as AdminSellerPaymentFormValues;
       const errors: Record<string, string> = {};
-      if (!form.accountHolderName.trim()) errors.accountHolderName = 'Required';
-      if (!form.accountNumber.trim()) errors.accountNumber = 'Required';
-      else if (!NUMBERS_PATTERN.test(form.accountNumber.trim())) errors.accountNumber = 'Numbers only';
+      // Bank details are optional; only check the format of what was entered.
+      if (form.accountNumber.trim() && !NUMBERS_PATTERN.test(form.accountNumber.trim())) {
+        errors.accountNumber = 'Numbers only';
+      }
       if (form.swiftCode && !ALPHANUMERIC_PATTERN.test(form.swiftCode.trim())) {
         errors.swiftCode = 'Alphanumeric only';
       }

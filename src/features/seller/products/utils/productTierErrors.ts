@@ -1,4 +1,4 @@
-import { ApiError } from '../../../../services/api/errors';
+import { ApiError, getErrorMessage } from '../../../../services/api/errors';
 import type { MembershipPriceQuote } from '../../membership/types/sellerMembership';
 
 export type ProductTierErrorCode =
@@ -84,7 +84,9 @@ export function parseProductTierError(error: unknown): ProductTierGateError | nu
 
 /** Backend messages may mention payment or upgrading; never show those in the apps. */
 const PLAN_STEERING_PATTERN =
-  /website|on the web|\bupgrade\b|choose a plan|membership payment|listing fee payment|pay before/i;
+  /website|on the web|afomamarketplace|\bupgrade|choose a plan|\bplans?\b|subscri|membership|listing fee|\bpay\b|payment|pay before|free trial/i;
+
+const NEUTRAL_LISTING_MESSAGE = "This listing can't be published right now.";
 
 /**
  * User-facing copy for listing gate errors in the mobile apps. Must stay neutral: no prices,
@@ -109,9 +111,23 @@ export function getProductTierUserMessage(error: ProductTierGateError): string {
     default: {
       const raw = error.message?.trim() ?? '';
       if (!raw || PLAN_STEERING_PATTERN.test(raw)) {
-        return "This listing can't be published right now.";
+        return NEUTRAL_LISTING_MESSAGE;
       }
       return raw;
     }
   }
+}
+
+/**
+ * Message for any failed listing action (save, submit, activate). Plan/limit errors get the
+ * neutral copy above; any other server text that mentions plans or paying is replaced too, so
+ * the apps never repeat web-only wording such as "upgrade your plan" (App Store 3.1.1).
+ */
+export function getSellerListingErrorMessage(error: unknown, fallback: string): string {
+  const tierError = parseProductTierError(error);
+  if (tierError) {
+    return getProductTierUserMessage(tierError);
+  }
+  const message = getErrorMessage(error, fallback);
+  return PLAN_STEERING_PATTERN.test(message) ? NEUTRAL_LISTING_MESSAGE : message;
 }

@@ -5,7 +5,7 @@ import { AppText } from '../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../design-system';
 import type { SellerProfile } from '../../types/sellerProfile';
 import {
-  AFOMA_DOMESTIC_SHIPPING_COUNTRIES,
+  canEnableDomesticAfomaShipping,
   type ShippingRegionFormState,
   type ShippingScope,
 } from '../types/sellerShipping';
@@ -43,12 +43,8 @@ export function ShippingRegionSection({
 }: ShippingRegionSectionProps) {
   const [wizardVisible, setWizardVisible] = useState(false);
 
-  const normalizedCountry = countryCode?.trim().toUpperCase();
   const afomaDomesticAllowed =
-    scope === 'domestic'
-      ? !normalizedCountry ||
-        (AFOMA_DOMESTIC_SHIPPING_COUNTRIES as readonly string[]).includes(normalizedCountry)
-      : true;
+    scope === 'domestic' ? canEnableDomesticAfomaShipping(countryCode) : true;
   const sellerDeliveryOn = region.seller_delivery && Boolean(region.seller_delivery_options);
 
   const saveSellerDelivery = (options: NonNullable<ShippingRegionFormState['seller_delivery_options']>) => {
@@ -72,15 +68,9 @@ export function ShippingRegionSection({
       <ShippingMethodRow
         icon="car-outline"
         label="AFOMA Shipping"
-        subtitle={
-          scope === 'domestic'
-            ? afomaDomesticAllowed
-              ? 'Available for CA / US sellers'
-              : 'Available for CA / US sellers only'
-            : 'Platform-managed international shipping'
-        }
+        subtitle="Shipping by AFOMA"
         mode="toggle"
-        enabled={region.afoma_shipping}
+        enabled={region.afoma_shipping && afomaDomesticAllowed}
         disabled={scope === 'domestic' ? !afomaDomesticAllowed : false}
         onToggle={(enabled) => {
           if (scope === 'international') {

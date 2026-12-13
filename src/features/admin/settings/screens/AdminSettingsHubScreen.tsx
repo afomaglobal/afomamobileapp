@@ -150,7 +150,7 @@ export function AdminSettingsHubScreen({ navigation }: Props) {
 
                   meta={resolveAdminSettingsHubMeta(item.metaKey, summary)}
 
-                  onPress={() => navigation.navigate(item.screen)}
+                  onPress={() => (navigation.navigate as (name: string, params?: object) => void)(item.screen, item.params)}
 
                 />
 

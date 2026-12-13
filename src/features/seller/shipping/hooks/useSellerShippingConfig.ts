@@ -7,7 +7,11 @@ import { getErrorMessage } from '../../../../services/api/errors';
 import { getSellerProfile } from '../../../../services/api/sellersApi';
 import type { SellerProfile } from '../../types/sellerProfile';
 import { getSellerShippingConfig, saveSellerShippingConfig } from '../api/sellerShippingApi';
-import type { SellerShippingConfig, SellerShippingFormState } from '../types/sellerShipping';
+import {
+  canEnableDomesticAfomaShipping,
+  type SellerShippingConfig,
+  type SellerShippingFormState,
+} from '../types/sellerShipping';
 import {
   buildShippingSavePayload,
   emptySellerShippingFormState,
@@ -121,7 +125,10 @@ export function useSellerShippingConfig(
       return null;
     }
 
-    const currentForm = formRef.current;
+    // As on the website: domestic AFOMA Shipping is dropped when the store's country can't use it.
+    const currentForm = canEnableDomesticAfomaShipping(profile?.countryCode)
+      ? formRef.current
+      : { ...formRef.current, domestic: { ...formRef.current.domestic, afoma_shipping: false } };
     const validation = validateShippingForm(currentForm, profile?.countryCode);
     if (!validation.valid) {
       setSaveError(validation.message ?? 'Fix the shipping configuration before saving.');
