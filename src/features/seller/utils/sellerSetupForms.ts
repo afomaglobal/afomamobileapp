@@ -170,8 +170,7 @@ export function validateBasicInfoForm(values: BasicInfoFormValues): Partial<Reco
   if (!values.lastName.trim()) errors.lastName = 'Required';
   if (!values.email.trim()) errors.email = 'Required';
   else if (!EMAIL_PATTERN.test(values.email.trim())) errors.email = 'Invalid email';
-  if (!values.gender.trim()) errors.gender = 'Required';
-  if (!values.dob.trim()) errors.dob = 'Required';
+  // Gender and date of birth are optional (App Store 5.1.1): selling does not need them.
   return errors;
 }
 
@@ -243,8 +242,9 @@ export function buildBasicInfoPayload(values: BasicInfoFormValues) {
     firstName: values.firstName.trim(),
     lastName: values.lastName.trim(),
     email: values.email.trim(),
-    DOB: values.dob.trim(),
-    gender: values.gender.trim(),
+    // Optional fields: leave them out when empty so the API keeps any saved value.
+    ...(values.dob.trim() ? { DOB: values.dob.trim() } : {}),
+    ...(values.gender.trim() ? { gender: values.gender.trim() } : {}),
     phone: values.phone.trim(),
     data: 'basicInfo',
     profileSetup: { basicInfo: true },

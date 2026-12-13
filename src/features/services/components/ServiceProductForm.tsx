@@ -397,7 +397,9 @@ export function ServiceProductForm({
             <AppButton
               label={isEditMode ? 'Edit with AI' : 'Generate with AI'}
               variant="outline"
-              onPress={() => navigateToSellerProductAiListing(navigation, 'Service')}
+              onPress={() =>
+                navigateToSellerProductAiListing(navigation, 'Service', { returnToForm: true })
+              }
             />
           ) : null}
         </View>

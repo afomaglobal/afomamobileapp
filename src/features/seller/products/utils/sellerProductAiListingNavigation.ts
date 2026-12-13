@@ -7,11 +7,15 @@ import { navigateToSellerProductWizard } from './sellerProductWizardNavigation';
 export function navigateToSellerProductAiListing(
   navigation: SellerNavigation,
   productType: AdminProductAiListingType,
+  options: { returnToForm?: boolean } = {},
 ): void {
   if (!guardDownloadableProductManagementInApp(productType)) {
     return;
   }
-  navigation.navigate('SellerProductAiListing', { productType });
+  navigation.navigate('SellerProductAiListing', {
+    productType,
+    returnToForm: options.returnToForm,
+  });
 }
 
 export function navigateToSellerWizardAfterAiPrefill(

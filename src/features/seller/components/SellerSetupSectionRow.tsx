@@ -47,7 +47,7 @@ export function SellerSetupSectionRow({
         </AppText>
       ) : (
         <AppText variant="bodySmall" color={complete ? 'success' : 'textMuted'}>
-          {complete ? 'Done' : 'Incomplete'}
+          {complete ? 'Done' : section.optional ? 'Optional' : 'Incomplete'}
         </AppText>
       )}
     </Pressable>

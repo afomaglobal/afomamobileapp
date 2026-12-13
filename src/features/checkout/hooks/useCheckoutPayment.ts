@@ -719,7 +719,7 @@ export function useCheckoutPayment() {
   const startStripeCardCheckout = useCallback(
     async (params: CheckoutOrderParams, displayAmount: number, currency: string) => {
       if (!isStripeCardCheckoutSupported() || !stripeActions) {
-        setCheckoutNotice('Card payments are unavailable. Add EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY to continue.');
+        setCheckoutNotice("Card payments aren't available right now. Please choose another payment method.");
         return false;
       }
 
@@ -810,7 +810,7 @@ export function useCheckoutPayment() {
   const startApplePayCheckout = useCallback(
     async (params: CheckoutOrderParams, displayAmount: number, currency: string) => {
       if (!isStripePlatformPaySupported() || !stripeActions) {
-        setCheckoutNotice('Apple Pay requires a development build. Use card or PayPal in Expo Go.');
+        setCheckoutNotice("Apple Pay isn't available right now. Please choose another payment method.");
         return false;
       }
 
@@ -833,7 +833,8 @@ export function useCheckoutPayment() {
           applePay: {
             cartItems: [
               {
-                label: 'AFOMA Order',
+                // Apple Pay sheet total line: "Pay AFOMA" (Apple: use the business name).
+                label: 'AFOMA',
                 amount: displayAmount.toFixed(2),
                 paymentType: PlatformPay.PaymentType.Immediate,
               },
@@ -844,6 +845,10 @@ export function useCheckoutPayment() {
         });
 
         if (error) {
+          // The buyer closed the Apple Pay sheet: nothing went wrong, so show nothing.
+          if (error.code === 'Canceled') {
+            return false;
+          }
           throw new Error(error.message || 'Apple Pay failed');
         }
 

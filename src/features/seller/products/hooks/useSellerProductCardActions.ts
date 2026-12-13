@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { getErrorMessage } from '../../../../services/api/errors';
+import { getSellerListingErrorMessage } from '../utils/productTierErrors';
 import { invalidateMarketplaceCatalog } from '../../../../services/cache/marketplaceCatalogInvalidation';
 import { deleteSellerProduct } from '../../../../services/api/productsApi';
 import type { Product } from '../../../../services/types/product';
@@ -62,7 +63,7 @@ export function useSellerProductCardActions(
           invalidateMarketplaceCatalog({ productId, productSlug: product.slug });
           onListChanged();
         } catch (err) {
-          Alert.alert('Submit failed', getErrorMessage(err, 'Failed to submit product for review'));
+          Alert.alert('Submit failed', getSellerListingErrorMessage(err, 'Failed to submit product for review'));
         }
       });
     },
@@ -84,7 +85,7 @@ export function useSellerProductCardActions(
         } catch (err) {
           Alert.alert(
             'Update failed',
-            getErrorMessage(err, 'Failed to update product visibility'),
+            getSellerListingErrorMessage(err, 'Failed to update product visibility'),
           );
         }
       });

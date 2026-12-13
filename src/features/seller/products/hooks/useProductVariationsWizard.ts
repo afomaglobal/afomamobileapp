@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import type { ProductVariation } from '../../../../services/types/product';
 import { getErrorMessage } from '../../../../services/api/errors';
+import { getSellerListingErrorMessage } from '../utils/productTierErrors';
 import {
   canSubmitProductForReview,
   getSellerGlobalAttributes,
@@ -278,7 +279,7 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
       setSaveSuccessMessage('Variations saved.');
       return true;
     } catch (err) {
-      setSaveError(getErrorMessage(err, 'Failed to save variations'));
+      setSaveError(getSellerListingErrorMessage(err, 'Failed to save variations'));
       return false;
     } finally {
       setIsSaving(false);
@@ -305,7 +306,7 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
       setSaveSuccessMessage('Product submitted for approval.');
       return true;
     } catch (err) {
-      setSubmitError(getErrorMessage(err, 'Failed to submit product for review'));
+      setSubmitError(getSellerListingErrorMessage(err, 'Failed to submit product for review'));
       return false;
     } finally {
       setIsSubmitting(false);

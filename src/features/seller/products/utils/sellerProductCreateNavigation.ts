@@ -1,7 +1,5 @@
 import type { SellerNavigation } from '../../../../app/navigation/sellerTypes';
 import type { AdminProductAiListingType } from '../../../admin/product-management/types/adminProductAiPrefill';
-import { fetchSellerMembership } from '../../membership/api/sellerMembershipApi';
-import { canOfferSellerAiListing } from './sellerAiListingAccess';
 import { guardDownloadableProductManagementInApp } from '../../../products/utils/downloadableProductManagementPolicy';
 import { navigateToSellerProductAiListing } from './sellerProductAiListingNavigation';
 import { navigateToSellerProductWizard } from './sellerProductWizardNavigation';
@@ -17,8 +15,8 @@ export function navigateToSellerProductSubtypePicker(navigation: SellerNavigatio
 export { navigateToSellerProductWizard } from './sellerProductWizardNavigation';
 
 /**
- * Web parity: paid sellers see AI listing photos first (Skip → manual form).
- * Test Drive / inactive subscription goes straight to the create form.
+ * Every seller, on every plan, sees the AI listing helper first (Skip → manual form). Plans only
+ * change how many products a seller can list, never which features they get.
  */
 export async function navigateToSellerNewListingCreate(
   navigation: SellerNavigation,
@@ -29,18 +27,7 @@ export async function navigateToSellerNewListingCreate(
     return;
   }
 
-  let offerAi = false;
-
   if (sellerId?.trim()) {
-    try {
-      const membership = await fetchSellerMembership(sellerId.trim());
-      offerAi = canOfferSellerAiListing(membership);
-    } catch {
-      offerAi = false;
-    }
-  }
-
-  if (offerAi) {
     navigateToSellerProductAiListing(navigation, productType);
     return;
   }

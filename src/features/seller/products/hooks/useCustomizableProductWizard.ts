@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AdminProductAiPrefill } from '../../../admin/product-management/types/adminProductAiPrefill';
 
 import { getErrorMessage } from '../../../../services/api/errors';
 import {
@@ -8,6 +9,7 @@ import {
 import { createProductWithTierGate } from '../utils/createProductWithTierGate';
 import {
   getProductTierUserMessage,
+  getSellerListingErrorMessage,
   parseProductTierError,
 } from '../utils/productTierErrors';
 import { useShippingCurrencyOptions } from '../../shipping/hooks/useShippingCurrencyOptions';
@@ -64,6 +66,34 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
   );
 
   const isEditMode = Boolean(productId);
+
+  /**
+   * Fill the form from the AI listing helper (same as the web "Edit Listing" AI modal). New photos
+   * replace the empty list on a new listing; on an existing listing they are added after the
+   * current photos, so nothing the seller already uploaded is lost.
+   */
+  const imagesRef = useRef(images);
+  imagesRef.current = images;
+  const applyAiPrefill = useCallback(
+    (prefill: AdminProductAiPrefill) => {
+      if (prefill.customizableValues) {
+        setValues((current) => ({ ...current, ...prefill.customizableValues! }));
+      }
+      if (prefill.images.length > 0) {
+        if (isEditMode) {
+          const current = imagesRef.current;
+          const known = new Set(current.map((entry) => entry.imageUrl ?? entry.localUri));
+          const added = prefill.images.filter(
+            (entry) => !known.has(entry.imageUrl ?? entry.localUri),
+          );
+          setImagesFromEntries([...current, ...added]);
+        } else {
+          setImagesFromEntries(prefill.images);
+        }
+      }
+    },
+    [isEditMode, setImagesFromEntries],
+  );
   const currentStep = CUSTOMIZABLE_WIZARD_STEPS[stepIndex];
   const isLastStep = stepIndex === CUSTOMIZABLE_WIZARD_STEPS.length - 1;
   const isFirstStep = stepIndex === 0;
@@ -235,7 +265,7 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
       setSaveError(
         tierError
           ? getProductTierUserMessage(tierError)
-          : getErrorMessage(err, 'Failed to save product'),
+          : getSellerListingErrorMessage(err, 'Failed to save product'),
       );
       return null;
     } finally {
@@ -252,6 +282,7 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
   ]);
 
   return {
+    applyAiPrefill,
     values,
     images,
     uploadedImageCount,

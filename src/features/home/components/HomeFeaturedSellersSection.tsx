@@ -1,7 +1,7 @@
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { AppText } from '../../../components/ui/AppText';
-import { EmptyState, ErrorState, Skeleton } from '../../../components/ecommerce';
+import { ErrorState, Skeleton } from '../../../components/ecommerce';
 import { colors, radius, screenPaddingHorizontal, shadows, spacing } from '../../../design-system';
 import type { Seller } from '../../../services/types/seller';
 
@@ -102,13 +102,7 @@ export function HomeFeaturedSellersSection({
   }
 
   if (sellers.length === 0) {
-    return (
-      <EmptyState
-        title="Featured sellers coming soon"
-        message="Check back for spotlight shops from our marketplace."
-        style={styles.statePanel}
-      />
-    );
+    return null;
   }
 
   return (

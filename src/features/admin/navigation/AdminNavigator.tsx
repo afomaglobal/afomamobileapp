@@ -9,7 +9,7 @@ import { AdminOrderDetailScreen } from '../order-management/screens/AdminOrderDe
 import { AdminOrderManagementScreen } from '../order-management/screens/AdminOrderManagementScreen';
 import { AdminProductAiListingScreen } from '../product-management/screens/AdminProductAiListingScreen';
 import { AdminCustomizableProductScreen } from '../product-management/screens/AdminCustomizableProductScreen';
-import { AdminDownloadableProductScreen } from '../product-management/screens/AdminDownloadableProductScreen';
+import { DigitalProductUnavailableScreen } from '../../products/screens/DigitalProductUnavailableScreen';
 import { AdminProductDetailScreen } from '../product-management/screens/AdminProductDetailScreen';
 import { AdminListingManagementScreen } from '../listing/screens/AdminListingManagementScreen';
 import { AdminProductManagementScreen } from '../product-management/screens/AdminProductManagementScreen';
@@ -131,7 +131,7 @@ export function AdminNavigator() {
       />
       <Stack.Screen
         name="AdminDownloadableProduct"
-        component={AdminDownloadableProductScreen}
+        component={DigitalProductUnavailableScreen}
         options={({ route }) => ({
           title: route.params?.productId ? 'Edit Downloadable Product' : 'Create Downloadable Product',
         })}

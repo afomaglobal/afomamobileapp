@@ -295,8 +295,8 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="First name *" value={form.firstName} onChangeText={(v) => updateField('firstName', v)} onFocus={onFieldFocus} error={fieldErrors.firstName} autoCapitalize="words" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Last name *" value={form.lastName} onChangeText={(v) => updateField('lastName', v)} onFocus={onFieldFocus} error={fieldErrors.lastName} autoCapitalize="words" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Email *" value={form.email} onChangeText={(v) => updateField('email', v)} onFocus={onFieldFocus} error={fieldErrors.email} keyboardType="email-address" autoCapitalize="none" />
-            <AccountGenderSelector tone={SELLER_SETUP_FIELD_TONE} value={form.gender} onChange={(v) => updateField('gender', v)} error={fieldErrors.gender} />
-            <DateField tone={SELLER_SETUP_FIELD_TONE} label="Date of birth *" value={form.dob} onChange={(v) => updateField('dob', v)} error={fieldErrors.dob} placeholder="Pick a date" />
+            <AccountGenderSelector tone={SELLER_SETUP_FIELD_TONE} label="Gender (optional)" allowClear value={form.gender} onChange={(v) => updateField('gender', v)} error={fieldErrors.gender} />
+            <DateField tone={SELLER_SETUP_FIELD_TONE} label="Date of birth (optional)" value={form.dob} onChange={(v) => updateField('dob', v)} error={fieldErrors.dob} placeholder="Pick a date" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Phone" value={form.phone} onChangeText={(v) => updateField('phone', v)} onFocus={onFieldFocus} keyboardType="phone-pad" />
           </>
         );

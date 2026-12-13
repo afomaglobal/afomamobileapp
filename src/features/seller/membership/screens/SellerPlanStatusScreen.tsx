@@ -138,7 +138,7 @@ export function SellerPlanStatusScreen({ route }: Props) {
                     : membership.sellingPaused
                       ? 'Onboarding ended'
                       : membership.isSubscriptionActive
-                        ? 'Next billing'
+                        ? 'Active until'
                         : 'Status'}
                 </AppText>
                 <AppText variant="label">

@@ -47,11 +47,11 @@ import { CheckoutProcessingLoader } from '../components/CheckoutProcessingLoader
 import { PaymentEditCartLink } from '../components/PaymentEditCartLink';
 import { KorapayCheckoutWebView } from '../components/KorapayCheckoutWebView';
 import { OrderSuccessSheet } from '../components/OrderSuccessSheet';
+import { formatOrderDisplayId } from '../../orders/utils/orderDisplay';
 import type { PaymentMethodId } from '../components/PaymentMethodOption';
 import { PaymentMethodPicker, type PaymentMethodPickerItem } from '../components/PaymentMethodPicker';
 import { PaymentMethodPickerFooter } from '../components/PaymentMethodPickerFooter';
 import { PaymentScreenHeader } from '../components/PaymentScreenHeader';
-import { applePayUnavailablePickerSubtitle } from '../constants/applePayUserMessages';
 import { usesKorapayCheckout } from '../constants/checkoutPaymentMethods';
 import {
   cartAllowsPayAtVenue,
@@ -264,18 +264,13 @@ function PaymentScreenBody({ route }: Props) {
     }
 
     if (showOnlinePaymentMethods) {
-      // Korapay corridors (e.g. NGN): omit a greyed-out Apple Pay row when Stripe can't offer it.
-      if (Platform.OS === 'ios' && (!showKorapay || applePayEnabled)) {
+      // Apple's guidance: only offer Apple Pay when it can be used; never show it greyed out.
+      if (applePayEnabled) {
         methods.push({
           id: 'applepay',
           label: 'Apple Pay',
           useApplePayMark: true,
-          subtitle: applePayEnabled
-            ? 'Fast checkout on iPhone'
-            : applePayBuildReady
-              ? applePayUnavailablePickerSubtitle(showKorapay)
-              : 'Requires a development build',
-          disabled: !applePayEnabled,
+          subtitle: 'Fast checkout on iPhone',
         });
       }
 
@@ -289,12 +284,12 @@ function PaymentScreenBody({ route }: Props) {
         });
       }
 
-      if (!showKorapay) {
+      // Card payments need Stripe; without it the option is left out rather than shown broken.
+      if (stripeEnabled) {
         methods.push({
           id: 'stripe',
           label: 'Credit / Debit Card',
-          subtitle: stripeConfigured ? 'Visa, Mastercard, and more' : 'Stripe is not configured',
-          disabled: !stripeEnabled,
+          subtitle: 'Visa, Mastercard, and more',
           icon: 'card-outline',
         });
       }
@@ -787,6 +782,14 @@ function PaymentScreenBody({ route }: Props) {
         visible={showOrderSuccess}
         onTrackOrder={handleTrackOrder}
         onContinueShopping={handleContinueShopping}
+        guest={
+          isAuthenticated
+            ? undefined
+            : {
+                email: payerEmail,
+                orderNumber: capturedOrderId ? formatOrderDisplayId(capturedOrderId) : undefined,
+              }
+        }
       />
     </View>
   );

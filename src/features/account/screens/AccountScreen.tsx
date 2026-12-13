@@ -1,5 +1,7 @@
-import { useCallback } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import * as Clipboard from 'expo-clipboard';
+import { IS_CREATOR_WALLET_AVAILABLE } from '../../seller/membership/utils/creatorWalletAvailability';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
@@ -15,10 +17,12 @@ import {
 import type { SellerStackParamList } from '../../../app/navigation/sellerTypes';
 import { navigateToAdminScreen } from '../../../features/admin/navigation/adminNavigation';
 import { ADMIN_ACCOUNT_MENU_ITEMS } from '../../../features/admin/navigation/adminAccountMenuItems';
-import { colors, spacing } from '../../../design-system';
+import { colors, radius, spacing } from '../../../design-system';
 import { ImageUploadSourceSheet } from '../../../components/ui/ImageUploadSourceSheet';
 import { useAuth } from '../../auth/hooks/useAuth';
-import { useRequireAuth } from '../../auth/hooks/useRequireAuth';
+import { openAuthLogin } from '../../auth/utils/authNavigation';
+import { AppButton } from '../../../components/ui/AppButton';
+import { AppText } from '../../../components/ui/AppText';
 import { authReturnTo } from '../../auth/utils/authNavigation';
 import { resolveAuthSellerId } from '../../auth/utils/resolveAuthSellerId';
 import { resolveAuthUserId } from '../../auth/utils/resolveAuthUserId';
@@ -49,13 +53,35 @@ type AccountMenuItem = {
   label: string;
   onPress: () => void;
   destructive?: boolean;
+  loading?: boolean;
 };
 
-const ACCOUNT_RETURN_TO = authReturnTo.accountTab();
+const SUPPORT_EMAIL = 'contact@afoma.io';
 
-function showComingSoon(feature: string) {
-  Alert.alert('Coming soon', `${feature} will be available in a future update.`);
+/** Opens Mail; when no mail app or account is set up, shows the address with a Copy button instead. */
+async function openSupportEmail(): Promise<void> {
+  const showAddress = () => {
+    Alert.alert('Help & Support', `Email us at ${SUPPORT_EMAIL} and we'll get back to you.`, [
+      {
+        text: 'Copy email',
+        onPress: () => {
+          void Clipboard.setStringAsync(SUPPORT_EMAIL);
+        },
+      },
+      { text: 'OK', style: 'cancel' },
+    ]);
+  };
+
+  // No canOpenURL check: on iOS it needs the scheme declared and can wrongly say no. Opening
+  // fails when there's no mail app or account, and then the address is shown instead.
+  try {
+    await Linking.openURL(`mailto:${SUPPORT_EMAIL}`);
+  } catch {
+    showAddress();
+  }
 }
+
+const ACCOUNT_RETURN_TO = authReturnTo.accountTab();
 
 export function AccountScreen(_props: Props) {
   const insets = useSafeAreaInsets();
@@ -64,7 +90,22 @@ export function AccountScreen(_props: Props) {
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const stackNavigation = useNavigation<AccountNavigationProp>();
   const { user, logout, role, fullAccess, isAuthenticated, isLoading: isAuthLoading } = useAuth();
-  useRequireAuth(ACCOUNT_RETURN_TO);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const logoutInFlightRef = useRef(false);
+  const handleLogout = useCallback(async () => {
+    if (logoutInFlightRef.current) {
+      return;
+    }
+    logoutInFlightRef.current = true;
+    setIsLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      logoutInFlightRef.current = false;
+      setIsLoggingOut(false);
+    }
+  }, [logout]);
+  // No forced login here: guests get their own Account view with sign-in (see below).
 
   const authUserId = resolveAuthUserId(user);
   const memberSince = useAccountMemberSince(isAuthenticated ? authUserId : undefined);
@@ -177,12 +218,16 @@ export function AccountScreen(_props: Props) {
           label: 'Seller plan status',
           onPress: () => sellerId && goSeller('SellerMembership', { sellerId }),
         },
-        {
-          key: 'my-wallet',
-          icon: 'my-wallet',
-          label: 'My Wallet',
-          onPress: () => sellerId && goSeller('SellerCreatorWallet', { sellerId }),
-        },
+        ...(IS_CREATOR_WALLET_AVAILABLE
+          ? [
+              {
+                key: 'my-wallet',
+                icon: 'my-wallet',
+                label: 'My Wallet',
+                onPress: () => sellerId && goSeller('SellerCreatorWallet', { sellerId }),
+              } as AccountMenuItem,
+            ]
+          : []),
         {
           key: 'shipping',
           icon: 'shipping',
@@ -241,7 +286,7 @@ export function AccountScreen(_props: Props) {
       icon: 'help',
       label: 'Help & Support',
       onPress: () => {
-        void Linking.openURL('mailto:contact@afoma.io');
+        void openSupportEmail();
       },
     },
     {
@@ -259,9 +304,10 @@ export function AccountScreen(_props: Props) {
     {
       key: 'logout',
       icon: 'logout',
-      label: 'Log out',
-      onPress: () => void logout(),
+      label: isLoggingOut ? 'Logging out…' : 'Log out',
+      onPress: () => void handleLogout(),
       destructive: true,
+      loading: isLoggingOut,
     },
   ];
 
@@ -273,11 +319,44 @@ export function AccountScreen(_props: Props) {
         label={item.label}
         onPress={item.onPress}
         destructive={item.destructive}
+        loading={item.loading}
       />
     ));
 
   if (!isAuthLoading && !isAuthenticated) {
-    return <View style={[styles.screen, { paddingTop: insets.top }]} />;
+    const guestItems = preferenceItems.filter((item) =>
+      ['help', 'privacy', 'terms'].includes(item.key),
+    );
+    return (
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={[
+          styles.content,
+          { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xxl + footerInset },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.guestCard}>
+          <AppText variant="h3">Welcome to AFOMA</AppText>
+          <AppText variant="bodySmall" color="textSecondary">
+            Sign in to see your orders, save favourites and message sellers. You can browse and
+            check out as a guest without an account.
+          </AppText>
+          <AppButton
+            label="Sign in"
+            fullWidth
+            onPress={() => openAuthLogin(rootNavigation, ACCOUNT_RETURN_TO)}
+          />
+          <AppButton
+            label="Create account"
+            variant="outline"
+            fullWidth
+            onPress={() => rootNavigation.navigate('Auth', { screen: 'RegisterChoice' })}
+          />
+        </View>
+        <View style={styles.menuList}>{renderMenuItems(guestItems)}</View>
+      </ScrollView>
+    );
   }
 
   return (
@@ -359,6 +438,14 @@ const styles = StyleSheet.create({
   },
   menuList: {
     gap: spacing.lg,
+  },
+  guestCard: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderRadius: radius.large,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.borderStrong,
   },
   section: {
     gap: spacing.sm,

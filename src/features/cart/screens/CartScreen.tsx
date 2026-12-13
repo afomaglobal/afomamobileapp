@@ -117,13 +117,12 @@ export function CartScreen({ route, navigation }: Props) {
 
   const [modalAddress, setModalAddress] = useState(emptyShippingAddress());
   const [modalErrors, setModalErrors] = useState<Partial<Record<ShippingAddressField, string>>>({});
-  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
   const [variationItemId, setVariationItemId] = useState<string | null>(null);
   const [variationError, setVariationError] = useState<string | null>(null);
 
-  useEffect(() => {
-    setSelectedItemIds(new Set(entries.map((entry) => entry.id)));
-  }, [entries]);
+  // Checkout always covers the whole cart: no per-item tick boxes, so what the buyer sees here is
+  // exactly what the payment screen prices and charges.
+  const selectedItemIds = useMemo(() => new Set(entries.map((entry) => entry.id)), [entries]);
 
   const filteredSelectedCart = useMemo(() => {
     const next: typeof cart = {};
@@ -321,16 +320,6 @@ export function CartScreen({ route, navigation }: Props) {
       );
       const nextCartKey = await updateVariations(variationItemId, selectedVariations);
       if (nextCartKey && nextCartKey !== variationItemId) {
-        setSelectedItemIds((current) => {
-          if (!current.has(variationItemId)) {
-            return current;
-          }
-
-          const next = new Set(current);
-          next.delete(variationItemId);
-          next.add(nextCartKey);
-          return next;
-        });
         setEmphasizedItemId(nextCartKey);
       }
       setVariationItemId(null);
@@ -368,21 +357,6 @@ export function CartScreen({ route, navigation }: Props) {
   const handleModalAddressSelect = (patch: Partial<typeof modalAddress>) => {
     setModalAddress((current) => ({ ...current, ...patch }));
     setModalErrors((current) => omitKeys(current, patch));
-  };
-
-  const toggleItemSelection = (itemId: string) => {
-    setSelectedItemIds((current) => {
-      const next = new Set(current);
-      if (next.has(itemId)) {
-        if (next.size === 1) {
-          return current;
-        }
-        next.delete(itemId);
-      } else {
-        next.add(itemId);
-      }
-      return next;
-    });
   };
 
   if (error && entries.length === 0 && !isLoading) {
@@ -437,7 +411,7 @@ export function CartScreen({ route, navigation }: Props) {
         <View style={styles.digitalNotice}>
           <AppText variant="bodySmall" color="error">
             Your cart contains an item that isn&apos;t available for purchase in the app. Remove it
-            or deselect it to continue.
+            to continue.
           </AppText>
         </View>
       ) : null}
@@ -464,9 +438,7 @@ export function CartScreen({ route, navigation }: Props) {
             line={item.line}
             currency={currency}
             displayLineTotal={getCartLineDisplayAmount(item.line, cart, userInfo)}
-            selected={selectedItemIds.has(item.id)}
             emphasized={item.id === emphasizedItemId}
-            onToggleSelect={toggleItemSelection}
             onRemove={(itemId) => void removeItem(itemId)}
             onQuantityChange={(itemId, nextQuantity) => void updateQuantity(itemId, nextQuantity)}
             onEditVariations={(itemId) => {

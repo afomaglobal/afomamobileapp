@@ -35,7 +35,7 @@ export const SELLER_SETUP_SECTIONS: SellerSetupSectionDefinition[] = [
   {
     id: 'basicInfo',
     title: 'Basic Information',
-    description: 'Name, email, date of birth, and contact details',
+    description: 'Name, email, and contact details',
     setupFlag: 'basicInfo',
   },
   {
@@ -47,8 +47,10 @@ export const SELLER_SETUP_SECTIONS: SellerSetupSectionDefinition[] = [
   {
     id: 'paymentInfo',
     title: 'Payment Information',
-    description: 'Bank account details for payouts',
+    description: 'Optional. Bank details for payouts, needed before you get paid',
     setupFlag: 'paymentInfo',
+    // Not needed to list products (App Store 5.1.1): asked for when the seller wants a payout.
+    optional: true,
   },
   {
     id: 'sellerPolicies',
@@ -76,7 +78,10 @@ export const SELLER_SETUP_SECTIONS: SellerSetupSectionDefinition[] = [
   },
 ];
 
-export const SELLER_SETUP_SECTION_COUNT = SELLER_SETUP_SECTIONS.length;
+/** Sections that must be complete before listing products. */
+export const SELLER_REQUIRED_SETUP_SECTIONS = SELLER_SETUP_SECTIONS.filter((section) => !section.optional);
+
+export const SELLER_SETUP_SECTION_COUNT = SELLER_REQUIRED_SETUP_SECTIONS.length;
 
 /** Setup checklist order shown on SellerSetupScreen (address inserted after basic info). */
 export const SELLER_SETUP_SCREEN_SECTIONS: SellerSetupSectionDefinition[] = [
@@ -85,7 +90,9 @@ export const SELLER_SETUP_SCREEN_SECTIONS: SellerSetupSectionDefinition[] = [
   ...SELLER_SETUP_SECTIONS.slice(1),
 ];
 
-export const SELLER_SETUP_SCREEN_SECTION_COUNT = SELLER_SETUP_SCREEN_SECTIONS.length;
+export const SELLER_SETUP_SCREEN_SECTION_COUNT = SELLER_SETUP_SCREEN_SECTIONS.filter(
+  (section) => !section.optional,
+).length;
 
 export function isSellerAddressComplete(profile?: SellerProfile | null): boolean {
   return Boolean(
@@ -127,8 +134,8 @@ export function countCompletedSetupScreenSections(
   profileSetup?: SellerProfileSetup,
   profile?: SellerProfile | null,
 ): number {
-  return SELLER_SETUP_SCREEN_SECTIONS.filter((section) =>
-    isSetupSectionComplete(section.id, profileSetup, profile),
+  return SELLER_SETUP_SCREEN_SECTIONS.filter(
+    (section) => !section.optional && isSetupSectionComplete(section.id, profileSetup, profile),
   ).length;
 }
 
@@ -143,7 +150,7 @@ export function countCompletedSetupSections(
   profileSetup?: SellerProfileSetup,
   profile?: SellerProfile | null,
 ): number {
-  return SELLER_SETUP_SECTIONS.filter(
+  return SELLER_REQUIRED_SETUP_SECTIONS.filter(
     (section) =>
       section.setupFlag &&
       isSectionComplete(profileSetup, section.id, profile),
@@ -154,7 +161,7 @@ export function isSellerProductCreationAllowed(
   profileSetup?: SellerProfileSetup,
   profile?: SellerProfile | null,
 ): boolean {
-  return SELLER_SETUP_SECTIONS.every((section) => {
+  return SELLER_REQUIRED_SETUP_SECTIONS.every((section) => {
     if (!section.setupFlag) {
       return true;
     }
@@ -166,7 +173,7 @@ export function isSellerProductCreationAllowed(
 export function getFirstIncompleteSetupSection(
   profile?: SellerProfile | null,
 ): SellerSetupSectionId | undefined {
-  return SELLER_SETUP_SECTIONS.find((section) => {
+  return SELLER_REQUIRED_SETUP_SECTIONS.find((section) => {
     if (!section.setupFlag) {
       return false;
     }
@@ -190,6 +197,11 @@ export function getContinueSetupSection(
   }
 
   return getFirstIncompleteSetupSection(profile);
+}
+
+/** Bank details saved: payouts can be sent. */
+export function isSellerPayoutInfoComplete(profile?: SellerProfile | null): boolean {
+  return isSectionComplete(profile?.profileSetup, 'paymentInfo', profile);
 }
 
 export function getSellerDisplayName(profile?: SellerProfile | null): string {

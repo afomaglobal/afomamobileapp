@@ -2,8 +2,10 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'reac
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import * as WebBrowser from 'expo-web-browser';
 
 import { ErrorState } from '../../../components/ecommerce/ErrorState';
+import { AppButton } from '../../../components/ui/AppButton';
 import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, spacing } from '../../../design-system';
@@ -15,6 +17,17 @@ import {
   resolveGetPaidUiState,
 } from '../utils/getPaidState';
 import { parseGetPaidCommissionId } from '../utils/parseGetPaidLink';
+import { getStorefrontBaseUrl } from '../../../utils/storefrontUrl';
+
+/** The payout method form lives on the web get-paid page; open the same link there. */
+function buildWebGetPaidUrl(params: { token?: string; commissionId?: string } | undefined): string | null {
+  const base = getStorefrontBaseUrl().replace(/\/$/, '');
+  const token = params?.token?.trim();
+  if (token) return `${base}/get-paid?token=${encodeURIComponent(token)}`;
+  const commissionId = params?.commissionId?.trim();
+  if (commissionId) return `${base}/get-paid?commissionId=${encodeURIComponent(commissionId)}`;
+  return null;
+}
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GetPaid'>;
 
@@ -27,6 +40,12 @@ export function GetPaidScreen({ route }: Props) {
   const uiState = resolveGetPaidUiState(commissionId, commission, isLoading, error);
   const statusMessage = getGetPaidStatusMessage(uiState, error);
   const profileHint = commission ? buildProfileCountryHint(commission) : null;
+  const webGetPaidUrl = buildWebGetPaidUrl(route.params);
+
+  const handleChoosePayoutMethod = () => {
+    if (!webGetPaidUrl) return;
+    void WebBrowser.openBrowserAsync(webGetPaidUrl).catch(() => undefined);
+  };
 
   const handleClose = () => {
     if (navigation.canGoBack()) {
@@ -101,10 +120,11 @@ export function GetPaidScreen({ route }: Props) {
           <AppText variant="bodySmall" color="textSecondary">
             Status: {commission?.payoutStatus ?? 'Pending'}
           </AppText>
-          <AppText variant="caption" color="textMuted" style={styles.phaseNote}>
-            Payout method selection will appear here next.
-          </AppText>
         </AppCard>
+
+        {webGetPaidUrl ? (
+          <AppButton label="Choose payout method" onPress={handleChoosePayoutMethod} fullWidth />
+        ) : null}
       </View>
     );
   };
@@ -185,9 +205,5 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontWeight: '600',
     marginBottom: spacing.xs,
-  },
-  phaseNote: {
-    marginTop: spacing.sm,
-    lineHeight: 18,
   },
 });

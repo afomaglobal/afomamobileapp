@@ -4,6 +4,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { MarketplaceChromeShell } from './src/app/navigation/marketplaceChrome';
+import { AppErrorBoundary } from './src/app/providers/AppErrorBoundary';
 import { AuthProvider } from './src/app/providers/AuthProvider';
 import { CartProvider } from './src/app/providers/CartProvider';
 import { PricingProvider } from './src/app/providers/PricingProvider';
@@ -36,21 +37,23 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <KeyboardProvider preload={false}>
-        <StripeAppProvider>
-          <AuthProvider>
-            <PushNotificationBootstrap />
-            <PricingProvider>
-              <CartProvider>
-                <MarketplaceChromeShell>
-                  <RootNavigator />
-                </MarketplaceChromeShell>
-                <StatusBar style="dark" />
-              </CartProvider>
-            </PricingProvider>
-          </AuthProvider>
-        </StripeAppProvider>
-      </KeyboardProvider>
+      <AppErrorBoundary>
+        <KeyboardProvider preload={false}>
+          <StripeAppProvider>
+            <AuthProvider>
+              <PushNotificationBootstrap />
+              <PricingProvider>
+                <CartProvider>
+                  <MarketplaceChromeShell>
+                    <RootNavigator />
+                  </MarketplaceChromeShell>
+                  <StatusBar style="dark" />
+                </CartProvider>
+              </PricingProvider>
+            </AuthProvider>
+          </StripeAppProvider>
+        </KeyboardProvider>
+      </AppErrorBoundary>
     </SafeAreaProvider>
   );
 }

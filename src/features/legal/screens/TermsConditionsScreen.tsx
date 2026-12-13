@@ -7,27 +7,15 @@ import { ErrorState } from '../../../components/ecommerce/ErrorState';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, spacing } from '../../../design-system';
 import type { ShoppingStackParamList } from '../../../app/navigation/types';
-import { useRequireAuth } from '../../auth/hooks/useRequireAuth';
-import { authReturnTo } from '../../auth/utils/authNavigation';
 import { LegalContentWebView } from '../components/LegalContentWebView';
 import { useTermsConditions } from '../hooks/useTermsConditions';
 
 type Props = NativeStackScreenProps<ShoppingStackParamList, 'TermsConditions'>;
 
-const TERMS_RETURN_TO = authReturnTo.termsConditions();
-
 export function TermsConditionsScreen(_props: Props) {
   const insets = useSafeAreaInsets();
-  const { isAuthorized } = useRequireAuth(TERMS_RETURN_TO);
+  // Terms are public: anyone can read them, signed in or not.
   const { htmlContent, isLoading, error, reload } = useTermsConditions();
-
-  if (!isAuthorized) {
-    return (
-      <View style={[styles.centeredState, { paddingBottom: insets.bottom }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
 
   if (error && !htmlContent) {
     return (
@@ -41,10 +29,10 @@ export function TermsConditionsScreen(_props: Props) {
     <View style={[styles.screen, { paddingBottom: insets.bottom }]}>
       <View style={styles.header}>
         <AppText variant="h3" style={styles.title}>
-          AFOMA Marketplace Seller Terms and Conditions
+          AFOMA Marketplace Terms and Conditions
         </AppText>
         <AppText variant="bodySmall" color="textSecondary">
-          Global marketplace legal agreement. This is separate from your shop policies and FAQs.
+          The terms for everyone who buys and sells on AFOMA Marketplace.
         </AppText>
       </View>
 
