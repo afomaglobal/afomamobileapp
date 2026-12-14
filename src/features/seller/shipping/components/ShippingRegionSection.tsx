@@ -87,7 +87,7 @@ export function ShippingRegionSection({
         label="Seller Delivery"
         subtitle={
           scope === 'domestic'
-            ? 'You deliver. Price by distance or a flat rate.'
+            ? 'You deliver. Use AFOMA Standard rates, or set your own coverage and prices.'
             : 'You ship by country. Price flat or by weight.'
         }
         mode="navigate"
@@ -139,6 +139,7 @@ export function ShippingRegionSection({
           currency={currency}
           profile={profile ?? null}
           initialOptions={region.seller_delivery_options}
+          afomaShipping={region.afoma_shipping}
           onClose={() => setWizardVisible(false)}
           onSave={saveSellerDelivery}
         />
