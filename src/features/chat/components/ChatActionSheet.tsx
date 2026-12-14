@@ -83,7 +83,7 @@ function ConfirmBody({
         {busy ? (
           <ActivityIndicator color={colors.textInverse} />
         ) : (
-          <AppText variant="bodyMedium" style={styles.confirmButtonLabel}>
+          <AppText variant="bodyMedium" numberOfLines={1} style={styles.confirmButtonLabel}>
             {confirm.confirmLabel}
           </AppText>
         )}
@@ -95,7 +95,12 @@ function ConfirmBody({
         onPress={onClose}
         style={({ pressed }) => [styles.cancel, styles.confirmCancel, pressed && styles.optionPressed]}
       >
-        <AppText variant="bodyMedium" color="textSecondary">
+        <AppText
+          variant="bodyMedium"
+          color="textSecondary"
+          numberOfLines={1}
+          style={styles.buttonLabelCentered}
+        >
           {confirm.cancelLabel ?? 'Cancel'}
         </AppText>
       </Pressable>
@@ -288,7 +293,15 @@ const styles = StyleSheet.create({
   confirmButtonPressed: {
     opacity: 0.85,
   },
+  // Fill the whole button and centre the text. Without a full-width label, Android can size the
+  // text narrower than it needs (so "Yes, block" wraps/clips to "Yes,") and leave it off-centre.
+  buttonLabelCentered: {
+    alignSelf: 'stretch',
+    textAlign: 'center',
+  },
   confirmButtonLabel: {
+    alignSelf: 'stretch',
+    textAlign: 'center',
     color: colors.textInverse,
     fontWeight: '700',
   },
