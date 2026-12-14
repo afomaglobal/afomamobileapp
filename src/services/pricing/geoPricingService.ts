@@ -385,7 +385,10 @@ export async function updateLoginPricingFromCountry(
 ): Promise<{ userInfo: UserPricingInfo; changed: boolean }> {
   const prev = await getStoredUserPricingInfo();
   const countryName = resolveLoginCountryName(loginCountry) ?? loginCountry.trim();
-  const currency = await resolveCurrencyForCountry(countryName);
+  const [currency, surCharge] = await Promise.all([
+    resolveCurrencyForCountry(countryName),
+    fetchSurchargeMap(countryName),
+  ]);
   const currencyRate = (await fetchCurrencyRate('CAD', currency)) ?? 1;
 
   const userInfo: UserPricingInfo = {
@@ -393,7 +396,7 @@ export async function updateLoginPricingFromCountry(
     country: countryName,
     currency,
     currencyRate,
-    surCharge: (await fetchSurchargeMap(countryName)) ?? undefined,
+    surCharge: surCharge ?? undefined,
   };
 
   const changed = hasPricingContextChanged(prev, userInfo);
@@ -471,18 +474,8 @@ export async function bootstrapPricingContext(options: {
   loginCountry?: string;
 }): Promise<PricingBootstrapResult> {
   if (options.isAuthenticated && options.loginCountry) {
-    let currentIp: string | undefined;
-    try {
-      currentIp = (await fetchGeoInfo()).ip;
-    } catch {
-      const stored = await getStoredUserPricingInfo();
-      currentIp = stored.ip;
-    }
-
-    const { userInfo, changed } = await updateLoginPricingFromCountry(
-      options.loginCountry,
-      currentIp,
-    );
+    // Signed in: the account country sets the currency. No IP lookup (it can take ~45 s).
+    const { userInfo, changed } = await updateLoginPricingFromCountry(options.loginCountry);
     return { userInfo, changed, usedStoredSnapshot: false };
   }
 

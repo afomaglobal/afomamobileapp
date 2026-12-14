@@ -40,7 +40,8 @@ export async function createProductShippingEstimate(
 export async function getUserShippingSurcharge(userCountry: string): Promise<UserSurchargeResponse> {
   return apiGet<UserSurchargeResponse>(
     '/shipping-config/user-surcharge',
-    { params: { userCountry } },
+    // Pricing waits for this; a slow server must not hold it up.
+    { params: { userCountry }, timeout: 8000 },
     'Failed to load user shipping surcharge',
   );
 }

@@ -51,6 +51,8 @@ export function PricingProvider({ children }: { children: ReactNode }) {
   const [isPricingReady, setIsPricingReady] = useState(false);
   const bootstrapStartedRef = useRef(false);
   const prevAuthenticatedRef = useRef<boolean | null>(null);
+  /** Each pricing lookup takes a number; only the newest one may apply (a slow guest lookup must not undo sign-in). */
+  const pricingRunRef = useRef(0);
 
   const applyPricingUpdate = useCallback((nextInfo: UserPricingInfo, changed: boolean) => {
     setUserInfo((prev) => {
@@ -65,19 +67,23 @@ export function PricingProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const refreshPricing = useCallback(async () => {
-    if (isAuthenticated && user) {
-      const loginCountry = resolveLoginCountry(user);
-      if (loginCountry) {
-        const { userInfo: nextInfo, changed } = await updateLoginPricingFromCountry(loginCountry);
-        applyPricingUpdate(nextInfo, changed);
-        return;
-      }
+  /** Re-prices for the current account (or guest). Returns false when a newer lookup took over. */
+  const runPricingRefresh = useCallback(async (): Promise<boolean> => {
+    const run = ++pricingRunRef.current;
+    const loginCountry = isAuthenticated && user ? resolveLoginCountry(user) : undefined;
+    const { userInfo: nextInfo, changed } = loginCountry
+      ? await updateLoginPricingFromCountry(loginCountry)
+      : await refreshGuestGeoPricing();
+    if (run !== pricingRunRef.current) {
+      return false;
     }
-
-    const { userInfo: nextInfo, changed } = await refreshGuestGeoPricing();
     applyPricingUpdate(nextInfo, changed);
+    return true;
   }, [applyPricingUpdate, isAuthenticated, user]);
+
+  const refreshPricing = useCallback(async () => {
+    await runPricingRefresh();
+  }, [runPricingRefresh]);
 
   useEffect(() => {
     if (isLoading || bootstrapStartedRef.current) {
@@ -95,6 +101,7 @@ export function PricingProvider({ children }: { children: ReactNode }) {
 
       // First launch: wait for detection, but never longer than this (then CAD).
       const fallbackTimer = setTimeout(() => setIsPricingReady(true), PRICING_DETECT_TIMEOUT_MS);
+      const run = ++pricingRunRef.current;
       try {
         const loginCountry =
           isAuthenticated && user ? resolveLoginCountry(user) : undefined;
@@ -102,12 +109,17 @@ export function PricingProvider({ children }: { children: ReactNode }) {
           isAuthenticated,
           loginCountry,
         });
-        applyPricingUpdate(result.userInfo, result.changed);
+        // Signed in (or out) while this ran: that newer lookup decides the currency.
+        if (run === pricingRunRef.current) {
+          applyPricingUpdate(result.userInfo, result.changed);
+        }
       } catch {
         // Detection failed: show cached pricing, or CAD.
       } finally {
         clearTimeout(fallbackTimer);
-        setIsPricingReady(true);
+        if (run === pricingRunRef.current) {
+          setIsPricingReady(true);
+        }
       }
     })();
   }, [applyPricingUpdate, isAuthenticated, isLoading, user]);
@@ -125,8 +137,23 @@ export function PricingProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    void refreshPricing();
-  }, [isAuthenticated, isLoading, refreshPricing]);
+    // The currency is about to change: show price skeletons, not the old currency's prices.
+    setIsPricingReady(false);
+    const fallbackTimer = setTimeout(() => setIsPricingReady(true), PRICING_DETECT_TIMEOUT_MS);
+    void (async () => {
+      let applied = true;
+      try {
+        applied = await runPricingRefresh();
+      } catch {
+        // Keep the current pricing.
+      } finally {
+        if (applied) {
+          clearTimeout(fallbackTimer);
+          setIsPricingReady(true);
+        }
+      }
+    })();
+  }, [isAuthenticated, isLoading, runPricingRefresh]);
 
   const value = useMemo(
     () => ({
