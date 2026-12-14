@@ -4,6 +4,7 @@ import type {
   SaveSellerShippingConfigRequest,
   SellerShippingConfig,
 } from '../types/sellerShipping';
+import type { AfomaStandardRates } from '../utils/sellerDeliveryUtils';
 
 /** GET /seller/shipping-config/{sellerId} */
 export async function getSellerShippingConfig(sellerId: string): Promise<SellerShippingConfig> {
@@ -34,4 +35,14 @@ export async function getDefaultShippingZones(): Promise<DefaultShippingZone[]> 
     'Failed to load default zones',
   );
   return Array.isArray(res?.zones) ? res.zones : [];
+}
+
+/** GET /settings/public/afoma-standard-delivery — AFOMA Standard rates (naira), set by admins. */
+export async function getAfomaStandardRates(): Promise<AfomaStandardRates | null> {
+  const res = await apiGet<{ rates?: AfomaStandardRates }>(
+    '/settings/public/afoma-standard-delivery',
+    undefined,
+    'Failed to load AFOMA Standard rates',
+  );
+  return res?.rates?.same_state && res?.rates?.other_states ? res.rates : null;
 }

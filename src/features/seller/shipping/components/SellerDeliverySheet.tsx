@@ -16,11 +16,10 @@ import type {
   SellerDeliveryRatePlan,
 } from '../types/sellerShipping';
 import {
-  AFOMA_STANDARD as STD,
   DEFAULT_INCLUDED_WEIGHT_KG,
   INCLUDED_WEIGHT_OPTIONS_KG,
-  afomaOtherStateFee,
-  afomaSameStateFee,
+  afomaZoneFee,
+  describeZone,
   defaultDomesticOptions,
   domesticSteps,
   extraWeightSteps,
@@ -33,7 +32,9 @@ import {
   pickupFromProfile,
   validateDomesticStep,
   type DomesticStep,
+  type AfomaStandardRates,
 } from '../utils/sellerDeliveryUtils';
+import { useAfomaStandardRates } from '../hooks/useAfomaStandardRates';
 import {
   CheckList,
   ChoiceCard,
@@ -90,13 +91,15 @@ const LEGACY_METHOD_LABEL: Partial<Record<DomesticPricingMethod, string>> = {
   base_plus_kg: 'Base fee + price per kg',
 };
 
-const RATE_PLANS: { value: SellerDeliveryRatePlan; title: string; body: string; hint?: string; badge?: string }[] = [
+const ratePlans = (
+  std: AfomaStandardRates,
+): { value: SellerDeliveryRatePlan; title: string; body: string; hint?: string; badge?: string }[] => [
   {
     value: 'afoma_standard',
     title: 'AFOMA Standard',
     badge: 'Recommended',
     body: 'AFOMA sets your delivery prices, so there is nothing to enter. You still deliver the orders yourself.',
-    hint: `Your state: ${naira(STD.sameState.perKm)} per km. Other states: from ${naira(STD.otherStates.firstKg)}, by weight.`,
+    hint: `Your state: ${naira(std.same_state.per_km)} per km. Other states: ${naira(std.other_states.per_km)} per km. Plus extra weight.`,
   },
   {
     value: 'own',
@@ -105,18 +108,15 @@ const RATE_PLANS: { value: SellerDeliveryRatePlan; title: string; body: string; 
   },
 ];
 
-const OTHER_STATES: { value: OtherStatesMode; title: string; body: string }[] = [
+const otherStatesChoices = (std: AfomaStandardRates): { value: OtherStatesMode; title: string; body: string }[] => [
   { value: 'own', title: 'My own price by weight', body: 'You set the price for the first 1 kg and for each extra kg, whatever the distance.' },
-  {
-    value: 'afoma',
-    title: "Use AFOMA's other-state price",
-    body: `${naira(STD.otherStates.firstKg)} for the first 1 kg, then ${naira(STD.otherStates.perExtraKg)} for each extra kg.`,
-  },
+  { value: 'afoma', title: "Use AFOMA's other-state rate", body: `${describeZone(std.other_states)}.` },
   { value: 'none', title: "I don't deliver to other states", body: "Buyers outside your state can't choose Seller Delivery." },
 ];
+const EXAMPLE_OTHER_KM = 760;
 const OTHER_STATES_LABEL: Record<string, string> = {
   own: 'Your price by weight',
-  afoma: "AFOMA's other-state price",
+  afoma: "AFOMA's other-state rate",
   none: 'Not delivering',
 };
 
@@ -213,8 +213,7 @@ export function SellerDeliverySheet({
   const steps = domesticSteps(o, offerStandard);
   const step = steps[Math.min(stepIdx, steps.length - 1)];
   const standard = o.rate_plan === 'afoma_standard';
-  const sellerStateCode = o.pickup?.stateCode || profile?.stateCode || '';
-  const sellerState = states.find((s) => s.value === sellerStateCode)?.label ?? 'your state';
+  const std = useAfomaStandardRates(visible && offerStandard);
   const otherMode = o.other_states?.mode ?? '';
   const setOther = (patch: Partial<OtherStatesPricing>) =>
     set({ other_states: { mode: otherMode, ...o.other_states, ...patch } });
@@ -262,7 +261,7 @@ export function SellerDeliverySheet({
     <StepSheet
       visible={visible}
       title={
-        step === 'method' && o.coverage_type !== 'local' ? `How do you price delivery within ${sellerState}?` : STEP_TITLE[step]
+        step === 'method' && o.coverage_type !== 'local' ? 'How do you price delivery within your state?' : STEP_TITLE[step]
       }
       stepLabel={`Domestic Seller Delivery · Step ${stepIdx + 1} of ${steps.length}`}
       error={error}
@@ -274,7 +273,7 @@ export function SellerDeliverySheet({
     >
       {step === 'plan' ? (
         <View style={partStyles.stack}>
-          {RATE_PLANS.map((p) => (
+          {ratePlans(std).map((p) => (
             <ChoiceCard
               key={p.value}
               selected={o.rate_plan === p.value}
@@ -297,19 +296,32 @@ export function SellerDeliverySheet({
           <AppText variant="bodySmall">
             AFOMA sets these prices, so there is nothing to enter. You deliver nationwide; buyers see the fee at checkout.
           </AppText>
-          <Notice tone="info" title={`Buyers in ${sellerState}`}>
-            <ReviewRow label="Price per km of road distance" value={naira(STD.sameState.perKm)} />
-            <ReviewRow label="Price covers orders up to" value={`${STD.sameState.includedKg} kg`} />
-            <ReviewRow label="Each extra 0.1 kg" value={naira(STD.sameState.extraPerTenthKg)} />
-          </Notice>
-          <Notice tone="info" title="Buyers in other states, any distance">
-            <ReviewRow label="First 1 kg" value={naira(STD.otherStates.firstKg)} />
-            <ReviewRow label="Each extra kg" value={naira(STD.otherStates.perExtraKg)} />
-          </Notice>
+          {(
+            [
+              ['Buyers in your state', std.same_state],
+              ['Buyers in other states', std.other_states],
+            ] as const
+          ).map(([label, z]) => (
+            <Notice key={label} tone="info" title={label}>
+              <ReviewRow label="Price per km of road distance" value={naira(z.per_km)} />
+              <ReviewRow label="Price covers orders up to" value={`${z.included_weight_kg} kg`} />
+              <ReviewRow
+                label="Each extra 0.1 kg"
+                value={`${naira(z.extra_weight_fee)}${z.extra_weight_per_km > 0 ? ` per ${z.extra_weight_per_km} km` : ''}`}
+              />
+            </Notice>
+          ))}
           <Notice tone="info" title="Examples">
-            <ReviewRow label={`0.5 kg, 12 km in ${sellerState}`} value={naira(afomaSameStateFee(12, 0.5))} />
-            <ReviewRow label={`3 kg, 25 km in ${sellerState}`} value={naira(afomaSameStateFee(25, 3))} />
-            <ReviewRow label="3 kg to another state" value={naira(afomaOtherStateFee(3))} />
+            <ReviewRow label="0.5 kg, 12 km, same state" value={naira(afomaZoneFee(std.same_state, 12, 0.5))} />
+            <ReviewRow label="3 kg, 25 km, same state" value={naira(afomaZoneFee(std.same_state, 25, 3))} />
+            <ReviewRow
+              label={`1 kg, ${EXAMPLE_OTHER_KM} km, another state`}
+              value={naira(afomaZoneFee(std.other_states, EXAMPLE_OTHER_KM, 1))}
+            />
+            <ReviewRow
+              label={`3 kg, ${EXAMPLE_OTHER_KM} km, another state`}
+              value={naira(afomaZoneFee(std.other_states, EXAMPLE_OTHER_KM, 3))}
+            />
           </Notice>
           <AppText variant="caption">
             {`Order weight is every product's weight × quantity. A product without a weight counts as 0.5 kg, so keep your product weights up to date.${
@@ -324,9 +336,9 @@ export function SellerDeliverySheet({
       {step === 'other' ? (
         <View style={partStyles.stack}>
           <AppText variant="bodySmall">
-            Your distance price is for buyers in {sellerState}. Choose what buyers in other states pay.
+            Your distance price is for buyers in your own state. Choose what buyers in other states pay.
           </AppText>
-          {OTHER_STATES.filter((x) => x.value !== 'afoma' || offerStandard).map((x) => (
+          {otherStatesChoices(std).filter((x) => x.value !== 'afoma' || offerStandard).map((x) => (
             <ChoiceCard
               key={x.value}
               selected={otherMode === x.value}
@@ -572,14 +584,8 @@ export function SellerDeliverySheet({
         <View style={partStyles.stack}>
           <ReviewRow label="Pricing" value="AFOMA Standard" />
           <ReviewRow label="Coverage" value="Nationwide" />
-          <ReviewRow
-            label={`In ${sellerState}`}
-            value={`${naira(STD.sameState.perKm)} per km, up to ${STD.sameState.includedKg} kg, then ${naira(STD.sameState.extraPerTenthKg)} per extra 0.1 kg`}
-          />
-          <ReviewRow
-            label="Other states"
-            value={`${naira(STD.otherStates.firstKg)} first 1 kg + ${naira(STD.otherStates.perExtraKg)} per extra kg`}
-          />
+          <ReviewRow label="Your state" value={describeZone(std.same_state)} />
+          <ReviewRow label="Other states" value={describeZone(std.other_states)} />
           <ReviewRow label="Charged" value="Once per order" />
           <Notice tone="info">
             You deliver these orders yourself. Remember to save your shipping settings after this step.

@@ -148,31 +148,48 @@ export function needsDistance(o: SellerDeliveryOptions): boolean {
 }
 
 /**
- * AFOMA Standard Seller Delivery rates, in naira. Same numbers as the backend's AFOMA_STANDARD
- * (helpers/sellerDelivery.js), which is what checkout charges: keep them in step.
+ * AFOMA Standard Seller Delivery rates, in naira. Admins change them on the website; the app
+ * loads the live values (hooks/useAfomaStandardRates.ts). These defaults show until they load.
+ * Each zone: distance × per_km + each started 0.1 kg above included_weight_kg × extra_weight_fee,
+ * once per order (extra_weight_per_km 0) or for every started extra_weight_per_km of distance.
  */
-export const AFOMA_STANDARD = {
-  sameState: { perKm: 260, includedKg: 1, extraPerTenthKg: 10 },
-  otherStates: { firstKg: 7500, perExtraKg: 1500 },
-} as const;
+export interface AfomaZoneRates {
+  per_km: number;
+  included_weight_kg: number;
+  extra_weight_fee: number;
+  extra_weight_per_km: number;
+}
+export interface AfomaStandardRates {
+  same_state: AfomaZoneRates;
+  other_states: AfomaZoneRates;
+}
+export const DEFAULT_AFOMA_STANDARD: AfomaStandardRates = {
+  same_state: { per_km: 260, included_weight_kg: 1, extra_weight_fee: 10, extra_weight_per_km: 0 },
+  other_states: { per_km: 15, included_weight_kg: 1, extra_weight_fee: 5, extra_weight_per_km: 100 },
+};
 
-/** Started whole kg above 1 kg. */
-export function extraKgAboveOne(weightKg: number): number {
-  const over = Math.round((Number(weightKg) || 0) * 1000) - 1000;
-  return over > 0 ? Math.ceil(over / 1000) : 0;
+/** AFOMA Standard fee in naira for one zone. */
+export function afomaZoneFee(zone: AfomaZoneRates, distanceKm: number, weightKg: number): number {
+  const overG = Math.round((Number(weightKg) || 0) * 1000) - Math.round((Number(zone.included_weight_kg) || 0) * 1000);
+  const steps = overG > 0 ? Math.ceil(overG / 100) : 0;
+  const per = Number(zone.extra_weight_per_km) || 0;
+  const km = Number(distanceKm) || 0;
+  const blocks = per > 0 && km > 0 ? Math.ceil(Math.round(km * 1000) / Math.round(per * 1000)) : 1;
+  return Math.ceil(km * zone.per_km + blocks * steps * zone.extra_weight_fee - 1e-9);
 }
 
-export function afomaSameStateFee(distanceKm: number, weightKg: number): number {
-  const s = AFOMA_STANDARD.sameState;
-  return Math.ceil(distanceKm * s.perKm + extraWeightSteps(weightKg, s.includedKg) * s.extraPerTenthKg - 1e-9);
-}
+export const naira = (n: number) => `₦${Number(n || 0).toLocaleString('en', { maximumFractionDigits: 2 })}`;
 
-export function afomaOtherStateFee(weightKg: number): number {
-  const o = AFOMA_STANDARD.otherStates;
-  return o.firstKg + extraKgAboveOne(weightKg) * o.perExtraKg;
+/** "₦15 per km, covers up to 1 kg, then ₦5 per extra 0.1 kg for every 100 km" */
+export function describeZone(zone: AfomaZoneRates): string {
+  const extra =
+    zone.extra_weight_fee > 0
+      ? `, then ${naira(zone.extra_weight_fee)} per extra 0.1 kg${
+          zone.extra_weight_per_km > 0 ? ` for every ${Number(zone.extra_weight_per_km).toLocaleString('en')} km` : ''
+        }`
+      : '';
+  return `${naira(zone.per_km)} per km, covers up to ${zone.included_weight_kg} kg${extra}`;
 }
-
-export const naira = (n: number) => `₦${Number(n).toLocaleString('en')}`;
 
 export type DomesticStep = 'plan' | 'standard' | 'coverage' | 'pickup' | 'method' | 'rates' | 'other' | 'review';
 
