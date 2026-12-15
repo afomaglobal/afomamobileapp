@@ -4,6 +4,7 @@ import { AppBadge } from '../../../components/ui/AppBadge';
 import { shadows, spacing } from '../../../design-system';
 import type { Product } from '../../../services/types/product';
 import { isServiceProduct } from '../../services/utils/isServiceProduct';
+import { isOnlineService, serviceLengthLabel } from '../../services/utils/serviceTypes';
 
 export interface ListingTypeCornerBadgeProps {
   product: Product;
@@ -25,8 +26,8 @@ export function ListingTypeCornerBadge({ product, style }: ListingTypeCornerBadg
 
 function getImageCaptionLabel(product: Product): string | null {
   if (isServiceProduct(product)) {
-    const duration = product.serviceDetails?.durationMinutes;
-    return duration ? `${duration} min` : null;
+    const parts = [serviceLengthLabel(product, { short: true }), isOnlineService(product) ? 'Online' : ''];
+    return parts.filter(Boolean).join(' · ') || null;
   }
 
   if (product.productType === 'Downloadable') {

@@ -83,7 +83,7 @@ export function AdminOrderDetailLineRow({ order, line }: AdminOrderDetailLineRow
         <AppText variant="bodyMedium" numberOfLines={2} style={styles.name}>
           {product ? getProductDisplayName(product) : 'Product'}
         </AppText>
-        {isServiceLine ? <ServiceAppointmentDetails line={line} /> : null}
+        {isServiceLine ? <ServiceAppointmentDetails line={line} viewer="admin" /> : null}
         {!isServiceLine && variantLabel ? (
           <AppText variant="bodySmall" color="textSecondary" numberOfLines={2}>
             {variantLabel}

@@ -27,7 +27,7 @@ import { invalidateMarketplaceCatalog } from '../../../services/cache/marketplac
 import { useProductImages } from '../../seller/products/hooks/useProductImages';
 import { mapImagesFromProduct } from '../../seller/products/utils/productFormMappers';
 import { fetchSellerStaffManage } from '../api/serviceBookingApi';
-import type { ServiceStaffMember } from '../types/service';
+import type { ServiceDetails, ServiceStaffMember } from '../types/service';
 import {
   createEmptyServiceProductForm,
   type ServiceProductFormValues,
@@ -35,6 +35,7 @@ import {
 import { buildServiceProductPayload } from '../utils/serviceProductPayload';
 import { createDefaultWeeklyHours } from '../utils/serviceBookingConstants';
 import { normalizeServiceAddOnsFromApi } from '../utils/serviceAddOns';
+import { serviceTypeFormValues } from '../utils/serviceTypeForm';
 import type { Product } from '../../../services/types/product';
 import type { AdminProductAiPrefill } from '../../admin/product-management/types/adminProductAiPrefill';
 import {
@@ -64,7 +65,8 @@ function mapProductToServiceForm(product: Product): ServiceProductFormValues {
     priceType: sd?.priceType ?? 'fixed',
     serviceLocation: sd?.serviceLocation ?? 'at_salon',
     acceptOnlinePayment: Boolean(sd?.acceptOnlinePayment),
-    scheduleMode: sd?.scheduleMode === 'custom' ? 'custom' : 'inherit',
+    ...serviceTypeFormValues(sd as ServiceDetails | undefined),
+    scheduleMode: sd?.scheduleMode ?? 'inherit',
     customWeeklyHours: sd?.customWeeklyHours?.length
       ? (sd.customWeeklyHours as WeeklyHourRow[])
       : createDefaultWeeklyHours(),

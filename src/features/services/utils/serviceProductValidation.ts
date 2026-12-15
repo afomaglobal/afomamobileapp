@@ -1,5 +1,6 @@
 import type { StandardProductImageEntry } from '../../seller/products/types/standardProductForm';
 import type { ServiceProductFormValues } from '../types/serviceProductForm';
+import { sessionsError } from './serviceTypeForm';
 import { SERVICE_MIN_IMAGES, type ServiceWizardStepId } from './serviceProductConstants';
 
 const INTEGER_PATTERN = /^[0-9]+$/;
@@ -41,7 +42,14 @@ export function validateServiceProductStep(
     }
     case 'booking': {
       const duration = values.durationMinutes.trim();
-      if (!duration) {
+      if (values.scheduleMode === 'fixed_dates') {
+        const message = sessionsError(values.sessions);
+        if (message) {
+          errors.sessions = message;
+        }
+      } else if (values.priceType === 'hourly') {
+        // The hours come from a list, so there is nothing to check.
+      } else if (!duration) {
         errors.durationMinutes = 'Required';
       } else if (!INTEGER_PATTERN.test(duration) || Number(duration) <= 0) {
         errors.durationMinutes = 'Enter a valid duration in minutes';

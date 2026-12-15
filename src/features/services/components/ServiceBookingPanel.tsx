@@ -17,6 +17,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
+import { QuantityStepper } from '../../../components/ecommerce/QuantityStepper';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../design-system';
 import type { PdpTheme } from '../../../design-system/pdpTheme';
@@ -26,6 +27,7 @@ import type { CartMap } from '../../../services/types/cart';
 import { fetchBookableStaff, fetchServiceSlots } from '../api/serviceBookingApi';
 import type {
   ServiceAddOn,
+  ServiceSessionSlot,
   ServiceSlot,
   ServiceSlotSelectionHold,
   ServiceStaffMember,
@@ -48,6 +50,42 @@ import {
   getServiceDisplayPricing,
 } from '../utils/serviceDisplayPricing';
 import { findActiveDuplicateAppointmentInCart, appointmentSlotKeyFromHold } from '../utils/serviceCartLine';
+import {
+  formatHours,
+  formatPlaces,
+  HOUR_STEP,
+  hourLimits,
+  isFixedDateService,
+  isHourlyService,
+  isOnlineService,
+  viewerDateTime,
+} from '../utils/serviceTypes';
+
+/** A start time as shown, plus the provider's own date and time for the order. */
+type ShownSlot = ServiceSlot & { provider?: { date: string; time: string } };
+type ShownSession = ServiceSessionSlot & ShownSlot;
+
+/** An online service has no place, so its times are shown on the buyer's own clock. */
+function onBuyerClock<T extends ServiceSlot>(slot: T): T & ShownSlot {
+  const start = viewerDateTime(slot.startsAt);
+  const end = viewerDateTime(slot.endsAt);
+  return {
+    ...slot,
+    provider: { date: slot.date, time: slot.time },
+    date: start.date,
+    time: start.time,
+    endDate: end.date,
+    endTime: end.time,
+  };
+}
+
+/** "Sat, May 4, 2027 · 10:00 to 13:00", or both days when it ends on another one. */
+function sessionLabel(session: ShownSession): string {
+  const day = (key: string) => formatBookingDateLabel(key, true);
+  return session.endDate && session.endDate !== session.date
+    ? `${day(session.date)} ${session.time} to ${day(session.endDate)} ${session.endTime}`
+    : `${day(session.date)} · ${session.time} to ${session.endTime}`;
+}
 
 export interface ServiceBookingPanelProps {
   service: Product;
@@ -70,8 +108,8 @@ export type ServiceBookingPanelRef = {
   submitAddToCart: () => Promise<void>;
 };
 
-function groupSlotsByDate(slots: ServiceSlot[]): Record<string, ServiceSlot[]> {
-  return slots.reduce<Record<string, ServiceSlot[]>>((acc, slot) => {
+function groupSlotsByDate(slots: ShownSlot[]): Record<string, ShownSlot[]> {
+  return slots.reduce<Record<string, ShownSlot[]>>((acc, slot) => {
     if (!acc[slot.date]) {
       acc[slot.date] = [];
     }
@@ -80,7 +118,15 @@ function groupSlotsByDate(slots: ServiceSlot[]): Record<string, ServiceSlot[]> {
   }, {});
 }
 
-function formatBookingDateLabel(dateKey: string): string {
+/** "2027-01" as "Jan 2027". */
+function formatBookingMonthLabel(monthKey: string): string {
+  const [year, month] = monthKey.split('-').map(Number);
+  return new Intl.DateTimeFormat('en-CA', { month: 'short', year: 'numeric' }).format(
+    new Date(year, month - 1, 1),
+  );
+}
+
+function formatBookingDateLabel(dateKey: string, withYear = false): string {
   const parts = dateKey.split('-').map((part) => Number(part));
   if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) {
     return dateKey;
@@ -91,6 +137,7 @@ function formatBookingDateLabel(dateKey: string): string {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
+    ...(withYear ? { year: 'numeric' as const } : {}),
   }).format(date);
 }
 
@@ -109,7 +156,7 @@ function formatAddOnPillLabel(
     extras.push(`+${currencyLabel} ${formatServiceAmount(display)}`);
   }
   const minutes = Math.max(0, parseInt(String(addon.extraMinutes), 10) || 0);
-  if (minutes > 0) {
+  if (minutes > 0 && !isFixedDateService(service)) {
     extras.push(`+${minutes} min`);
   }
   return extras.length ? `${name} · ${extras.join(' · ')}` : name;
@@ -148,6 +195,10 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
   const productId = service._id;
   const priceType = service.serviceDetails?.priceType || 'fixed';
   const configuredLocation = service.serviceDetails?.serviceLocation || 'at_salon';
+  const hourly = isHourlyService(service);
+  const fixedDates = isFixedDateService(service);
+  const online = isOnlineService(service);
+  const { min: minHours, max: maxHours } = hourLimits(service);
   const availableAddOns = useMemo(() => getActiveServiceAddOns(service), [service]);
   const displayPricing = getServiceDisplayPricing(service, userInfo);
 
@@ -157,11 +208,16 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
   const [usesStaff, setUsesStaff] = useState(false);
   const [selectedStaffId, setSelectedStaffId] = useState('');
   const [loadingStaff, setLoadingStaff] = useState(true);
-  const [slots, setSlots] = useState<ServiceSlot[]>([]);
+  const [slots, setSlots] = useState<ShownSlot[]>([]);
+  const [sessions, setSessions] = useState<ShownSession[]>([]);
+  const [selectedSession, setSelectedSession] = useState<ShownSession | null>(null);
+  const [hours, setHours] = useState(minHours);
+  const [places, setPlaces] = useState(1);
+  const slotsRequest = useRef(0);
   const [timezone, setTimezone] = useState('UTC');
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
-  const [selectedSlot, setSelectedSlot] = useState<ServiceSlot | null>(null);
+  const [selectedSlot, setSelectedSlot] = useState<ShownSlot | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -171,8 +227,11 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     setSelectedStaffId('');
     setSelectedDate(null);
     setSelectedSlot(null);
+    setSelectedSession(null);
+    setHours(minHours);
+    setPlaces(1);
     setNotice(null);
-  }, [productId]);
+  }, [productId, minHours]);
 
   useEffect(() => {
     if (configuredLocation === 'at_salon') {
@@ -190,19 +249,22 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
   );
 
   const pricing = useMemo(
-    () => computeServiceBookingTotal(service, selectedAddOnIds, userInfo),
-    [service, selectedAddOnIds, userInfo],
+    () => computeServiceBookingTotal(service, selectedAddOnIds, userInfo, hours),
+    [service, selectedAddOnIds, userInfo, hours],
   );
 
-  const displayTotal = roundDisplayAmount(
+  const displayUnit = roundDisplayAmount(
     pricing.total * (displayPricing.conversionRate || 1),
     displayPricing.currencyLabel,
   );
+  const displayTotal = roundDisplayAmount(displayUnit * places, displayPricing.currencyLabel);
   const locationReady =
     !customerMustPickServiceLocation(configuredLocation) || Boolean(resolvedFulfillment);
 
   useEffect(() => {
-    if (!sellerId || !productId) {
+    // The seller runs a training on a set date, so there is nobody to choose.
+    if (!sellerId || !productId || fixedDates) {
+      setUsesStaff(false);
       setLoadingStaff(false);
       return;
     }
@@ -234,7 +296,10 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     return () => {
       cancelled = true;
     };
-  }, [sellerId, productId]);
+  }, [sellerId, productId, fixedDates]);
+
+  // Add-ons don't change a training's dates, so choosing one must not reload them.
+  const slotAddOnKey = fixedDates ? '' : selectedAddOnIds.join(',');
 
   const loadSlots = useCallback(async () => {
     if (!sellerId || !productId || loadingStaff || !locationReady) {
@@ -244,21 +309,36 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
       setSlots([]);
       return;
     }
+    // Hours can change faster than the answers arrive: only the latest request counts.
+    const request = ++slotsRequest.current;
+    const isLatest = () => request === slotsRequest.current;
     setLoadingSlots(true);
     try {
       const data = await fetchServiceSlots({
         sellerId,
         productId,
         staffId: usesStaff ? selectedStaffId : undefined,
-        addOnIds: selectedAddOnIds,
+        addOnIds: slotAddOnKey ? slotAddOnKey.split(',') : [],
+        hours: hourly ? hours : undefined,
       });
-      setSlots(data.slots ?? []);
+      if (!isLatest()) {
+        return;
+      }
+      const nextSlots = data.slots ?? [];
+      const nextSessions = data.sessions ?? [];
+      setSlots(online ? nextSlots.map(onBuyerClock) : nextSlots);
+      setSessions(online ? nextSessions.map(onBuyerClock) : nextSessions);
       setTimezone(data.timezone ?? 'UTC');
     } catch {
+      if (!isLatest()) {
+        return;
+      }
       setSlots([]);
       setNotice('Could not load available times. Try again.');
     } finally {
-      setLoadingSlots(false);
+      if (isLatest()) {
+        setLoadingSlots(false);
+      }
     }
   }, [
     sellerId,
@@ -267,7 +347,10 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     locationReady,
     usesStaff,
     selectedStaffId,
-    selectedAddOnIds,
+    slotAddOnKey,
+    hourly,
+    hours,
+    online,
   ]);
 
   useEffect(() => {
@@ -276,6 +359,13 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
 
   const slotsByDate = useMemo(() => groupSlotsByDate(slots), [slots]);
   const availableDates = useMemo(() => Object.keys(slotsByDate).sort(), [slotsByDate]);
+  const availableMonths = useMemo(
+    () => [...new Set(availableDates.map((date) => date.slice(0, 7)))],
+    [availableDates],
+  );
+  const [pickedMonth, setPickedMonth] = useState<string | null>(null);
+  const shownMonth =
+    pickedMonth && availableMonths.includes(pickedMonth) ? pickedMonth : availableMonths[0];
 
   const buildSelection = (): ServiceSlotSelectionHold | null => {
     if (!locationReady) {
@@ -286,17 +376,26 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
       setNotice('Select a team member.');
       return null;
     }
-    if (!selectedSlot) {
-      setNotice('Select a time slot.');
+    const chosen = fixedDates ? selectedSession : selectedSlot;
+    if (!chosen) {
+      setNotice(fixedDates ? 'Choose a date.' : 'Select a time slot.');
       return null;
     }
     const staffMember = staffOptions.find((s) => String(s._id) === selectedStaffId);
-    const durationMinutes = computeEffectiveServiceDurationMinutes(service, pricing.addOnExtraMinutes);
+    const durationMinutes = computeEffectiveServiceDurationMinutes(
+      service,
+      pricing.addOnExtraMinutes,
+      hours,
+    );
     return {
-      startsAt: selectedSlot.startsAt,
-      endsAt: selectedSlot.endsAt,
+      startsAt: chosen.startsAt,
+      endsAt: chosen.endsAt,
       staffId: usesStaff ? selectedStaffId : null,
       serviceFulfillment: resolvedFulfillment,
+      ...(hourly ? { hours } : {}),
+      ...(fixedDates && selectedSession
+        ? { sessionId: selectedSession.sessionId, places, placesLeft: selectedSession.placesLeft }
+        : {}),
       selectedAddOns: pricing.selectedAddOns,
       priceSnapshot: {
         amount: pricing.total,
@@ -307,8 +406,8 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
         currency: service.currency || 'CAD',
       },
       display: {
-        date: selectedSlot.date,
-        time: selectedSlot.time,
+        date: (chosen.provider ?? chosen).date,
+        time: (chosen.provider ?? chosen).time,
         timezone,
         staffName: staffMember?.displayName,
       },
@@ -319,7 +418,11 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     const slotKey = appointmentSlotKeyFromHold(selection, service);
     const duplicate = findActiveDuplicateAppointmentInCart(cart, slotKey);
     if (duplicate) {
-      setNotice('This appointment is already in your cart.');
+      setNotice(
+        fixedDates
+          ? 'This date is already in your cart. Change the places there.'
+          : 'This appointment is already in your cart.',
+      );
       return true;
     }
     return false;
@@ -335,7 +438,8 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     try {
       await onAddToCart(selection);
       setSelectedSlot(null);
-      setNotice('Appointment added to cart.');
+      setSelectedSession(null);
+      setNotice(fixedDates ? 'Added to cart.' : 'Appointment added to cart.');
     } catch (err) {
       setNotice(err instanceof Error ? err.message : 'Could not add to cart.');
     } finally {
@@ -353,8 +457,10 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     if (usesStaff && !selectedStaffId) {
       return false;
     }
-    return Boolean(selectedSlot);
+    return Boolean(fixedDates ? selectedSession : selectedSlot);
   }, [
+    fixedDates,
+    selectedSession,
     locationReady,
     priceType,
     selectedSlot,
@@ -369,6 +475,9 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     if (usesStaff && !selectedStaffId) {
       return 'Select provider';
     }
+    if (fixedDates) {
+      return selectedSession ? 'Add to Cart' : 'Select date';
+    }
     if (!selectedDate) {
       return 'Select date';
     }
@@ -378,8 +487,10 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     return 'Add to Cart';
   }, [
     configuredLocation,
+    fixedDates,
     locationReady,
     selectedDate,
+    selectedSession,
     selectedSlot,
     selectedStaffId,
     usesStaff,
@@ -409,7 +520,16 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     setSelectedAddOnIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
+    // Extra time changes which start times are free; a training date stays the same.
+    if (fixedDates) {
+      return;
+    }
     setSelectedDate(null);
+    setSelectedSlot(null);
+  };
+
+  const changeHours = (next: number) => {
+    setHours(next);
     setSelectedSlot(null);
   };
 
@@ -452,7 +572,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
   return (
     <View style={styles.bookingRoot}>
       <AppText variant="h3" style={sectionLabelStyle}>
-        Book appointment
+        {fixedDates ? 'Book your place' : 'Book appointment'}
       </AppText>
       {showPriceSummary ? (
         <AppText variant="bodyMedium" style={styles.priceLine}>
@@ -460,6 +580,31 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
             prefix: displayPricing.pricePrefix,
           })}
         </AppText>
+      ) : null}
+      {online ? (
+        <View style={[styles.noteBox, { borderColor: theme?.border ?? colors.border }]}>
+          <AppText variant="bodySmall">
+            This service is online. After you book, the provider sends you the link by email and on
+            your order page. Times are in your own timezone.
+          </AppText>
+        </View>
+      ) : null}
+
+      {hourly ? (
+        <View style={styles.section}>
+          <AppText variant="label" style={sectionLabelStyle}>
+            How many hours?
+          </AppText>
+          <QuantityStepper
+            value={hours}
+            text={formatHours(hours)}
+            name="hours"
+            min={minHours}
+            max={maxHours}
+            onDecrement={() => changeHours(Math.max(minHours, hours - HOUR_STEP))}
+            onIncrement={() => changeHours(Math.min(maxHours, hours + HOUR_STEP))}
+          />
+        </View>
       ) : null}
 
       {customerMustPickServiceLocation(configuredLocation) ? (
@@ -483,7 +628,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
       {availableAddOns.length ? (
         <View style={styles.section}>
           <AppText variant="label" style={sectionLabelStyle}>
-            Add-ons
+            {fixedDates ? 'Add-ons (added for each place)' : 'Add-ons'}
           </AppText>
           <View style={styles.chipRowWrap}>
             {availableAddOns.map((addon) => {
@@ -528,20 +673,107 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
         </View>
       ) : null}
 
+      {fixedDates ? (
+        <View style={styles.section}>
+          <AppText variant="label" style={sectionLabelStyle}>
+            Choose a date
+          </AppText>
+          {!online ? (
+            <AppText variant="caption" color="textMuted">
+              {`Times are in the provider's timezone (${timezone.replace(/_/g, ' ')}).`}
+            </AppText>
+          ) : null}
+          {loadingSlots ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : sessions.length === 0 ? (
+            <AppText variant="bodySmall" color="textMuted">
+              No upcoming dates right now. Please check back later.
+            </AppText>
+          ) : (
+            sessions.map((session) => {
+              const selected = selectedSession?.sessionId === session.sessionId;
+              const full = session.placesLeft < 1;
+              const labelStyle = getSelectionChipLabelStyle(theme, selected);
+              return (
+                <Pressable
+                  key={session.sessionId}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected, disabled: full }}
+                  disabled={full}
+                  onPress={() => {
+                    setSelectedSession(session);
+                    setPlaces((n) => Math.min(n, session.placesLeft));
+                  }}
+                  style={[
+                    getSelectionChipStyles(theme, selected),
+                    styles.sessionCard,
+                    full ? styles.sessionFull : null,
+                  ]}
+                >
+                  <AppText variant="bodySmall" style={labelStyle}>
+                    {sessionLabel(session)}
+                  </AppText>
+                  <AppText variant="caption" style={{ color: labelStyle.color }}>
+                    {full ? 'Fully booked' : `${formatPlaces(session.placesLeft)} left`}
+                  </AppText>
+                </Pressable>
+              );
+            })
+          )}
+        </View>
+      ) : null}
+
+      {selectedSession ? (
+        <View style={styles.section}>
+          <AppText variant="label" style={sectionLabelStyle}>
+            How many places?
+          </AppText>
+          <QuantityStepper
+            value={places}
+            text={formatPlaces(places)}
+            name="places"
+            max={selectedSession.placesLeft}
+            onDecrement={() => setPlaces((n) => Math.max(1, n - 1))}
+            onIncrement={() => setPlaces((n) => Math.min(selectedSession.placesLeft, n + 1))}
+          />
+        </View>
+      ) : null}
+
+      {fixedDates ? null : (
       <View style={styles.section}>
         <AppText variant="label" style={sectionLabelStyle}>
           Date
         </AppText>
-        {loadingSlots ? (
-          <ActivityIndicator color={colors.primary} />
-        ) : (
+        {!loadingSlots && availableMonths.length > 1 ? (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             style={styles.chipScrollBleed}
             contentContainerStyle={styles.chipRow}
           >
-            {availableDates.map((date) =>
+            {availableMonths.map((month) =>
+              renderChip(month, formatBookingMonthLabel(month), shownMonth === month, () => {
+                if (month === shownMonth) {
+                  return;
+                }
+                setPickedMonth(month);
+                setSelectedDate(null);
+                setSelectedSlot(null);
+              }),
+            )}
+          </ScrollView>
+        ) : null}
+        {loadingSlots ? (
+          <ActivityIndicator color={colors.primary} />
+        ) : (
+          <ScrollView
+            key={shownMonth}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={styles.chipScrollBleed}
+            contentContainerStyle={styles.chipRow}
+          >
+            {availableDates.filter((date) => date.startsWith(shownMonth)).map((date) =>
               renderChip(date, formatBookingDateLabel(date), selectedDate === date, () => {
                 setSelectedDate(date);
                 setSelectedSlot(null);
@@ -550,6 +782,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
           </ScrollView>
         )}
       </View>
+      )}
 
       {selectedDate ? (
         <View style={styles.section}>
@@ -569,6 +802,13 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
         </View>
       ) : null}
 
+      {hourly || fixedDates ? (
+        <AppText variant="bodyMedium" style={styles.total}>
+          {`Total: ${formatServicePriceLabel(displayPricing.currencyLabel, displayTotal)} for ${
+            hourly ? formatHours(hours) : formatPlaces(places)
+          }`}
+        </AppText>
+      ) : null}
     </View>
   );
 },
@@ -604,6 +844,23 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
     borderWidth: 1,
+  },
+  noteBox: {
+    padding: spacing.md,
+    borderRadius: radius.large,
+    borderWidth: 1,
+    backgroundColor: colors.surfaceMuted,
+  },
+  sessionCard: {
+    borderRadius: radius.large,
+    gap: 2,
+  },
+  sessionFull: {
+    opacity: 0.55,
+  },
+  total: {
+    color: colors.primary,
+    fontWeight: '700',
   },
   quoteBox: {
     padding: spacing.md,

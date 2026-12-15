@@ -1,6 +1,7 @@
 import type { Product } from '../../../services/types/product';
 import type { UserPricingInfo } from '../../../services/pricing/types';
 import { normalizeCurrencyCode, serviceUnitCad } from '../../../services/pricing/listingCurrencyDisplay';
+import { isHourlyService } from './serviceTypes';
 import type { ServiceAddOn, ServiceBookingAddOnSnapshot, ServiceBookingDetails } from '../types/service';
 
 export function getActiveServiceAddOns(service: Product | null | undefined): ServiceAddOn[] {
@@ -50,10 +51,12 @@ export function addOnPriceInCad(
   return raw;
 }
 
+/** Price of one booking (or one place) in CAD. `hours` only counts for an hourly service. */
 export function computeServiceBookingTotal(
   service: Product,
   selectedAddOnIds: string[] = [],
   viewer?: UserPricingInfo,
+  hours = 1,
 ): {
   base: number;
   addOnTotal: number;
@@ -61,7 +64,7 @@ export function computeServiceBookingTotal(
   selectedAddOns: ServiceBookingAddOnSnapshot[];
   addOnExtraMinutes: number;
 } {
-  const base = serviceUnitCad(service, viewer);
+  const base = serviceUnitCad(service, viewer) * (isHourlyService(service) ? hours : 1);
   const active = getActiveServiceAddOns(service);
   const ids = new Set(selectedAddOnIds.map(String));
   let addOnTotal = 0;
@@ -173,8 +176,11 @@ export function serializeServiceAddOnsForApi(addOns: ServiceAddOnDraft[]) {
 export function computeEffectiveServiceDurationMinutes(
   service: Product,
   addOnExtraMinutes = 0,
+  hours = 1,
 ): number {
-  const base = parseInt(String(service?.serviceDetails?.durationMinutes), 10) || 60;
+  const base = isHourlyService(service)
+    ? hours * 60
+    : parseInt(String(service?.serviceDetails?.durationMinutes), 10) || 60;
   const buffer = parseInt(String(service?.serviceDetails?.bufferMinutes), 10) || 0;
   return base + buffer + addOnExtraMinutes;
 }

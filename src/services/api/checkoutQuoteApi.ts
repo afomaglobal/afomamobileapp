@@ -14,6 +14,10 @@ export interface CheckoutQuoteLineRequest {
   bookingId?: string;
   /** Service add-ons chosen for this line; the server prices them. */
   addOnIds?: string[];
+  /** Hourly services: the hours booked. */
+  hours?: number;
+  /** Trainings: the chosen date; `quantity` is the places. */
+  sessionId?: string;
 }
 
 export interface CheckoutQuoteRequest {

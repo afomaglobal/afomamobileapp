@@ -23,19 +23,23 @@ import { discountedServicePrice, formatServicePriceLabel } from '../utils/servic
 import type { SellerStackParamList } from '../../../app/navigation/sellerTypes';
 import { navigateToSellerProductAiListing } from '../../seller/products/utils/sellerProductAiListingNavigation';
 import { ServiceAddOnsEditor } from './ServiceAddOnsEditor';
+import { ServiceSessionsEditor } from './ServiceSessionsEditor';
+import {
+  bookingWindowOptions,
+  HOUR_OPTIONS,
+  SERVICE_PRICE_TYPE_OPTIONS,
+  SERVICE_SCHEDULE_OPTIONS,
+  servicePriceUnit,
+} from '../utils/serviceTypeForm';
+import { formatHours, formatPlaces } from '../utils/serviceTypes';
 
 type Wizard = ReturnType<typeof useServiceProductWizard>;
-
-const PRICE_TYPES = [
-  { label: 'Fixed price', value: 'fixed' },
-  { label: 'From (starting at)', value: 'from' },
-  { label: 'Custom quote', value: 'custom_quote' },
-];
 
 const LOCATION_OPTIONS = [
   { label: 'Shop service', value: 'at_salon' },
   { label: 'Home service', value: 'mobile' },
-  { label: 'Both (customer chooses)', value: 'both' },
+  { label: 'Shop or home (customer chooses)', value: 'both' },
+  { label: 'Online (you send the link)', value: 'online' },
 ];
 
 export interface ServiceProductFormProps {
@@ -100,8 +104,17 @@ export function ServiceProductForm({
   const discountedPrice = wizard.values.addDiscount
     ? discountedServicePrice(enteredPrice, wizard.values.discountCode)
     : null;
-  const priceTypeLabel =
-    PRICE_TYPES.find((o) => o.value === wizard.values.priceType)?.label ?? wizard.values.priceType;
+  const fixedDates = wizard.values.scheduleMode === 'fixed_dates';
+  const hourly = !fixedDates && wizard.values.priceType === 'hourly';
+  const online = wizard.values.serviceLocation === 'online';
+  const priceUnit = servicePriceUnit(wizard.values);
+  const priceTypeLabel = fixedDates
+    ? 'Per place'
+    : SERVICE_PRICE_TYPE_OPTIONS.find((o) => o.value === wizard.values.priceType)?.label ??
+      wizard.values.priceType;
+  const lengthLabel = hourly
+    ? `${formatHours(Number(wizard.values.minHours))} to ${formatHours(Number(wizard.values.maxHours))}`
+    : `${wizard.values.durationMinutes} min`;
 
   const assignedStaff =
     wizard.values.staffIds.length > 0
@@ -176,13 +189,79 @@ export function ServiceProductForm({
       case 'booking':
         return (
           <View style={styles.stepContent}>
-            <AppInput
-              label="Duration (minutes) *"
-              value={wizard.values.durationMinutes}
-              onChangeText={(durationMinutes) => wizard.patchValues({ durationMinutes })}
-              keyboardType="number-pad"
-              error={wizard.fieldErrors.durationMinutes}
+            <SelectField
+              label="When"
+              value={wizard.values.scheduleMode}
+              options={SERVICE_SCHEDULE_OPTIONS}
+              onChange={(mode) =>
+                wizard.patchValues({
+                  scheduleMode: mode as typeof wizard.values.scheduleMode,
+                  ...(mode === 'custom' && !wizard.values.customWeeklyHours.length
+                    ? { customWeeklyHours: createDefaultWeeklyHours() }
+                    : {}),
+                })
+              }
             />
+            {fixedDates ? null : (
+              <SelectField
+                label="How far ahead can customers book?"
+                value={wizard.values.maxAdvanceDays}
+                options={bookingWindowOptions(wizard.values.maxAdvanceDays)}
+                onChange={(maxAdvanceDays) => wizard.patchValues({ maxAdvanceDays })}
+              />
+            )}
+            {fixedDates ? (
+              <ServiceSessionsEditor
+                sessions={wizard.values.sessions}
+                onChange={(sessions) => wizard.patchValues({ sessions })}
+                error={wizard.fieldErrors.sessions}
+              />
+            ) : (
+              <SelectField
+                label="Price type"
+                value={wizard.values.priceType}
+                options={SERVICE_PRICE_TYPE_OPTIONS}
+                onChange={(priceType) =>
+                  wizard.patchValues({ priceType: priceType as typeof wizard.values.priceType })
+                }
+              />
+            )}
+            {hourly ? (
+              <View style={styles.hoursRow}>
+                <SelectField
+                  label="Shortest booking"
+                  value={wizard.values.minHours}
+                  options={HOUR_OPTIONS}
+                  onChange={(minHours) =>
+                    wizard.patchValues({
+                      minHours,
+                      ...(Number(minHours) > Number(wizard.values.maxHours)
+                        ? { maxHours: minHours }
+                        : {}),
+                    })
+                  }
+                  containerStyle={styles.hoursField}
+                />
+                <SelectField
+                  label="Longest booking"
+                  value={wizard.values.maxHours}
+                  options={HOUR_OPTIONS.filter(
+                    (o) => Number(o.value) >= Number(wizard.values.minHours),
+                  )}
+                  onChange={(maxHours) => wizard.patchValues({ maxHours })}
+                  containerStyle={styles.hoursField}
+                />
+              </View>
+            ) : null}
+            {!fixedDates && !hourly ? (
+              <AppInput
+                label="Duration (minutes) *"
+                value={wizard.values.durationMinutes}
+                onChangeText={(durationMinutes) => wizard.patchValues({ durationMinutes })}
+                keyboardType="number-pad"
+                error={wizard.fieldErrors.durationMinutes}
+              />
+            ) : null}
             <SelectField
               label="Service location *"
               value={wizard.values.serviceLocation}
@@ -216,22 +295,6 @@ export function ServiceProductForm({
                 })}
               </View>
             ) : null}
-            <View style={styles.switchRow}>
-              <AppText variant="body">Custom hours for this service</AppText>
-              <Switch
-                value={wizard.values.scheduleMode === 'custom'}
-                onValueChange={(on) =>
-                  wizard.patchValues({
-                    scheduleMode: on ? 'custom' : 'inherit',
-                    customWeeklyHours: on
-                      ? wizard.values.customWeeklyHours.length
-                        ? wizard.values.customWeeklyHours
-                        : createDefaultWeeklyHours()
-                      : [],
-                  })
-                }
-              />
-            </View>
             {wizard.values.scheduleMode === 'custom' ? (
               <WeeklyHoursEditor
                 weeklyHours={wizard.values.customWeeklyHours}
@@ -283,6 +346,11 @@ export function ServiceProductForm({
                 error={wizard.fieldErrors.price}
               />
             ) : null}
+            {priceUnit ? (
+              <AppText variant="bodySmall" color="textMuted">
+                {`This is the price for ${priceUnit}.`}
+              </AppText>
+            ) : null}
             <View style={styles.switchRow}>
               <AppText variant="body">Add discount</AppText>
               <Switch
@@ -310,21 +378,20 @@ export function ServiceProductForm({
                 ) : null}
               </View>
             ) : null}
-            <SelectField
-              label="Price type"
-              value={wizard.values.priceType}
-              options={PRICE_TYPES}
-              onChange={(priceType) =>
-                wizard.patchValues({ priceType: priceType as typeof wizard.values.priceType })
-              }
-            />
-            <View style={styles.switchRow}>
-              <AppText variant="body">Allow online payment at checkout</AppText>
-              <Switch
-                value={wizard.values.acceptOnlinePayment}
-                onValueChange={(acceptOnlinePayment) => wizard.patchValues({ acceptOnlinePayment })}
-              />
-            </View>
+            {online ? (
+              <AppText variant="bodySmall" color="textMuted">
+                Customers pay when they book an online service. After a booking, send them the meeting
+                link from the order.
+              </AppText>
+            ) : (
+              <View style={styles.switchRow}>
+                <AppText variant="body">Allow online payment at checkout</AppText>
+                <Switch
+                  value={wizard.values.acceptOnlinePayment}
+                  onValueChange={(acceptOnlinePayment) => wizard.patchValues({ acceptOnlinePayment })}
+                />
+              </View>
+            )}
             <AppText variant="h3" style={styles.seoHeading}>
               SEO *
             </AppText>
@@ -358,15 +425,31 @@ export function ServiceProductForm({
           <View style={styles.stepContent}>
             <ReviewRow label="Service name" value={wizard.values.productName.trim()} />
             <ReviewRow label="Category" value={`${categoryLabel} · ${subcategoryLabel}`} />
-            <ReviewRow label="Duration" value={`${wizard.values.durationMinutes} min`} />
+            {fixedDates ? null : <ReviewRow label="Duration" value={lengthLabel} />}
             <ReviewRow label="Location" value={locationLabel} />
             <ReviewRow label="Team" value={assignedStaff} />
             <ReviewRow
               label="Schedule"
               value={
-                wizard.values.scheduleMode === 'custom' ? 'Custom hours for this service' : 'Shop / team hours'
+                fixedDates
+                  ? wizard.values.sessions
+                      .map((s) => `${s.date} · ${s.start} to ${s.end} · ${formatPlaces(Number(s.capacity))}`)
+                      .join('\n')
+                  : wizard.values.scheduleMode === 'custom'
+                    ? 'Custom hours for this service'
+                    : 'Shop / team hours'
               }
             />
+            {fixedDates ? null : (
+              <ReviewRow
+                label="Book ahead"
+                value={
+                  bookingWindowOptions(wizard.values.maxAdvanceDays).find(
+                    (o) => o.value === wizard.values.maxAdvanceDays,
+                  )?.label ?? ''
+                }
+              />
+            )}
             <ReviewRow
               label="Add-ons"
               value={
@@ -389,7 +472,13 @@ export function ServiceProductForm({
             ) : null}
             <ReviewRow
               label="Online payment"
-              value={wizard.values.acceptOnlinePayment ? 'Allowed' : 'Pay at appointment only'}
+              value={
+                online
+                  ? 'Customers pay when booking'
+                  : wizard.values.acceptOnlinePayment
+                    ? 'Allowed'
+                    : 'Pay at appointment only'
+              }
             />
             <ReviewRow label="Images" value={`${wizard.uploadedImageCount} uploaded`} />
 
@@ -532,6 +621,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
+  },
+  hoursRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+  },
+  hoursField: {
+    flex: 1,
+    minWidth: 0,
   },
   discountBlock: {
     gap: spacing.xs,

@@ -1,5 +1,6 @@
 import type { Product } from '../../../services/types/product';
 import type { UserPricingInfo } from '../../../services/pricing/types';
+import { servicePriceSuffix } from './serviceTypes';
 import { roundDisplayAmount, serviceUnitCad } from '../../../services/pricing/listingCurrencyDisplay';
 
 export function formatServiceAmount(price: number): string {
@@ -31,6 +32,7 @@ export function getServiceDisplayPricing(service: Product | null | undefined, us
     compareAtPrice: onSale ? fullPrice : undefined,
     discountPercent: onSale ? discount : undefined,
     pricePrefix,
+    priceSuffix: servicePriceSuffix(service),
     priceType,
   };
 }
@@ -48,7 +50,7 @@ export function discountedServicePrice(price: string, discountCode: string): num
 export function formatServicePriceLabel(
   currencyLabel: string,
   amount: number,
-  options: { prefix?: string } = {},
+  options: { prefix?: string; suffix?: string } = {},
 ): string {
-  return `${options.prefix ?? ''}${currencyLabel} ${formatServiceAmount(amount)}`;
+  return `${options.prefix ?? ''}${currencyLabel} ${formatServiceAmount(amount)}${options.suffix ?? ''}`;
 }

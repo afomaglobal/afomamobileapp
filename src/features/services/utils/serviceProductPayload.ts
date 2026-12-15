@@ -1,6 +1,7 @@
 import type { StandardProductImageEntry } from '../../seller/products/types/standardProductForm';
 import type { ServiceProductFormValues } from '../types/serviceProductForm';
 import { serializeServiceAddOnsForApi } from './serviceAddOns';
+import { serviceTypeForApi } from './serviceTypeForm';
 
 export function buildServiceProductPayload(
   values: ServiceProductFormValues,
@@ -35,16 +36,11 @@ export function buildServiceProductPayload(
     seller: sellerId,
     productType: 'Service',
     serviceDetails: {
-      durationMinutes: Math.max(1, parseInt(values.durationMinutes, 10) || 60),
+      ...serviceTypeForApi(values),
       bufferMinutes: 0,
-      priceType: values.priceType,
       serviceLocation: values.serviceLocation,
-      scheduleMode: values.scheduleMode === 'custom' ? 'custom' : 'inherit',
-      customWeeklyHours:
-        values.scheduleMode === 'custom' ? values.customWeeklyHours : [],
       staffIds: values.staffIds.filter(Boolean),
       acceptPayAtVenue: true,
-      acceptOnlinePayment: Boolean(values.acceptOnlinePayment),
       addOns: serializeServiceAddOnsForApi(values.serviceAddOns),
     },
     metaTitle: values.metaTitle.trim() || values.productName.trim(),

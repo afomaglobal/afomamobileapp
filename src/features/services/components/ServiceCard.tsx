@@ -3,6 +3,7 @@ import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, shadows, spacing } from '../../../design-system';
 import type { Product } from '../../../services/types/product';
+import { isFixedDateService, isOnlineService, serviceLengthLabel } from '../utils/serviceTypes';
 import { getProductDisplayName, getProductImageUrl } from '../../products/utils/productDisplay';
 import { usePricing } from '../../../app/providers/PricingProvider';
 import {
@@ -19,6 +20,12 @@ export function ServiceCard({ service, onPress }: ServiceCardProps) {
   const { userInfo } = usePricing();
   const pricing = getServiceDisplayPricing(service, userInfo);
   const imageUrl = getProductImageUrl(service);
+  const howItIsBooked = [
+    serviceLengthLabel(service, { short: true }),
+    isOnlineService(service) ? 'Online' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   return (
     <Pressable
@@ -43,6 +50,7 @@ export function ServiceCard({ service, onPress }: ServiceCardProps) {
         <AppText variant="bodyMedium" style={styles.price}>
           {formatServicePriceLabel(pricing.currencyLabel, pricing.displayPrice, {
             prefix: pricing.pricePrefix,
+            suffix: pricing.priceSuffix,
           })}
         </AppText>
         {pricing.compareAtPrice ? (
@@ -55,8 +63,13 @@ export function ServiceCard({ service, onPress }: ServiceCardProps) {
             </AppText>
           </View>
         ) : null}
+        {howItIsBooked ? (
+          <AppText variant="caption" color="textMuted" numberOfLines={1}>
+            {howItIsBooked}
+          </AppText>
+        ) : null}
         <AppText variant="caption" color="textLink">
-          Book appointment
+          {isFixedDateService(service) ? 'Book your place' : 'Book appointment'}
         </AppText>
       </View>
     </Pressable>

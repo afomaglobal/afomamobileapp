@@ -114,7 +114,8 @@ export function DateField({
   }, [open, Picker]);
 
   const openPicker = () => {
-    setDraftDate(parseDateInputValue(value) ?? createFallbackPickerDate());
+    const start = parseDateInputValue(value) ?? createFallbackPickerDate();
+    setDraftDate(start < minimumDate ? minimumDate : start > maximumDate ? maximumDate : start);
     setManualDraft(value);
     setOpen(true);
   };

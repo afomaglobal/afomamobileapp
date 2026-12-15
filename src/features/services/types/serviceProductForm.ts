@@ -1,9 +1,21 @@
 import type { ServiceAddOnDraft } from '../utils/serviceAddOns';
 import type { WeeklyHourRow } from '../components/WeeklyHoursEditor';
+import type {
+  ServiceLocationMode,
+  ServicePriceType,
+  ServiceScheduleMode,
+  ServiceSession,
+} from './service';
 
-export type ServiceProductPriceType = 'fixed' | 'from' | 'custom_quote';
-export type ServiceProductLocation = 'at_salon' | 'mobile' | 'both';
-export type ServiceProductScheduleMode = 'inherit' | 'custom';
+export type ServiceProductPriceType = ServicePriceType;
+export type ServiceProductLocation = ServiceLocationMode;
+export type ServiceProductScheduleMode = ServiceScheduleMode;
+
+/** A training date while it is being edited. */
+export interface ServiceSessionDraft extends Omit<ServiceSession, 'capacity'> {
+  clientId: string;
+  capacity: string;
+}
 
 export interface ServiceProductFormValues {
   productName: string;
@@ -18,10 +30,17 @@ export interface ServiceProductFormValues {
   discountCode: string;
   durationMinutes: string;
   priceType: ServiceProductPriceType;
+  /** Hourly: fewest and most hours per booking. */
+  minHours: string;
+  /** How many days ahead customers can book. '' = the standard 60 days. */
+  maxAdvanceDays: string;
+  maxHours: string;
   serviceLocation: ServiceProductLocation;
   acceptOnlinePayment: boolean;
   scheduleMode: ServiceProductScheduleMode;
   customWeeklyHours: WeeklyHourRow[];
+  /** Set dates: each with its own times and places. */
+  sessions: ServiceSessionDraft[];
   staffIds: string[];
   serviceAddOns: ServiceAddOnDraft[];
   metaTitle: string;
@@ -42,10 +61,14 @@ export function createEmptyServiceProductForm(): ServiceProductFormValues {
     discountCode: '',
     durationMinutes: '60',
     priceType: 'fixed',
+    minHours: '1',
+    maxAdvanceDays: '',
+    maxHours: '8',
     serviceLocation: 'at_salon',
     acceptOnlinePayment: false,
     scheduleMode: 'inherit',
     customWeeklyHours: [],
+    sessions: [],
     staffIds: [],
     serviceAddOns: [],
     metaTitle: '',

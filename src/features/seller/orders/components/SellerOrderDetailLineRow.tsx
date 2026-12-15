@@ -4,6 +4,8 @@ import { Image, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../../design-system';
 import type { CartLineItem } from '../../../../services/types/cart';
+import { ServiceAppointmentDetails } from '../../../services/components/ServiceAppointmentDetails';
+import { isServiceAppointmentLine } from '../../../services/utils/serviceCartLine';
 import { getProductDisplayName, getProductImageUrl } from '../../../products/utils/productDisplay';
 import {
   formatLineVariations,
@@ -21,6 +23,8 @@ import { isSellerOrderCancelled } from '../utils/sellerOrderMappers';
 interface SellerOrderDetailLineRowProps {
   order: SellerOrderDetail;
   line: CartLineItem;
+  /** After the meeting link of an online service was sent. */
+  onMeetingLinkSent?: () => void;
 }
 
 function getLineImageUrl(line: CartLineItem): string | undefined {
@@ -52,7 +56,7 @@ function getLineImageUrl(line: CartLineItem): string | undefined {
   return getProductImageUrl(product);
 }
 
-export function SellerOrderDetailLineRow({ order, line }: SellerOrderDetailLineRowProps) {
+export function SellerOrderDetailLineRow({ order, line, onMeetingLinkSent }: SellerOrderDetailLineRowProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const product = line.productData;
   const imageUrl = getLineImageUrl(line);
@@ -94,7 +98,14 @@ export function SellerOrderDetailLineRow({ order, line }: SellerOrderDetailLineR
         <AppText variant="bodyMedium" numberOfLines={2} style={styles.name}>
           {product ? getProductDisplayName(product) : 'Product'}
         </AppText>
-        {variantLabel ? (
+        {isServiceAppointmentLine(line) ? (
+          <ServiceAppointmentDetails
+            line={line}
+            viewer="seller"
+            canSendLink={!orderCancelled}
+            onMeetingLinkSent={onMeetingLinkSent}
+          />
+        ) : variantLabel ? (
           <AppText variant="bodySmall" color="textSecondary" numberOfLines={2}>
             {variantLabel}
           </AppText>

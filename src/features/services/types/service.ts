@@ -1,8 +1,20 @@
 import type { Product } from '../../../services/types/product';
 
-export type ServicePriceType = 'fixed' | 'from' | 'custom_quote';
-export type ServiceLocationMode = 'at_salon' | 'mobile' | 'both';
-export type ServiceScheduleMode = 'inherit' | 'custom';
+export type ServicePriceType = 'fixed' | 'hourly' | 'from' | 'custom_quote';
+export type ServiceLocationMode = 'at_salon' | 'mobile' | 'both' | 'online';
+/** Where one booking takes place. */
+export type ServiceFulfillment = 'at_salon' | 'mobile' | 'online';
+export type ServiceScheduleMode = 'inherit' | 'custom' | 'fixed_dates';
+
+/** One date of a training or class. Days and times are in the shop's timezone. */
+export interface ServiceSession {
+  _id?: string;
+  date: string;
+  endDate?: string;
+  start: string;
+  end: string;
+  capacity: number;
+}
 
 export interface ServiceWeeklyHour {
   day: number;
@@ -29,7 +41,12 @@ export interface ServiceDetails {
   acceptPayAtVenue?: boolean;
   acceptOnlinePayment?: boolean;
   staffIds?: string[];
+  /** Hourly services: fewest and most hours one booking can have. */
+  minHours?: number | null;
+  maxAdvanceDays?: number | null;
+  maxHours?: number | null;
   scheduleMode?: ServiceScheduleMode;
+  sessions?: ServiceSession[];
   customWeeklyHours?: ServiceWeeklyHour[];
   customBlockedDates?: Array<{ date?: string; reason?: string }>;
   addOns?: ServiceAddOn[];
@@ -52,7 +69,13 @@ export interface ServiceBookingDetails {
   displayTime?: string;
   staffId?: string | null;
   staffName?: string | null;
-  serviceFulfillment?: 'at_salon' | 'mobile' | null;
+  serviceFulfillment?: ServiceFulfillment | null;
+  /** Hourly services. */
+  hours?: number;
+  /** Trainings: the chosen date; the line's quantity is the number of places. */
+  sessionId?: string;
+  /** Online services: set once the seller has sent it. */
+  meetingLink?: string;
   addOns?: ServiceBookingAddOnSnapshot[];
   baseServiceAmount?: number;
   addOnsAmount?: number;
@@ -96,8 +119,19 @@ export interface ServiceSlot {
   endsAt?: string;
 }
 
+/** An upcoming training date with the places still free. */
+export interface ServiceSessionSlot extends ServiceSlot {
+  sessionId: string;
+  endDate: string;
+  endTime: string;
+  endsAt: string;
+  capacity: number;
+  placesLeft: number;
+}
+
 export interface ServiceSlotsResponse {
   slots?: ServiceSlot[];
+  sessions?: ServiceSessionSlot[];
   timezone?: string;
   usesStaff?: boolean;
 }
@@ -113,7 +147,11 @@ export interface ServiceSlotSelectionHold {
   startsAt: string;
   endsAt?: string;
   staffId?: string | null;
-  serviceFulfillment?: 'at_salon' | 'mobile' | null;
+  serviceFulfillment?: ServiceFulfillment | null;
+  hours?: number;
+  sessionId?: string;
+  places?: number;
+  placesLeft?: number;
   selectedAddOns?: ServiceBookingAddOnSnapshot[];
   priceSnapshot?: {
     amount?: number;

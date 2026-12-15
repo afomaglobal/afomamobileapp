@@ -700,7 +700,8 @@ function PaymentScreenBody({ route }: Props) {
               No payment methods available
             </AppText>
             <AppText variant="bodySmall" color="textSecondary">
-              This cart cannot be paid online. Edit your cart or choose a different booking option.
+              Your cart mixes a service you pay for at the appointment with one you pay for online, or
+              services from different shops. Please book them in separate orders.
             </AppText>
           </AppCard>
         ) : null}

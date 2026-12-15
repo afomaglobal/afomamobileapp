@@ -44,6 +44,8 @@ export async function fetchServiceSlots(params: {
   from?: string;
   to?: string;
   addOnIds?: string[];
+  /** Hourly services: free times depend on the length. */
+  hours?: number;
 }): Promise<ServiceSlotsResponse> {
   const query: Record<string, string> = {
     sellerId: params.sellerId,
@@ -60,6 +62,9 @@ export async function fetchServiceSlots(params: {
   }
   if (params.addOnIds?.length) {
     query.addOnIds = params.addOnIds.join(',');
+  }
+  if (params.hours) {
+    query.hours = String(params.hours);
   }
   return apiGet('/services/slots', { params: query }, 'Failed to load appointment times');
 }
@@ -168,6 +173,20 @@ export async function fetchSellerBookings(
     `/services/bookings/seller/${encodeURIComponent(sellerId)}`,
     { ...authHeaders(token), params },
     'Failed to load appointments',
+  );
+}
+
+/** Online services: send the meeting link to the customer, or to everyone booked on that date. */
+export async function sendBookingMeetingLink(
+  bookingRef: string,
+  meetingLink: string,
+  token: string,
+): Promise<{ updated?: number; emailed?: number; meetingLink?: string }> {
+  return apiPut(
+    `/services/bookings/${encodeURIComponent(bookingRef)}/meeting-link`,
+    { meetingLink },
+    authHeaders(token),
+    'Could not send the link',
   );
 }
 

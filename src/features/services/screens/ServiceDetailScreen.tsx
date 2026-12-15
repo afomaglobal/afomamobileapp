@@ -129,6 +129,8 @@ import { navigateToCatalogListing } from '../utils/serviceDetailNavigation';
 
 import { serviceLocationDetailLabel } from '../utils/serviceLocationOptions';
 
+import { serviceLengthLabel } from '../utils/serviceTypes';
+
 import {
 
   formatServicePriceLabel,
@@ -179,11 +181,11 @@ function buildServiceAvailabilityLabel(product: Product): string {
 
   }
 
-  const duration = product.serviceDetails?.durationMinutes;
+  const duration = serviceLengthLabel(product);
 
   if (duration) {
 
-    parts.push(`${duration} min`);
+    parts.push(duration);
 
   }
 
@@ -779,6 +781,8 @@ export function ServiceDetailScreen({ navigation, route }: Props) {
       ? formatServicePriceLabel(displayPricing.currencyLabel, displayPricing.displayPrice, {
 
           prefix: displayPricing.pricePrefix,
+
+          suffix: displayPricing.priceSuffix,
 
         })
 

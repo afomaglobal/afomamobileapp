@@ -6,6 +6,10 @@ export function serviceDetailsAcceptOnlinePayment(details?: ServiceDetails | nul
   if (!details || typeof details !== 'object') {
     return false;
   }
+  // Nobody is there to pay at an online service.
+  if (details.serviceLocation === 'online') {
+    return true;
+  }
   if (details.acceptOnlinePayment != null) {
     return Boolean(details.acceptOnlinePayment);
   }
@@ -43,6 +47,9 @@ export function cartAllowsPayAtVenue(cart: CartMap): boolean {
   ) {
     return false;
   }
+  if (items.some((item) => item?.productData?.serviceDetails?.serviceLocation === 'online')) {
+    return false;
+  }
   const sellerIds = new Set(
     items
       .map((item) => item?.productData?.seller?._id && String(item.productData.seller._id))
@@ -75,7 +82,7 @@ export function cartAllowsServiceOnlinePayment(cart: CartMap): boolean {
 
 /**
  * Mixed or product-only carts: standard online checkout (PayPal, card, etc.).
- * Service-only carts: online methods only when service settings allow; otherwise pay-at-appointment only.
+ * Service-only carts: online methods only when every service allows it.
  * Mirrors web checkout.jsx `showOnlinePaymentMethods`.
  */
 export function cartShouldShowOnlinePaymentMethods(cart: CartMap): boolean {
@@ -83,9 +90,7 @@ export function cartShouldShowOnlinePaymentMethods(cart: CartMap): boolean {
     return true;
   }
 
-  const payAtVenueEligible = cartAllowsPayAtVenue(cart);
-  const serviceOnlineAllowed = cartAllowsServiceOnlinePayment(cart);
-  return !payAtVenueEligible || serviceOnlineAllowed;
+  return cartAllowsServiceOnlinePayment(cart);
 }
 
 export function cartLineIsServiceOrderLine(line: CartMap[string]): boolean {

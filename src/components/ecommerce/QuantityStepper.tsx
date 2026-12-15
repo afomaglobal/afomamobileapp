@@ -5,6 +5,10 @@ import { colors, layout, radius, spacing } from '../../design-system';
 
 export interface QuantityStepperProps {
   value: number;
+  /** Shown instead of the number, e.g. "2.5 hours". */
+  text?: string;
+  /** What is being counted, for screen readers. */
+  name?: string;
   min?: number;
   max?: number;
   onDecrement: () => void;
@@ -16,6 +20,8 @@ export interface QuantityStepperProps {
 
 export function QuantityStepper({
   value,
+  text,
+  name = 'quantity',
   min = 1,
   max,
   onDecrement,
@@ -32,18 +38,18 @@ export function QuantityStepper({
     <View style={[styles.container, isCompact && styles.containerCompact, style]}>
       <StepperButton
         label="−"
-        accessibilityLabel="Decrease quantity"
+        accessibilityLabel={`Decrease ${name}`}
         onPress={onDecrement}
         disabled={disabled || atMin}
         compact={isCompact}
         decrement
       />
-      <AppText variant="bodyMedium" style={[styles.value, isCompact && styles.valueCompact]}>
-        {value}
+      <AppText variant="bodyMedium" style={[styles.value, isCompact && styles.valueCompact, text ? styles.valueText : null]}>
+        {text ?? value}
       </AppText>
       <StepperButton
         label="+"
-        accessibilityLabel="Increase quantity"
+        accessibilityLabel={`Increase ${name}`}
         onPress={onIncrement}
         disabled={disabled || atMax}
         compact={isCompact}
@@ -119,6 +125,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     backgroundColor: colors.disabledBg,
     borderColor: colors.border,
+  },
+  valueText: {
+    minWidth: 120,
+    paddingHorizontal: spacing.md,
   },
   button: {
     minWidth: layout.minTouchTarget,

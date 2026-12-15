@@ -12,7 +12,8 @@ import { invalidateCartShipping } from './applyShippingToCart';
 import { setCartMemoryCache } from './cartMemoryCache';
 import { notifyCartChanged } from './cartRefresh';
 import { mergeProductIntoCart, parseMaxQuantity } from './cartLineMerge';
-import { formatServiceAppointmentSummary, isServiceAppointmentLine } from '../../services/utils/serviceCartLine';
+import { isServiceAppointmentLine } from '../../services/utils/serviceCartLine';
+import { formatServiceAppointmentSummary } from '../../services/utils/serviceTypes';
 
 const ZERO_SHIPPING_RATES = {
   totalShippingRate: 0,

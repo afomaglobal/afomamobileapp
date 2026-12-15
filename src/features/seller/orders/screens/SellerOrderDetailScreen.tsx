@@ -260,7 +260,11 @@ export function SellerOrderDetailScreen({ route, navigation }: Props) {
             <View style={styles.productList}>
               {lineItems.map((line: CartLineItem, index: number) => (
                 <View key={`${line.productData?._id ?? 'line'}-${index}`}>
-                  <SellerOrderDetailLineRow order={displayOrder} line={line} />
+                  <SellerOrderDetailLineRow
+                    order={displayOrder}
+                    line={line}
+                    onMeetingLinkSent={() => void refresh()}
+                  />
                   {index < lineItems.length - 1 ? <AppDivider style={styles.itemDivider} /> : null}
                 </View>
               ))}

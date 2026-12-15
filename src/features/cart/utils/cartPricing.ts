@@ -5,7 +5,7 @@ import type { CartLineItem, CartMap } from '../../../services/types/cart';
 import type { VariationAttributeSelection } from '../../products/utils/productVariations';
 import { getCartUnitPriceCad } from '../../products/utils/productDisplay';
 import { repriceBookingAddOns } from '../../services/utils/serviceAddOns';
-import { serviceAddOnsCad } from '../../services/utils/serviceCartLine';
+import { serviceLineUnitCad } from '../../services/utils/serviceTypes';
 import { getProductSellerId } from '../../checkout/utils/cartShipping';
 
 function resolveBuyerCountry(userInfo: UserPricingInfo, override?: string): string {
@@ -171,12 +171,14 @@ export function syncCartLinePrices(cart: CartMap, userInfo: UserPricingInfo): Ca
     const bookingDetails = userInfo.currency
       ? repriceBookingAddOns(line.bookingDetails, pricedProduct, userInfo)
       : line.bookingDetails;
-    const unitCad =
+    const unitCad = serviceLineUnitCad(
       getCartUnitPriceCad(
         pricedProduct,
         line.selectedVariations as VariationAttributeSelection[] | undefined,
         userInfo,
-      ) + serviceAddOnsCad(bookingDetails);
+      ),
+      bookingDetails,
+    );
 
     nextCart[itemId] = {
       ...line,

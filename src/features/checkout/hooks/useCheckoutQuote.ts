@@ -39,6 +39,8 @@ export function buildCheckoutQuoteRequest(
       quantity: Number(line.orderQuantiy) || 1,
       bookingId: line.bookingDetails?.bookingRef || undefined,
       addOnIds: serviceAddOnIds(line.bookingDetails),
+      hours: line.bookingDetails?.hours || undefined,
+      sessionId: line.bookingDetails?.sessionId || undefined,
     })),
     shipping,
     couponCode: options.couponCode?.trim() || undefined,

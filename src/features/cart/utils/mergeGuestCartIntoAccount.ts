@@ -3,6 +3,11 @@ import { loadGuestCart, clearGuestCart } from '../../../services/storage/cartSto
 import type { UserPricingInfo } from '../../../services/pricing/types';
 import type { VariationAttributeSelection } from '../../products/utils/productVariations';
 import { mergeProductIntoCart } from './cartLineMerge';
+import {
+  appointmentSlotKeyFromLine,
+  findActiveDuplicateAppointmentInCart,
+  isServiceAppointmentLine,
+} from '../../services/utils/serviceCartLine';
 import { notifyCartChanged } from './cartRefresh';
 import { persistCart } from './cartUtils';
 
@@ -20,8 +25,16 @@ export async function mergeGuestCartIntoAccount(
   const serverResponse = await getCartByUserId(userId);
   let mergedCart = serverResponse.cart ?? {};
 
-  for (const line of Object.values(guestCart)) {
+  for (const [lineId, line] of Object.entries(guestCart)) {
     if (!line.productData) {
+      continue;
+    }
+
+    // An appointment keeps its own line: merging it as a product would lose the date and time.
+    if (isServiceAppointmentLine(line)) {
+      if (!findActiveDuplicateAppointmentInCart(mergedCart, appointmentSlotKeyFromLine(line))) {
+        mergedCart = { ...mergedCart, [lineId]: line };
+      }
       continue;
     }
 

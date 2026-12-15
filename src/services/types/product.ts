@@ -70,12 +70,23 @@ export interface ServiceAddOnRef {
 export interface ServiceDetailsRef {
   durationMinutes?: number;
   bufferMinutes?: number;
-  priceType?: 'fixed' | 'from' | 'custom_quote';
-  serviceLocation?: 'at_salon' | 'mobile' | 'both';
+  priceType?: 'fixed' | 'hourly' | 'from' | 'custom_quote';
+  serviceLocation?: 'at_salon' | 'mobile' | 'both' | 'online';
+  minHours?: number | null;
+  maxAdvanceDays?: number | null;
+  maxHours?: number | null;
   acceptPayAtVenue?: boolean;
   acceptOnlinePayment?: boolean;
   staffIds?: string[];
-  scheduleMode?: 'inherit' | 'custom';
+  scheduleMode?: 'inherit' | 'custom' | 'fixed_dates';
+  sessions?: Array<{
+    _id?: string;
+    date: string;
+    endDate?: string;
+    start: string;
+    end: string;
+    capacity: number;
+  }>;
   customWeeklyHours?: Array<{
     day?: number;
     enabled?: boolean;

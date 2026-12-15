@@ -3,12 +3,6 @@ import type { Product } from '../../../services/types/product';
 import type { ServiceBookingDetails, ServiceSlotSelectionHold } from '../types/service';
 import { isServiceProduct } from './isServiceProduct';
 
-/** Add-ons chosen for a service line, in CAD. They are charged on top of the service price. */
-export function serviceAddOnsCad(bookingDetails: ServiceBookingDetails | null | undefined): number {
-  const amount = Number(bookingDetails?.addOnsAmount);
-  return Number.isFinite(amount) && amount > 0 ? amount : 0;
-}
-
 /** Ids of the chosen add-ons, for the server quote. */
 export function serviceAddOnIds(bookingDetails: ServiceBookingDetails | null | undefined): string[] {
   return (bookingDetails?.addOns ?? []).map((a) => String(a?._id ?? '')).filter(Boolean);
@@ -51,7 +45,7 @@ export function appointmentSlotKeyFromHold(
 ): string | null {
   return appointmentSlotKeyFromParts({
     productId: service._id,
-    staffId: hold.staffId,
+    staffId: hold.staffId || hold.sessionId,
     startsAt: hold.startsAt,
   });
 }
@@ -60,7 +54,7 @@ export function appointmentSlotKeyFromLine(line: CartLineItem): string | null {
   const bd = line.bookingDetails;
   return appointmentSlotKeyFromParts({
     productId: line.productData?._id,
-    staffId: bd?.staffId,
+    staffId: bd?.staffId || bd?.sessionId,
     startsAt: bd?.startsAt,
   });
 }
@@ -122,14 +116,19 @@ export function buildServiceCartLineFromHold(
     staffId: hold.staffId ?? null,
     staffName: hold.display?.staffName ?? null,
     serviceFulfillment: hold.serviceFulfillment ?? null,
+    ...(hold.hours ? { hours: hold.hours } : {}),
+    ...(hold.sessionId ? { sessionId: hold.sessionId } : {}),
     addOns: hold.selectedAddOns ?? [],
     baseServiceAmount: basePrice,
     addOnsAmount: addOnTotal,
   };
 
+  // Places on a training date; one for everything else.
+  const places = hold.places ?? 1;
   return {
-    orderQuantiy: 1,
-    totalAmount: unitPrice,
+    orderQuantiy: places,
+    ...(hold.placesLeft ? { maxQuantity: hold.placesLeft } : {}),
+    totalAmount: parseFloat((unitPrice * places).toFixed(6)),
     basePrice: unitPrice,
     productData: service,
     shippingRate: 0,
@@ -148,26 +147,4 @@ export function cartIsServiceAppointmentsOnly(cart: CartMap): boolean {
 
 export function cartHasServiceAppointmentLines(cart: CartMap): boolean {
   return Object.values(cart).some((line) => isServiceAppointmentLine(line));
-}
-
-export function formatServiceAppointmentSummary(line: CartLineItem): string | undefined {
-  const bd = line.bookingDetails;
-  if (!bd?.startsAt && !bd?.displayDate) {
-    return undefined;
-  }
-  const parts: string[] = [];
-  if (bd.displayDate && bd.displayTime) {
-    parts.push(`${bd.displayDate} · ${bd.displayTime}`);
-  } else if (bd.startsAt) {
-    parts.push(new Date(bd.startsAt).toLocaleString());
-  }
-  if (bd.staffName) {
-    parts.push(bd.staffName);
-  }
-  if (bd.serviceFulfillment === 'mobile') {
-    parts.push('Home service');
-  } else if (bd.serviceFulfillment === 'at_salon') {
-    parts.push('Shop');
-  }
-  return parts.length ? parts.join(' · ') : undefined;
 }

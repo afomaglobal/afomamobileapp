@@ -60,7 +60,9 @@ export async function addServiceAppointmentToCart(
   const duplicate = findActiveDuplicateAppointmentInCart(currentCart, slotKey);
   if (duplicate) {
     throw new ServiceCartValidationError(
-      'This appointment is already in your cart for the same team member and time.',
+      hold.sessionId
+        ? 'This date is already in your cart. Change the places there.'
+        : 'This appointment is already in your cart for the same team member and time.',
     );
   }
 
@@ -78,6 +80,7 @@ export async function addServiceAppointmentToCart(
         {
           startsAt: existingLine.bookingDetails?.startsAt ?? '',
           staffId: existingLine.bookingDetails?.staffId,
+          sessionId: existingLine.bookingDetails?.sessionId,
         },
         existingLine.productData ?? service,
       ) !== slotKey) {
@@ -89,7 +92,6 @@ export async function addServiceAppointmentToCart(
 
   const line = buildServiceCartLineFromHold(hold, pricedProduct);
   line.productData = pricedProduct;
-  line.basePrice = line.totalAmount ?? line.basePrice;
   nextCart[lineId] = line;
 
   const cartWithInvalidatedShipping = invalidateCartShipping(nextCart);
