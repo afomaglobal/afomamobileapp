@@ -8,7 +8,7 @@ import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../../design-system';
 import { getErrorMessage } from '../../../../services/api/errors';
 import type { SellerBookingEvent } from '../../../services/api/serviceBookingApi';
-import { formatPlaces } from '../../../services/utils/serviceTypes';
+import { formatSeats } from '../../../services/utils/serviceTypes';
 import { shareSellerBookingsCsv } from '../utils/sellerBookingsCsv';
 
 export interface SellerEventFilterProps {
@@ -23,7 +23,7 @@ const ALL_LABEL = 'All events and appointments';
 
 const eventDetails = (event: SellerBookingEvent): string =>
   `${event.date ? `${event.date} · ${event.time}` : 'Appointments'} · ${
-    event.places ? formatPlaces(event.places) : '0 places'
+    event.places ? formatSeats(event.places) : '0 seats'
   } booked`;
 
 /** Appointments tab: show one event's orders, and share its bookings as a CSV. */
