@@ -88,6 +88,36 @@ export function exactUnitCad(
 }
 
 /**
+ * Service unit price (CAD). In the listing's currency it comes from the seller's own amount, so
+ * NGN 35,000 converts back to exactly 35,000; otherwise the saved CAD price, like the server quote.
+ * Same as web pricingUtils.serviceUnitCad.
+ */
+export function serviceUnitCad(
+  service: ListingPriceRow & { discountCode?: unknown; finalPrice?: unknown },
+  viewer: { currency?: unknown; currencyRate?: unknown } | undefined,
+): number {
+  const savedUnitCad = parseFloat(String(service?.finalPrice ?? service?.price ?? '')) || 0;
+  const viewerCurrency = normalizeCurrencyCode(viewer?.currency);
+  const rate = parseFloat(String(viewer?.currencyRate ?? ''));
+  const sellerAmount = parseFloat(String(service?.currencyPrice ?? ''));
+  const storedCad = parseFloat(String(service?.price ?? ''));
+  if (
+    !viewerCurrency ||
+    viewerCurrency !== normalizeCurrencyCode(service?.currency) ||
+    !(rate > 0) ||
+    !(sellerAmount > 0)
+  ) {
+    return savedUnitCad;
+  }
+  const sellerCad = sellerAmount / rate;
+  // Same limit as the server: ignore seller amounts far from the saved price (bad or legacy data).
+  if (storedCad > 0 && Math.abs(sellerCad - storedCad) > storedCad * 0.25) return savedUnitCad;
+  const discount = Number(service?.discountCode);
+  const factor = discount > 0 && discount < 100 ? 1 - discount / 100 : 1;
+  return parseFloat((sellerCad * factor).toFixed(8));
+}
+
+/**
  * Cart line unit price (CAD) when the shopper pays in the listing's currency: from the
  * seller-entered amount, unrounded, so it converts back to exactly the seller's price.
  * `unitCad` is the stored CAD line price (discount + handling already applied).

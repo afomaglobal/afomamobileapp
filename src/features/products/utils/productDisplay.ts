@@ -4,7 +4,7 @@ import {
   compareAtWithDiscountFallback,
 } from '../../../services/pricing/pricingUtils';
 import type { UserPricingInfo } from '../../../services/pricing/types';
-import { sellerPricedUnitCad } from '../../../services/pricing/listingCurrencyDisplay';
+import { sellerPricedUnitCad, serviceUnitCad } from '../../../services/pricing/listingCurrencyDisplay';
 import type { Product, ProductSellerRef, ProductStorePolicy, ProductVariation } from '../../../services/types/product';
 import {
   areAllAttributesSelected,
@@ -409,7 +409,10 @@ export function getCartUnitPriceCad(
 
   if (product.finalPrice != null && Number.isFinite(Number(product.finalPrice))) {
     const unitCad = parseFloat(Number(product.finalPrice).toFixed(2));
-    return product.productType === 'Customizable' || product.productType === 'Service'
+    if (product.productType === 'Service') {
+      return serviceUnitCad(product, viewer);
+    }
+    return product.productType === 'Customizable'
       ? unitCad
       : sellerPricedUnitCad(product, product, unitCad, viewer);
   }

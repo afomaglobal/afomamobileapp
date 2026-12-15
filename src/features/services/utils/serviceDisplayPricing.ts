@@ -1,5 +1,6 @@
 import type { Product } from '../../../services/types/product';
 import type { UserPricingInfo } from '../../../services/pricing/types';
+import { roundDisplayAmount, serviceUnitCad } from '../../../services/pricing/listingCurrencyDisplay';
 
 export function formatServiceAmount(price: number): string {
   return new Intl.NumberFormat('en-US', {
@@ -12,9 +13,12 @@ export function getServiceDisplayPricing(service: Product | null | undefined, us
   const currencyLabel = (userInfo?.currency || 'CAD').toUpperCase();
   const conversionRate = userInfo?.currencyRate ?? 1;
   const priceType = service?.serviceDetails?.priceType || 'fixed';
-  const cadBase = parseFloat(String(service?.finalPrice ?? service?.price ?? 0)) || 0;
-  const displayPrice = cadBase * conversionRate;
-  const fullPrice = (parseFloat(String(service?.price ?? 0)) || 0) * conversionRate;
+  const show = (cad: number) => roundDisplayAmount(cad * conversionRate, currencyLabel);
+  const viewer = { currency: currencyLabel, currencyRate: conversionRate };
+  const displayPrice = service ? show(serviceUnitCad(service, viewer)) : 0;
+  const fullPrice = service
+    ? show(serviceUnitCad({ ...service, finalPrice: service.price, discountCode: undefined }, viewer))
+    : 0;
   const discount = Number(service?.discountCode);
   const onSale = discount > 0 && discount < 100 && fullPrice > displayPrice;
   const pricePrefix = priceType === 'from' ? 'From ' : '';

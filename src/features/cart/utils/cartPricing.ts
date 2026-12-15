@@ -4,6 +4,7 @@ import { calculateSurcharge } from '../../../services/pricing/pricingUtils';
 import type { CartLineItem, CartMap } from '../../../services/types/cart';
 import type { VariationAttributeSelection } from '../../products/utils/productVariations';
 import { getCartUnitPriceCad } from '../../products/utils/productDisplay';
+import { repriceBookingAddOns } from '../../services/utils/serviceAddOns';
 import { serviceAddOnsCad } from '../../services/utils/serviceCartLine';
 import { getProductSellerId } from '../../checkout/utils/cartShipping';
 
@@ -167,15 +168,19 @@ export function syncCartLinePrices(cart: CartMap, userInfo: UserPricingInfo): Ca
     const pricedProducts = calculateSurcharge([line.productData], userInfo);
     const pricedProduct = pricedProducts[0] ?? line.productData;
     const qty = parseFloat(String(line.orderQuantiy)) || 1;
+    const bookingDetails = userInfo.currency
+      ? repriceBookingAddOns(line.bookingDetails, pricedProduct, userInfo)
+      : line.bookingDetails;
     const unitCad =
       getCartUnitPriceCad(
         pricedProduct,
         line.selectedVariations as VariationAttributeSelection[] | undefined,
         userInfo,
-      ) + serviceAddOnsCad(line.bookingDetails);
+      ) + serviceAddOnsCad(bookingDetails);
 
     nextCart[itemId] = {
       ...line,
+      ...(bookingDetails ? { bookingDetails } : null),
       productData: pricedProduct,
       basePrice: unitCad,
       totalAmount: parseFloat((unitCad * qty).toFixed(6)),

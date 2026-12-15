@@ -1,5 +1,7 @@
 import type { Product } from '../../../services/types/product';
-import type { ServiceAddOn, ServiceBookingAddOnSnapshot } from '../types/service';
+import type { UserPricingInfo } from '../../../services/pricing/types';
+import { normalizeCurrencyCode, serviceUnitCad } from '../../../services/pricing/listingCurrencyDisplay';
+import type { ServiceAddOn, ServiceBookingAddOnSnapshot, ServiceBookingDetails } from '../types/service';
 
 export function getActiveServiceAddOns(service: Product | null | undefined): ServiceAddOn[] {
   const list = service?.serviceDetails?.addOns;
@@ -9,8 +11,15 @@ export function getActiveServiceAddOns(service: Product | null | undefined): Ser
   return list.filter((a) => a && a.active !== false && String(a.name || '').trim());
 }
 
-/** Uses the full `price`: a service discount does not apply to its add-ons. */
-export function addOnPriceInCad(addonPrice: number | string | undefined, service: Product): number {
+/**
+ * Uses the full `price`: a service discount does not apply to its add-ons. When the viewer pays in
+ * the listing currency, the result converts back to exactly the seller's amount.
+ */
+export function addOnPriceInCad(
+  addonPrice: number | string | undefined,
+  service: Product,
+  viewer?: UserPricingInfo,
+): number {
   const raw = parseFloat(String(addonPrice)) || 0;
   if (!raw) {
     return 0;
@@ -19,6 +28,11 @@ export function addOnPriceInCad(addonPrice: number | string | undefined, service
   const currency = String(service?.currency || 'cad').toLowerCase();
   if (currency === 'cad') {
     return raw;
+  }
+
+  const viewerRate = parseFloat(String(viewer?.currencyRate ?? ''));
+  if (normalizeCurrencyCode(viewer?.currency) === normalizeCurrencyCode(currency) && viewerRate > 0) {
+    return parseFloat((raw / viewerRate).toFixed(8));
   }
 
   const cadBase = parseFloat(String(service?.price ?? service?.finalPrice ?? 0)) || 0;
@@ -39,6 +53,7 @@ export function addOnPriceInCad(addonPrice: number | string | undefined, service
 export function computeServiceBookingTotal(
   service: Product,
   selectedAddOnIds: string[] = [],
+  viewer?: UserPricingInfo,
 ): {
   base: number;
   addOnTotal: number;
@@ -46,7 +61,7 @@ export function computeServiceBookingTotal(
   selectedAddOns: ServiceBookingAddOnSnapshot[];
   addOnExtraMinutes: number;
 } {
-  const base = parseFloat(String(service?.finalPrice ?? service?.price ?? 0)) || 0;
+  const base = serviceUnitCad(service, viewer);
   const active = getActiveServiceAddOns(service);
   const ids = new Set(selectedAddOnIds.map(String));
   let addOnTotal = 0;
@@ -58,7 +73,7 @@ export function computeServiceBookingTotal(
     if (!id || !ids.has(id)) {
       continue;
     }
-    const priceCad = addOnPriceInCad(addon.price, service);
+    const priceCad = addOnPriceInCad(addon.price, service, viewer);
     addOnTotal += priceCad;
     addOnExtraMinutes += Math.max(0, parseInt(String(addon.extraMinutes), 10) || 0);
     selectedAddOns.push({
@@ -72,9 +87,30 @@ export function computeServiceBookingTotal(
   return {
     base,
     addOnTotal,
-    total: parseFloat((base + addOnTotal).toFixed(6)),
+    total: parseFloat((base + addOnTotal).toFixed(8)),
     selectedAddOns,
     addOnExtraMinutes,
+  };
+}
+
+/** Re-price a cart line's add-ons at today's rate, so they stay at the seller's exact amount. */
+export function repriceBookingAddOns<T extends ServiceBookingDetails | null | undefined>(
+  bookingDetails: T,
+  service: Product,
+  viewer: UserPricingInfo,
+): T {
+  if (!bookingDetails?.addOns?.length) {
+    return bookingDetails;
+  }
+  const current = new Map(getActiveServiceAddOns(service).map((a) => [String(a._id), a]));
+  const addOns = bookingDetails.addOns.map((a) => {
+    const match = current.get(String(a?._id));
+    return match ? { ...a, price: addOnPriceInCad(match.price, service, viewer) } : a;
+  });
+  return {
+    ...bookingDetails,
+    addOns,
+    addOnsAmount: addOns.reduce((sum, a) => sum + (Number(a?.price) || 0), 0),
   };
 }
 

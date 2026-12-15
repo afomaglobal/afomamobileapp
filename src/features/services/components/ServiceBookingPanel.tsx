@@ -30,6 +30,7 @@ import type {
   ServiceSlotSelectionHold,
   ServiceStaffMember,
 } from '../types/service';
+import { roundDisplayAmount } from '../../../services/pricing/listingCurrencyDisplay';
 import {
   addOnPriceInCad,
   computeEffectiveServiceDurationMinutes,
@@ -100,8 +101,9 @@ function formatAddOnPillLabel(
   conversionRate: number,
 ): string {
   const name = String(addon.name || 'Add-on').trim();
-  const priceCad = addOnPriceInCad(addon.price, service);
-  const display = priceCad * (conversionRate || 1);
+  const rate = conversionRate || 1;
+  const viewer = { currency: currencyLabel, currencyRate: rate };
+  const display = roundDisplayAmount(addOnPriceInCad(addon.price, service, viewer) * rate, currencyLabel);
   const extras: string[] = [];
   if (display > 0) {
     extras.push(`+${currencyLabel} ${formatServiceAmount(display)}`);
@@ -188,11 +190,14 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
   );
 
   const pricing = useMemo(
-    () => computeServiceBookingTotal(service, selectedAddOnIds),
-    [service, selectedAddOnIds],
+    () => computeServiceBookingTotal(service, selectedAddOnIds, userInfo),
+    [service, selectedAddOnIds, userInfo],
   );
 
-  const displayTotal = pricing.total * (displayPricing.conversionRate || 1);
+  const displayTotal = roundDisplayAmount(
+    pricing.total * (displayPricing.conversionRate || 1),
+    displayPricing.currencyLabel,
+  );
   const locationReady =
     !customerMustPickServiceLocation(configuredLocation) || Boolean(resolvedFulfillment);
 
