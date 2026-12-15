@@ -385,6 +385,7 @@ function PaymentScreenBody({ route }: Props) {
       shippingCad,
       discountDisplay: discountAmount,
       currencyRate,
+      currency,
       shippingPending,
     });
     if (payAtVenueEligible && effectivePaymentMethod === 'pay_at_venue') {
@@ -403,6 +404,7 @@ function PaymentScreenBody({ route }: Props) {
     }
     return base;
   }, [
+    currency,
     currencyRate,
     discountAmount,
     effectivePaymentMethod,
@@ -449,14 +451,10 @@ function PaymentScreenBody({ route }: Props) {
     selectedOptions: selectedShippingOptions,
     totals: {
       subTotal: subtotalCad,
-      shippingTotal: resolveWebParityShippingTotal(
-        fetchedShippingRate,
-        totalShippingRate,
-        shippingCad,
-      ),
+      shippingTotal: resolveWebParityShippingTotal(fetchedShippingRate, shippingCad),
       grandTotal:
         subtotalCad +
-        resolveWebParityShippingTotal(fetchedShippingRate, totalShippingRate, shippingCad) +
+        resolveWebParityShippingTotal(fetchedShippingRate, shippingCad) +
         totals.serviceChargeCad -
         discountAmount / (currencyRate > 0 ? currencyRate : 1),
     },

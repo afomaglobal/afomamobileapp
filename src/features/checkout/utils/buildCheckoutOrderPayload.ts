@@ -57,18 +57,13 @@ function applySelectedShippingToLine(
   };
 }
 
-/** Mirrors web checkout.jsx: prefer CAD fetchedShippingRate, else totalShippingRate (CAD). */
+/** Shipping in CAD: the saved amount, else the one worked out from the cart. */
 export function resolveWebParityShippingTotal(
   fetchedShippingRate = 0,
-  totalShippingRate = 0,
   fallbackShippingTotal = 0,
 ): number {
   if (fetchedShippingRate > 0) {
     return fetchedShippingRate;
-  }
-
-  if (totalShippingRate > 0) {
-    return totalShippingRate;
   }
 
   return fallbackShippingTotal;

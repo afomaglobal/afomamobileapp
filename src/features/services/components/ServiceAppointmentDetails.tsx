@@ -20,7 +20,7 @@ export interface ServiceAppointmentDetailsProps {
   onMeetingLinkSent?: () => void;
 }
 
-/** Seller: the link customers join an online service with. One link goes to a whole training date. */
+/** Seller: the link customers join an online service with. One link goes to everyone on a set date. */
 function MeetingLinkForm({ booking, onSent }: { booking: ServiceBookingDetails; onSent?: () => void }) {
   const { user } = useAuth();
   const [open, setOpen] = useState(false);
@@ -88,7 +88,7 @@ function MeetingLinkForm({ booking, onSent }: { booking: ServiceBookingDetails; 
   );
 }
 
-/** A booked service on an order: when, hours, places, add-ons, and the meeting link when online. */
+/** A booked service on an order: when, hours, seats, add-ons, and the meeting link when online. */
 export function ServiceAppointmentDetails({
   line,
   viewer = 'buyer',

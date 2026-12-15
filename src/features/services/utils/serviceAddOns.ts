@@ -51,7 +51,7 @@ export function addOnPriceInCad(
   return raw;
 }
 
-/** Price of one booking (or one place) in CAD. `hours` only counts for an hourly service. */
+/** Price of one booking (or one seat) in CAD. `hours` only counts for an hourly service. */
 export function computeServiceBookingTotal(
   service: Product,
   selectedAddOnIds: string[] = [],

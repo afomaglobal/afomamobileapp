@@ -174,7 +174,6 @@ export function useCartShipping({
       const currencyRate = userInfo.currencyRate ?? 1;
       const { totalShippingRate, fetchedShippingRate } = computePersistedShippingTotals(
         displayShippingTotal,
-        nextCart,
         currencyRate,
       );
 
@@ -210,6 +209,7 @@ export function useCartShipping({
         shippingContext.identity,
         shippingContext.canFetchRates,
         userInfo.country,
+        userInfo.currency,
       ),
     [
       ratesCart,
@@ -217,6 +217,7 @@ export function useCartShipping({
       shippingContext.canFetchRates,
       shippingContext.identity,
       userInfo.country,
+      userInfo.currency,
     ],
   );
 

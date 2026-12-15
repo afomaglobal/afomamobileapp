@@ -13,7 +13,7 @@ import { setCartMemoryCache } from './cartMemoryCache';
 import { notifyCartChanged } from './cartRefresh';
 import { mergeProductIntoCart, parseMaxQuantity } from './cartLineMerge';
 import { isServiceAppointmentLine } from '../../services/utils/serviceCartLine';
-import { formatServiceAppointmentSummary } from '../../services/utils/serviceTypes';
+import { formatServiceAppointmentSummary, unitCadAtQuantity } from '../../services/utils/serviceTypes';
 
 const ZERO_SHIPPING_RATES = {
   totalShippingRate: 0,
@@ -128,13 +128,14 @@ export function updateCartLineQuantity(
 
   const maxQuantity = parseMaxQuantity(line.maxQuantity, line.productData?.quantity);
   const quantity = Math.max(1, Math.min(nextQuantity, maxQuantity));
-  const unitPrice = line.basePrice ?? 0;
+  const unitPrice = unitCadAtQuantity(line, quantity);
 
   return {
     ...cart,
     [itemId]: {
       ...line,
       orderQuantiy: quantity,
+      basePrice: unitPrice,
       totalAmount: parseFloat((unitPrice * quantity).toFixed(6)),
     },
   };

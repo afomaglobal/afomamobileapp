@@ -285,9 +285,10 @@ export function CartScreen({ route, navigation }: Props) {
         shippingCad,
         discountDisplay: discountAmount,
         currencyRate,
+        currency,
         shippingPending,
       }),
-    [currencyRate, discountAmount, selectedSubTotalCad, shippingCad, shippingPending],
+    [currency, currencyRate, discountAmount, selectedSubTotalCad, shippingCad, shippingPending],
   );
 
   const selectedItemCount = selectedEntries.length;

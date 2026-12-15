@@ -2,6 +2,7 @@ import type { CartLineItem, CartMap } from '../../../services/types/cart';
 import type { Product } from '../../../services/types/product';
 import type { ServiceBookingDetails, ServiceSlotSelectionHold } from '../types/service';
 import { isServiceProduct } from './isServiceProduct';
+import { serviceLineUnitCad } from './serviceTypes';
 
 /** Ids of the chosen add-ons, for the server quote. */
 export function serviceAddOnIds(bookingDetails: ServiceBookingDetails | null | undefined): string[] {
@@ -92,6 +93,20 @@ export function findActiveDuplicateAppointmentInCart(
   return null;
 }
 
+/** Is the chosen time in the cart? With nothing chosen: is any booking of this service in it? */
+export function isServiceBookingInCart(
+  cart: CartMap,
+  productId: string | undefined,
+  slotKey: string | null,
+): boolean {
+  if (slotKey) {
+    return Boolean(findActiveDuplicateAppointmentInCart(cart, slotKey));
+  }
+  return Object.values(cart).some(
+    (line) => isServiceAppointmentLine(line) && line.productData?._id === productId,
+  );
+}
+
 export function buildServiceCartLineFromHold(
   hold: ServiceSlotSelectionHold,
   service: Product,
@@ -118,18 +133,22 @@ export function buildServiceCartLineFromHold(
     serviceFulfillment: hold.serviceFulfillment ?? null,
     ...(hold.hours ? { hours: hold.hours } : {}),
     ...(hold.sessionId ? { sessionId: hold.sessionId } : {}),
+    ...(hold.earlyBird ? { earlyBird: hold.earlyBird } : {}),
     addOns: hold.selectedAddOns ?? [],
     baseServiceAmount: basePrice,
     addOnsAmount: addOnTotal,
   };
 
-  // Places on a training date; one for everything else.
+  // Seats on a set date; one for everything else.
   const places = hold.places ?? 1;
+  const averageUnit = hold.earlyBird
+    ? serviceLineUnitCad(unitPrice - addOnTotal, bookingDetails, places)
+    : unitPrice;
   return {
     orderQuantiy: places,
     ...(hold.placesLeft ? { maxQuantity: hold.placesLeft } : {}),
-    totalAmount: parseFloat((unitPrice * places).toFixed(6)),
-    basePrice: unitPrice,
+    totalAmount: parseFloat((averageUnit * places).toFixed(6)),
+    basePrice: averageUnit,
     productData: service,
     shippingRate: 0,
     shippingService: { carrier_name: 'Service Appointment' },

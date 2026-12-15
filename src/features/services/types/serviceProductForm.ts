@@ -11,10 +11,11 @@ export type ServiceProductPriceType = ServicePriceType;
 export type ServiceProductLocation = ServiceLocationMode;
 export type ServiceProductScheduleMode = ServiceScheduleMode;
 
-/** A training date while it is being edited. */
-export interface ServiceSessionDraft extends Omit<ServiceSession, 'capacity'> {
+/** A set date while it is being edited. */
+export interface ServiceSessionDraft extends Omit<ServiceSession, 'capacity' | 'earlyBird'> {
   clientId: string;
   capacity: string;
+  earlyBird: { percent: string; seats: string; until: string } | null;
 }
 
 export interface ServiceProductFormValues {
@@ -39,7 +40,7 @@ export interface ServiceProductFormValues {
   acceptOnlinePayment: boolean;
   scheduleMode: ServiceProductScheduleMode;
   customWeeklyHours: WeeklyHourRow[];
-  /** Set dates: each with its own times and places. */
+  /** Set dates: each with its own times and seats. */
   sessions: ServiceSessionDraft[];
   staffIds: string[];
   serviceAddOns: ServiceAddOnDraft[];

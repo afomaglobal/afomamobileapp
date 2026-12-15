@@ -1,16 +1,4 @@
-/**
- * Stripe service fee used on web cart/checkout:
- * (subtotal + shipping) * 3% + $0.30
- */
-export function calculateServiceChargeCad(subtotalCad: number, shippingCad: number): number {
-  const subtotal = Number.isFinite(subtotalCad) ? subtotalCad : 0;
-  const shipping = Number.isFinite(shippingCad) ? shippingCad : 0;
-  return parseFloat(((subtotal + shipping) * 0.03 + 0.3).toFixed(2));
-}
-
-export function toDisplayAmount(amountCad: number, currencyRate = 1): number {
-  return parseFloat((amountCad * currencyRate).toFixed(2));
-}
+import { roundDisplayAmount } from '../../../services/pricing/listingCurrencyDisplay';
 
 export interface CartTotalsInput {
   /** Item subtotal in CAD (incl. intl surcharge). */
@@ -19,6 +7,7 @@ export interface CartTotalsInput {
   shippingCad: number;
   discountDisplay?: number;
   currencyRate?: number;
+  currency?: string;
   shippingPending?: boolean;
 }
 
@@ -31,14 +20,22 @@ export interface CartTotalsResult {
   serviceChargeCad: number;
 }
 
+/**
+ * Cart summary in the shopper's currency. Same fee as the web cart and the server quote: 3% of
+ * items and shipping, plus CAD 0.30, rounded in that currency.
+ */
 export function calculateCartTotals({
   subtotalCad,
   shippingCad,
   discountDisplay = 0,
   currencyRate = 1,
+  currency = 'CAD',
   shippingPending = false,
 }: CartTotalsInput): CartTotalsResult {
-  const displaySubtotal = toDisplayAmount(subtotalCad, currencyRate);
+  const rate = currencyRate > 0 ? currencyRate : 1;
+  const toDisplay = (cad: number) => roundDisplayAmount(cad * rate, currency);
+  const serviceCharge = (amount: number) => roundDisplayAmount(amount * 0.03 + 0.3 * rate, currency);
+  const displaySubtotal = toDisplay(subtotalCad);
   const displayDiscount = discountDisplay;
 
   if (shippingPending) {
@@ -48,16 +45,18 @@ export function calculateCartTotals({
       displayServiceCharge: null,
       displayDiscount,
       displayTotal: null,
-      serviceChargeCad: calculateServiceChargeCad(subtotalCad, 0),
+      serviceChargeCad: serviceCharge(displaySubtotal) / rate,
     };
   }
 
-  const serviceChargeCad = calculateServiceChargeCad(subtotalCad, shippingCad);
-  const displayShipping = toDisplayAmount(shippingCad, currencyRate);
-  const displayServiceCharge = toDisplayAmount(serviceChargeCad, currencyRate);
+  const displayShipping = toDisplay(shippingCad);
+  const displayServiceCharge = serviceCharge(displaySubtotal + displayShipping);
   const displayTotal = Math.max(
     0,
-    parseFloat((displaySubtotal - displayDiscount + displayShipping + displayServiceCharge).toFixed(2)),
+    roundDisplayAmount(
+      displaySubtotal - displayDiscount + displayShipping + displayServiceCharge,
+      currency,
+    ),
   );
 
   return {
@@ -66,6 +65,6 @@ export function calculateCartTotals({
     displayServiceCharge,
     displayDiscount,
     displayTotal,
-    serviceChargeCad,
+    serviceChargeCad: displayServiceCharge / rate,
   };
 }

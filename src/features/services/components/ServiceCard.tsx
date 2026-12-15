@@ -69,7 +69,7 @@ export function ServiceCard({ service, onPress }: ServiceCardProps) {
           </AppText>
         ) : null}
         <AppText variant="caption" color="textLink">
-          {isFixedDateService(service) ? 'Book your place' : 'Book appointment'}
+          {isFixedDateService(service) ? 'Book your seat' : 'Book appointment'}
         </AppText>
       </View>
     </Pressable>

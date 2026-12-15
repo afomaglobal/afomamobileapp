@@ -74,8 +74,8 @@ export function CartLineItemRow({
   const maxQuantity = parseMaxQuantity(line.maxQuantity, product?.quantity);
   const isDownloadable = product?.productType === 'Downloadable';
   const isServiceLine = isServiceAppointmentLine(line);
-  /** A training date: the quantity is the number of places. */
-  const isTrainingLine = Boolean(line.bookingDetails?.sessionId);
+  /** A set date: the quantity is the number of seats. */
+  const isSeatLine = Boolean(line.bookingDetails?.sessionId);
   const isCustomizable = product?.productType === 'Customizable';
   const isBusy = isRemoving || isUpdating;
 
@@ -188,7 +188,7 @@ export function CartLineItemRow({
           )}
 
           <View style={styles.quantityActions}>
-            {showQuantityControls && !isDownloadable && (!isServiceLine || isTrainingLine) ? (
+            {showQuantityControls && !isDownloadable && (!isServiceLine || isSeatLine) ? (
               <QuantityStepper
                 value={quantity}
                 min={0}

@@ -16,7 +16,7 @@ export interface CheckoutQuoteLineRequest {
   addOnIds?: string[];
   /** Hourly services: the hours booked. */
   hours?: number;
-  /** Trainings: the chosen date; `quantity` is the places. */
+  /** Set dates: the chosen date; `quantity` is the seats. */
   sessionId?: string;
 }
 
