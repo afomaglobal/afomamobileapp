@@ -26,6 +26,7 @@ import { OrderDetailCollapsibleSection } from '../components/OrderDetailCollapsi
 import { OrderDetailInfoRow } from '../components/OrderDetailInfoRow';
 import { useCancelOrder } from '../hooks/useCancelOrder';
 import { useOrderDetail } from '../hooks/useOrderDetail';
+import { useOrderReceipt } from '../hooks/useOrderReceipt';
 import {
   canCancelCustomerOrder,
   getCustomerOrderCancelDisabledReason,
@@ -80,6 +81,8 @@ export function OrderDetailScreen({ route, navigation }: Props) {
     orderId,
     handleCancelSuccess,
   );
+
+  const { downloadReceipt, isDownloadingReceipt } = useOrderReceipt(orderId);
 
   useFocusEffect(
     useCallback(() => {
@@ -289,6 +292,10 @@ export function OrderDetailScreen({ route, navigation }: Props) {
         isCancelling={isCancelling}
         onContactSeller={handleContactSeller}
         onCancelOrder={handleCancelPress}
+        onDownloadReceipt={
+          displayOrder.paymentStatus === 'PaymentDone' ? () => void downloadReceipt() : undefined
+        }
+        isDownloadingReceipt={isDownloadingReceipt}
       />
     </ScrollView>
   );
