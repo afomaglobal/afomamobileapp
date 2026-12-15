@@ -158,7 +158,7 @@ function CheckoutScreenBody(_props: Props) {
     [cart, currencyRate, fetchedShippingRate, selectedOptions, totalShippingRate],
   );
   const shippingAmountCad = canFetchRates
-    ? resolveWebParityShippingTotal(fetchedShippingRate, totalShippingRate, shippingCad)
+    ? resolveWebParityShippingTotal(fetchedShippingRate, shippingCad)
     : 0;
   const checkoutTotals = useMemo(
     () =>
@@ -167,9 +167,11 @@ function CheckoutScreenBody(_props: Props) {
         shippingCad: shippingAmountCad,
         discountDisplay: discountAmount,
         currencyRate,
+        currency,
         shippingPending: requiresShippingSelection && selectedOptions.length === 0,
       }),
     [
+      currency,
       currencyRate,
       discountAmount,
       requiresShippingSelection,

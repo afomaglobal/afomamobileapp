@@ -38,7 +38,7 @@ import { usePdpTheme } from '../../../design-system/pdpTheme';
 
 import type { ShoppingStackParamList } from '../../../app/navigation/types';
 
-import { navigateToShop } from '../../../app/navigation/shoppingNavigation';
+import { navigateToCartTab, navigateToShop } from '../../../app/navigation/shoppingNavigation';
 
 import { useMarketplaceFooterContentInset } from '../../../app/navigation/marketplaceChrome';
 
@@ -129,7 +129,7 @@ import { navigateToCatalogListing } from '../utils/serviceDetailNavigation';
 
 import { serviceLocationDetailLabel } from '../utils/serviceLocationOptions';
 
-import { serviceLengthLabel } from '../utils/serviceTypes';
+import { isOnlineService, serviceLengthLabel } from '../utils/serviceTypes';
 
 import {
 
@@ -164,6 +164,7 @@ const DEFAULT_BOOKING_UI: ServiceBookingUiState = {
   notice: null,
 
   addButtonLabel: 'Add to Cart',
+  inCart: false,
 
 };
 
@@ -175,7 +176,8 @@ function buildServiceAvailabilityLabel(product: Product): string {
 
   const location = serviceLocationDetailLabel(product.serviceDetails?.serviceLocation);
 
-  if (location) {
+  // An online service has no place to go to; the booking panel says it is online.
+  if (location && !isOnlineService(product)) {
 
     parts.push(location);
 
@@ -708,19 +710,28 @@ export function ServiceDetailScreen({ navigation, route }: Props) {
 
 
 
-  const ctaMode: ProductDetailAddToCartCtaMode = bookingUi.submitting ? 'loading' : 'add';
+  const ctaMode: ProductDetailAddToCartCtaMode = bookingUi.submitting
+    ? 'loading'
+    : bookingUi.inCart
+      ? 'viewCart'
+      : 'add';
 
   const ctaLabel = bookingUi.addButtonLabel;
 
   const handleCtaPress = useCallback(async () => {
 
+    if (bookingUi.inCart) {
+      navigateToCartTab(navigation);
+      return;
+    }
     await bookingRef.current?.submitAddToCart();
 
-  }, []);
+  }, [bookingUi.inCart, navigation]);
 
 
 
-  const dockButtonDisabled = !bookingUi.canSubmit || bookingUi.submitting;
+  const dockButtonDisabled =
+    bookingUi.submitting || (!bookingUi.canSubmit && !bookingUi.inCart);
 
   const floatingCtaActive = dockMode === 'cart';
 

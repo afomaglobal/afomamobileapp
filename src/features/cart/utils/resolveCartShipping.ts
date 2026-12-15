@@ -51,7 +51,8 @@ export function cartHasCarrierShippingOptions(cart: CartMap): boolean {
 
 export function toCadShippingFromDisplay(displayTotal: number, currencyRate = 1): number {
   const rate = currencyRate > 0 ? currencyRate : 1;
-  return parseFloat((displayTotal / rate).toFixed(2));
+  // Not rounded to cents: that would move a local price (NGN 4,000 would show as 4,003).
+  return parseFloat((displayTotal / rate).toFixed(6));
 }
 
 /** Sum of per-seller shipping in display currency (after API rate × currencyRate). */
@@ -91,61 +92,30 @@ export function resolveCartShippingCad(
   }
 
   const displayTotal = resolveCartShippingDisplay(cart, selectedOptions);
-  if (displayTotal > 0) {
-    if (cartHasCarrierShippingOptions(cart) || selectedOptions.length > 0) {
-      return toCadShippingFromDisplay(displayTotal, currencyRate);
-    }
-
-    return displayTotal;
-  }
-
-  if (totalShippingRate > 0) {
-    if (cartHasCarrierShippingOptions(cart)) {
-      return toCadShippingFromDisplay(totalShippingRate, currencyRate);
-    }
-
-    return totalShippingRate;
-  }
-
-  return 0;
+  return toCadShippingFromDisplay(displayTotal > 0 ? displayTotal : totalShippingRate, currencyRate);
 }
 
-/** Web AppShell.saveCart — totalShippingRate display, fetchedShippingRate CAD when API quotes exist. */
+/** Same as web AppShell `saveCart`: totalShippingRate in the shopper's currency, fetchedShippingRate in CAD. */
 export function computePersistedShippingTotals(
   displayShippingTotal: number,
-  cart: CartMap,
   currencyRate = 1,
 ): { totalShippingRate: number; fetchedShippingRate: number } {
   const totalShippingRate = parseFloat(displayShippingTotal.toFixed(2));
-
-  if (cartHasCarrierShippingOptions(cart) && currencyRate > 0) {
-    return {
-      totalShippingRate,
-      fetchedShippingRate: toCadShippingFromDisplay(totalShippingRate, currencyRate),
-    };
-  }
-
   return {
     totalShippingRate,
-    fetchedShippingRate: totalShippingRate,
+    fetchedShippingRate: toCadShippingFromDisplay(totalShippingRate, currencyRate),
   };
 }
 
 /**
  * Repair stale carts where fetchedShippingRate was saved as display currency.
- * Web stores CAD in fetchedShippingRate when carrier options exist.
  */
 export function normalizeStoredShippingRates(
-  cart: CartMap,
   totalShippingRate: number,
   fetchedShippingRate: number,
   currencyRate = 1,
 ): { totalShippingRate: number; fetchedShippingRate: number } {
-  if (
-    !cartHasCarrierShippingOptions(cart) ||
-    currencyRate <= 1 ||
-    totalShippingRate <= 0
-  ) {
+  if (currencyRate <= 0 || currencyRate === 1 || totalShippingRate <= 0) {
     return { totalShippingRate, fetchedShippingRate };
   }
 
@@ -154,7 +124,7 @@ export function normalizeStoredShippingRates(
     fetchedShippingRate > 0 && Math.abs(ratio - 1) < 0.001;
 
   if (looksLikeDuplicateDisplay) {
-    return computePersistedShippingTotals(totalShippingRate, cart, currencyRate);
+    return computePersistedShippingTotals(totalShippingRate, currencyRate);
   }
 
   return { totalShippingRate, fetchedShippingRate };

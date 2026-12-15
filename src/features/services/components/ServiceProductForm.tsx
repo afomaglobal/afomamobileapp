@@ -31,7 +31,7 @@ import {
   SERVICE_SCHEDULE_OPTIONS,
   servicePriceUnit,
 } from '../utils/serviceTypeForm';
-import { formatHours, formatPlaces } from '../utils/serviceTypes';
+import { earlyBirdText, formatHours, formatSeats } from '../utils/serviceTypes';
 
 type Wizard = ReturnType<typeof useServiceProductWizard>;
 
@@ -109,7 +109,7 @@ export function ServiceProductForm({
   const online = wizard.values.serviceLocation === 'online';
   const priceUnit = servicePriceUnit(wizard.values);
   const priceTypeLabel = fixedDates
-    ? 'Per place'
+    ? 'Per seat'
     : SERVICE_PRICE_TYPE_OPTIONS.find((o) => o.value === wizard.values.priceType)?.label ??
       wizard.values.priceType;
   const lengthLabel = hourly
@@ -433,7 +433,20 @@ export function ServiceProductForm({
               value={
                 fixedDates
                   ? wizard.values.sessions
-                      .map((s) => `${s.date} · ${s.start} to ${s.end} · ${formatPlaces(Number(s.capacity))}`)
+                      .map((s) =>
+                        [
+                          `${s.date} · ${s.start} to ${s.end} · ${formatSeats(Number(s.capacity))}`,
+                          s.earlyBird
+                            ? `Early bird: ${earlyBirdText({
+                                percent: Number(s.earlyBird.percent),
+                                seats: Number(s.earlyBird.seats),
+                                until: s.earlyBird.until,
+                              })}`
+                            : '',
+                        ]
+                          .filter(Boolean)
+                          .join('\n'),
+                      )
                       .join('\n')
                   : wizard.values.scheduleMode === 'custom'
                     ? 'Custom hours for this service'

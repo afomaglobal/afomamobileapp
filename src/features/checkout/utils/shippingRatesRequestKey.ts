@@ -3,13 +3,15 @@ import type { CheckoutIdentity } from '../types/checkoutIdentity';
 import type { ShippingAddress } from '../types/shippingAddress';
 import { groupCartBySeller } from './cartShipping';
 
-/** Stable key for shipping rate requests — ignores applied shipping selections on cart lines. */
+/** Stable key for shipping rate requests — ignores applied shipping selections on cart lines.
+ * Rates are kept in the shopper's currency, so a new currency needs new rates. */
 export function buildShippingRatesRequestKey(
   cart: CartMap,
   address: ShippingAddress,
   identity: CheckoutIdentity | null,
   canFetchRates: boolean,
   pricingCountry?: string,
+  currency = 'CAD',
 ): string {
   if (!canFetchRates || !identity?.email?.trim()) {
     return 'disabled';
@@ -49,5 +51,5 @@ export function buildShippingRatesRequestKey(
     .map((part) => part?.trim() ?? '')
     .join('|');
 
-  return `${cartSignature}::${addressSignature}::${pricingCountry?.trim() ?? ''}`;
+  return `${cartSignature}::${addressSignature}::${pricingCountry?.trim() ?? ''}::${currency.toUpperCase()}`;
 }

@@ -61,7 +61,7 @@ export async function addServiceAppointmentToCart(
   if (duplicate) {
     throw new ServiceCartValidationError(
       hold.sessionId
-        ? 'This date is already in your cart. Change the places there.'
+        ? 'This date is already in your cart. Change the seats there.'
         : 'This appointment is already in your cart for the same team member and time.',
     );
   }

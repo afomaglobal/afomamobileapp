@@ -166,14 +166,10 @@ export function useCartState(userId?: string, userInfo?: UserPricingInfo, access
           applyLoadedCart(memoryCart, ZERO_SHIPPING_RATES);
           return;
         }
-        const lineShippingTotal = getCartShippingTotal(guestCart);
-        const normalizedShipping = normalizeStoredShippingRates(
+        applyLoadedCart(
           guestCart,
-          lineShippingTotal,
-          lineShippingTotal,
-          userInfo?.currencyRate ?? 1,
+          computePersistedShippingTotals(getCartShippingTotal(guestCart), userInfo?.currencyRate ?? 1),
         );
-        applyLoadedCart(guestCart, normalizedShipping);
       } catch (err) {
         if (!hasExistingItems) {
           setCart({});
@@ -196,7 +192,6 @@ export function useCartState(userId?: string, userInfo?: UserPricingInfo, access
       }
       const nextCart = applyPricing(response.cart ?? {});
       const normalizedShipping = normalizeStoredShippingRates(
-        nextCart,
         response.totalShippingRate ?? 0,
         response.fetchedShippingRate ?? 0,
         userInfo?.currencyRate ?? 1,

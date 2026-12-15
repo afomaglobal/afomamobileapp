@@ -15,7 +15,7 @@ export const SERVICE_PRICE_TYPE_OPTIONS = [
 export const SERVICE_SCHEDULE_OPTIONS = [
   { label: 'Shop / team member hours', value: 'inherit' },
   { label: 'Custom hours for this service', value: 'custom' },
-  { label: 'Set dates (training, class)', value: 'fixed_dates' },
+  { label: 'Set dates', value: 'fixed_dates' },
 ];
 
 /** How far ahead customers can book. '' = the shop's standard 60 days. */
@@ -48,6 +48,7 @@ export function createEmptySession(previous?: ServiceSessionDraft): ServiceSessi
     start: previous?.start ?? '10:00',
     end: previous?.end ?? '12:00',
     capacity: previous?.capacity || '10',
+    earlyBird: previous?.earlyBird ? { ...previous.earlyBird, until: '' } : null,
   };
 }
 
@@ -63,12 +64,43 @@ export function serviceTypeFormValues(
       ...s,
       clientId: String(s._id),
       capacity: String(s.capacity),
+      earlyBird: s.earlyBird
+        ? {
+            percent: String(s.earlyBird.percent),
+            seats: s.earlyBird.seats ? String(s.earlyBird.seats) : '',
+            until: s.earlyBird.until ?? '',
+          }
+        : null,
     })),
   };
 }
 
-/** What is wrong with the dates, or "" when they can be saved. */
-export function sessionsError(sessions: ServiceSessionDraft[]): string {
+function earlyBirdError(
+  { earlyBird, capacity, date }: ServiceSessionDraft,
+  discount: number,
+): string {
+  if (!earlyBird) {
+    return '';
+  }
+  const percent = Number(earlyBird.percent);
+  if (!(percent > 0 && percent < 100)) {
+    return 'Early bird discount must be between 1 and 99%.';
+  }
+  if (discount >= percent) {
+    return `Early bird discount must be more than the ${discount}% discount on the service.`;
+  }
+  if (!earlyBird.seats && !earlyBird.until) {
+    return 'Set how many early bird seats there are, the last day, or both.';
+  }
+  const seats = Number(earlyBird.seats);
+  if (earlyBird.seats && !(seats >= 1 && seats <= Number(capacity))) {
+    return "Early bird seats can't be more than the seats on that date.";
+  }
+  return earlyBird.until > date ? "The last early bird day can't be after the date itself." : '';
+}
+
+/** What is wrong with the dates, or "" when they can be saved. `discount` = the service's own % off. */
+export function sessionsError(sessions: ServiceSessionDraft[], discount = 0): string {
   if (!sessions.length) {
     return 'Add at least one date.';
   }
@@ -83,9 +115,13 @@ export function sessionsError(sessions: ServiceSessionDraft[]): string {
     if (`${s.endDate || s.date} ${s.end}` <= `${s.date} ${s.start}`) {
       return 'Every date must end after it starts.';
     }
-    const places = Number(s.capacity);
-    if (!Number.isInteger(places) || places < 1 || places > 1000) {
-      return 'Places must be a whole number from 1 to 1000.';
+    const seats = Number(s.capacity);
+    if (!Number.isSafeInteger(seats) || seats < 1) {
+      return 'Seats must be a whole number, 1 or more.';
+    }
+    const early = earlyBirdError(s, discount);
+    if (early) {
+      return early;
     }
   }
   return '';
@@ -96,7 +132,7 @@ export function servicePriceUnit(
   values: Pick<ServiceProductFormValues, 'scheduleMode' | 'priceType'>,
 ): string {
   if (values.scheduleMode === 'fixed_dates') {
-    return 'one place';
+    return 'one seat';
   }
   return values.priceType === 'hourly' ? 'one hour' : '';
 }
@@ -127,6 +163,13 @@ export function serviceTypeForApi(values: ServiceProductFormValues) {
           start: s.start,
           end: s.end,
           capacity: Number(s.capacity),
+          earlyBird: s.earlyBird
+            ? {
+                percent: Number(s.earlyBird.percent),
+                seats: Number(s.earlyBird.seats) || null,
+                until: s.earlyBird.until || null,
+              }
+            : null,
         }))
       : [],
     acceptOnlinePayment: values.serviceLocation === 'online' || values.acceptOnlinePayment,

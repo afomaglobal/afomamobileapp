@@ -5,8 +5,15 @@ import type { CartLineItem, CartMap } from '../../../services/types/cart';
 import type { VariationAttributeSelection } from '../../products/utils/productVariations';
 import { getCartUnitPriceCad } from '../../products/utils/productDisplay';
 import { repriceBookingAddOns } from '../../services/utils/serviceAddOns';
-import { serviceLineUnitCad } from '../../services/utils/serviceTypes';
+import { earlyBirdLineTotal, serviceLineUnitCad } from '../../services/utils/serviceTypes';
+import { isCartLineShippable } from '../../checkout/utils/buildCheckoutOrderPayload';
 import { getProductSellerId } from '../../checkout/utils/cartShipping';
+
+/** Units the AFOMA surcharge is paid on. */
+const shippedUnits = (lines: CartLineItem[]): number =>
+  lines
+    .filter(isCartLineShippable)
+    .reduce((sum, line) => sum + (parseFloat(String(line.orderQuantiy)) || 0), 0);
 
 function resolveBuyerCountry(userInfo: UserPricingInfo, override?: string): string {
   if (override?.trim()) {
@@ -42,27 +49,17 @@ export function getInternationalDeductedCadForSellerGroup(
   const userSurcharge = userInfo.surCharge ?? {};
   const buyerCountry = resolveBuyerCountry(userInfo, buyerCountryOverride);
 
-  for (const item of products) {
-    let surcharge = 0;
-
-    if (
-      item.productData?.productType !== 'Downloadable' &&
+  const item = products.find(isCartLineShippable);
+  if (
+    item &&
       (item.productData?.seller?.shippingConfigId as Record<string, any> | undefined)?.international
         ?.afoma_shipping &&
       item.productData?.seller?.country?.trim() !== buyerCountry
     ) {
-      surcharge =
-        userSurcharge[
-          `${item.productData?.seller?.country?.trim()}-${buyerCountry}`
-        ] ?? 0;
-    }
-
-    // Per unit, like the listing price and the server quote: every unit in the seller's group.
-    const units = products.reduce(
-      (sum, line) => sum + (parseFloat(String(line.orderQuantiy)) || 0),
-      0,
-    );
-    return surcharge * units;
+    const surcharge =
+      userSurcharge[`${item.productData?.seller?.country?.trim()}-${buyerCountry}`] ?? 0;
+    // Per unit, like the listing price and the server quote: every shipped unit of this seller.
+    return surcharge * shippedUnits(products);
   }
 
   return 0;
@@ -76,23 +73,20 @@ export function getCartLineDisplayAmountUserCurrency(
 ): number {
   const rate = parseFloat(String(userInfo.currencyRate ?? 1)) || 1;
   const deductedCad = getInternationalDeductedCadForSellerGroup(sellerGroupLines, userInfo);
-  const groupSub = sellerGroupLines.reduce(
-    (sum, item) => sum + parseFloat(String(item.totalAmount ?? 0)),
-    0,
-  );
   const lineCad = parseFloat(String(lineItem.totalAmount ?? 0));
   const qty = parseFloat(String(lineItem.orderQuantiy)) || 1;
-  const groupUnits = sellerGroupLines.reduce(
-    (sum, item) => sum + (parseFloat(String(item.orderQuantiy)) || 0),
-    0,
-  );
-  // The surcharge is per unit (same for every unit in the seller's group).
-  const surchargeUnitCad = groupUnits > 0 && groupSub > 0 ? deductedCad / groupUnits : 0;
+  // The surcharge is per shipped unit (the same for every one of the seller's).
+  const surchargeUnitCad =
+    isCartLineShippable(lineItem) && deductedCad > 0 ? deductedCad / shippedUnits(sellerGroupLines) : 0;
 
   // Same as the product card and the server quote: the unit price rounds in the shopper's
   // currency (surcharge rounded on its own), then × quantity, so card × qty = cart = checkout.
   const currency = userInfo.currency;
   const surchargeUnit = surchargeUnitCad ? roundDisplayAmount(surchargeUnitCad * rate, currency) : 0;
+  const early = earlyBirdLineTotal(lineItem, (cad) => roundDisplayAmount(cad * rate, currency));
+  if (early != null) {
+    return roundDisplayAmount(early, currency);
+  }
   const unit = roundDisplayAmount((lineCad / qty) * rate + surchargeUnit, currency);
   return roundDisplayAmount(unit * qty, currency);
 }
@@ -178,6 +172,7 @@ export function syncCartLinePrices(cart: CartMap, userInfo: UserPricingInfo): Ca
         userInfo,
       ),
       bookingDetails,
+      qty,
     );
 
     nextCart[itemId] = {

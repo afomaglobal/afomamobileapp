@@ -49,11 +49,13 @@ import {
   formatServicePriceLabel,
   getServiceDisplayPricing,
 } from '../utils/serviceDisplayPricing';
-import { findActiveDuplicateAppointmentInCart, appointmentSlotKeyFromHold } from '../utils/serviceCartLine';
+import { appointmentSlotKeyFromHold, isServiceBookingInCart } from '../utils/serviceCartLine';
 import {
   formatHours,
-  formatPlaces,
+  formatDay,
+  formatSeats,
   HOUR_STEP,
+  earlyBirdSeats,
   hourLimits,
   isFixedDateService,
   isHourlyService,
@@ -102,6 +104,8 @@ export type ServiceBookingUiState = {
   submitting: boolean;
   notice: string | null;
   addButtonLabel: string;
+  /** The chosen time (or this service, when none is chosen) is in the cart. */
+  inCart: boolean;
 };
 
 export type ServiceBookingPanelRef = {
@@ -253,16 +257,21 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     [service, selectedAddOnIds, userInfo, hours],
   );
 
-  const displayUnit = roundDisplayAmount(
-    pricing.total * (displayPricing.conversionRate || 1),
+  const show = (cad: number) =>
+    roundDisplayAmount(cad * (displayPricing.conversionRate || 1), displayPricing.currencyLabel);
+  const earlyBird = selectedSession?.earlyBird;
+  const earlySeats = earlyBirdSeats(earlyBird, places);
+  const earlyUnit =
+    earlyBird && earlySeats ? show(pricing.base * earlyBird.factor + pricing.addOnTotal) : 0;
+  const displayTotal = roundDisplayAmount(
+    earlyUnit * earlySeats + show(pricing.total) * (places - earlySeats),
     displayPricing.currencyLabel,
   );
-  const displayTotal = roundDisplayAmount(displayUnit * places, displayPricing.currencyLabel);
   const locationReady =
     !customerMustPickServiceLocation(configuredLocation) || Boolean(resolvedFulfillment);
 
   useEffect(() => {
-    // The seller runs a training on a set date, so there is nobody to choose.
+    // The seller runs a set date themselves, so there is nobody to choose.
     if (!sellerId || !productId || fixedDates) {
       setUsesStaff(false);
       setLoadingStaff(false);
@@ -298,7 +307,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     };
   }, [sellerId, productId, fixedDates]);
 
-  // Add-ons don't change a training's dates, so choosing one must not reload them.
+  // Add-ons don't change set dates, so choosing one must not reload them.
   const slotAddOnKey = fixedDates ? '' : selectedAddOnIds.join(',');
 
   const loadSlots = useCallback(async () => {
@@ -394,7 +403,12 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
       serviceFulfillment: resolvedFulfillment,
       ...(hourly ? { hours } : {}),
       ...(fixedDates && selectedSession
-        ? { sessionId: selectedSession.sessionId, places, placesLeft: selectedSession.placesLeft }
+        ? {
+            sessionId: selectedSession.sessionId,
+            places,
+            placesLeft: selectedSession.placesLeft,
+            earlyBird: selectedSession.earlyBird,
+          }
         : {}),
       selectedAddOns: pricing.selectedAddOns,
       priceSnapshot: {
@@ -415,12 +429,10 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
   };
 
   const blockDuplicate = (selection: ServiceSlotSelectionHold): boolean => {
-    const slotKey = appointmentSlotKeyFromHold(selection, service);
-    const duplicate = findActiveDuplicateAppointmentInCart(cart, slotKey);
-    if (duplicate) {
+    if (isServiceBookingInCart(cart, productId, appointmentSlotKeyFromHold(selection, service))) {
       setNotice(
         fixedDates
-          ? 'This date is already in your cart. Change the places there.'
+          ? 'This date is already in your cart. Change the seats there.'
           : 'This appointment is already in your cart.',
       );
       return true;
@@ -439,6 +451,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
       await onAddToCart(selection);
       setSelectedSlot(null);
       setSelectedSession(null);
+      setPlaces(1);
       setNotice(fixedDates ? 'Added to cart.' : 'Appointment added to cart.');
     } catch (err) {
       setNotice(err instanceof Error ? err.message : 'Could not add to cart.');
@@ -496,14 +509,32 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     usesStaff,
   ]);
 
+  // Like the product page: once it is in the cart, "View cart" takes the place of "Add to Cart".
+  const chosen = fixedDates ? selectedSession : selectedSlot;
+  const inCart = isServiceBookingInCart(
+    cart,
+    productId,
+    chosen
+      ? appointmentSlotKeyFromHold(
+          {
+            startsAt: chosen.startsAt,
+            staffId: usesStaff ? selectedStaffId : null,
+            sessionId: selectedSession?.sessionId,
+          },
+          service,
+        )
+      : null,
+  );
+
   useEffect(() => {
     onBookingStateChange?.({
+      inCart,
       canSubmit,
       submitting,
       notice,
       addButtonLabel,
     });
-  }, [addButtonLabel, canSubmit, notice, onBookingStateChange, submitting]);
+  }, [addButtonLabel, canSubmit, inCart, notice, onBookingStateChange, submitting]);
 
   const handleAddRef = useRef(handleAdd);
   handleAddRef.current = handleAdd;
@@ -520,7 +551,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     setSelectedAddOnIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
     );
-    // Extra time changes which start times are free; a training date stays the same.
+    // Extra time changes which start times are free; a set date stays the same.
     if (fixedDates) {
       return;
     }
@@ -572,7 +603,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
   return (
     <View style={styles.bookingRoot}>
       <AppText variant="h3" style={sectionLabelStyle}>
-        {fixedDates ? 'Book your place' : 'Book appointment'}
+        {fixedDates ? 'Book your seat' : 'Book appointment'}
       </AppText>
       {showPriceSummary ? (
         <AppText variant="bodyMedium" style={styles.priceLine}>
@@ -628,7 +659,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
       {availableAddOns.length ? (
         <View style={styles.section}>
           <AppText variant="label" style={sectionLabelStyle}>
-            {fixedDates ? 'Add-ons (added for each place)' : 'Add-ons'}
+            {fixedDates ? 'Add-ons (added for each seat)' : 'Add-ons'}
           </AppText>
           <View style={styles.chipRowWrap}>
             {availableAddOns.map((addon) => {
@@ -693,6 +724,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
             sessions.map((session) => {
               const selected = selectedSession?.sessionId === session.sessionId;
               const full = session.placesLeft < 1;
+              const offer = session.earlyBird;
               const labelStyle = getSelectionChipLabelStyle(theme, selected);
               return (
                 <Pressable
@@ -714,8 +746,22 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
                     {sessionLabel(session)}
                   </AppText>
                   <AppText variant="caption" style={{ color: labelStyle.color }}>
-                    {full ? 'Fully booked' : `${formatPlaces(session.placesLeft)} left`}
+                    {full ? 'Fully booked' : `${formatSeats(session.placesLeft)} left`}
                   </AppText>
+                  {offer && !full && earlyBirdSeats(offer) ? (
+                    <AppText variant="caption" style={[styles.earlyBird, { color: labelStyle.color }]}>
+                      {[
+                        `Early bird ${formatServicePriceLabel(
+                          displayPricing.currencyLabel,
+                          show(pricing.base * offer.factor),
+                        )} (${offer.percent}% off)`,
+                        offer.seatsLeft ? `${formatSeats(offer.seatsLeft)} left at this price` : '',
+                        offer.until ? `until ${formatDay(offer.until)}` : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </AppText>
+                  ) : null}
                 </Pressable>
               );
             })
@@ -726,12 +772,12 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
       {selectedSession ? (
         <View style={styles.section}>
           <AppText variant="label" style={sectionLabelStyle}>
-            How many places?
+            How many seats?
           </AppText>
           <QuantityStepper
             value={places}
-            text={formatPlaces(places)}
-            name="places"
+            text={formatSeats(places)}
+            name="seats"
             max={selectedSession.placesLeft}
             onDecrement={() => setPlaces((n) => Math.max(1, n - 1))}
             onIncrement={() => setPlaces((n) => Math.min(selectedSession.placesLeft, n + 1))}
@@ -805,8 +851,8 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
       {hourly || fixedDates ? (
         <AppText variant="bodyMedium" style={styles.total}>
           {`Total: ${formatServicePriceLabel(displayPricing.currencyLabel, displayTotal)} for ${
-            hourly ? formatHours(hours) : formatPlaces(places)
-          }`}
+            hourly ? formatHours(hours) : formatSeats(places)
+          }${earlySeats ? ` (early bird price on ${formatSeats(earlySeats)})` : ''}`}
         </AppText>
       ) : null}
     </View>
@@ -818,6 +864,9 @@ const styles = StyleSheet.create({
   bookingRoot: {
     gap: spacing.md,
     alignSelf: 'stretch',
+  },
+  earlyBird: {
+    fontWeight: '600',
   },
   priceLine: {
     marginTop: spacing.xs,

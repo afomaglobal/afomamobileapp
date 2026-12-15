@@ -4,6 +4,7 @@ import type {
   SellerShippingOptionsGroup,
 } from '../../checkout/hooks/useCheckoutShippingRates';
 import { getProductSellerId } from '../../checkout/utils/cartShipping';
+import { isCartLineShippable } from '../../checkout/utils/buildCheckoutOrderPayload';
 import { sellerDeliverySnapshot } from '../../checkout/utils/formatShippingOption';
 
 function buildShippingService(option: CheckoutShippingOption): CartLineItem['shippingService'] {
@@ -154,7 +155,7 @@ export function getCartShippingTotal(cart: CartMap): number {
 
   for (const line of Object.values(cart)) {
     const sellerId = getProductSellerId(line.productData?.seller);
-    if (!sellerId || line.productData?.productType === 'Downloadable') {
+    if (!sellerId || !isCartLineShippable(line)) {
       continue;
     }
 

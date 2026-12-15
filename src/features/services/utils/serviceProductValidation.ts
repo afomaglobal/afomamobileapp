@@ -43,7 +43,10 @@ export function validateServiceProductStep(
     case 'booking': {
       const duration = values.durationMinutes.trim();
       if (values.scheduleMode === 'fixed_dates') {
-        const message = sessionsError(values.sessions);
+        const message = sessionsError(
+          values.sessions,
+          values.addDiscount ? Number(values.discountCode) || 0 : 0,
+        );
         if (message) {
           errors.sessions = message;
         }

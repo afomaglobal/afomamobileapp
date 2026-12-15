@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
 import { DateField } from '../../../components/forms/DateField';
 import { SelectField } from '../../../components/forms/SelectField';
@@ -6,7 +6,7 @@ import { AppButton } from '../../../components/ui/AppButton';
 import { AppInput } from '../../../components/ui/AppInput';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../design-system';
-import { getDateYearsFromNow, getTodayStartDate } from '../../../utils/dateInput';
+import { getDateYearsFromNow, getTodayStartDate, parseDateInputValue } from '../../../utils/dateInput';
 import type { ServiceSessionDraft } from '../types/serviceProductForm';
 import { createEmptySession } from '../utils/serviceTypeForm';
 import { getWeeklyTimeOptions } from '../utils/weeklyHoursTimeOptions';
@@ -19,7 +19,74 @@ export interface ServiceSessionsEditorProps {
   error?: string;
 }
 
-/** The dates of a training or class, each with its own times and number of places. */
+type EarlyBirdDraft = ServiceSessionDraft['earlyBird'];
+
+/** A lower price for the first seats, up to a day, or both. */
+function EarlyBirdFields({
+  offer,
+  lastDay,
+  onChange,
+}: {
+  offer: EarlyBirdDraft;
+  lastDay: string;
+  onChange: (offer: EarlyBirdDraft) => void;
+}) {
+  return (
+    <View style={styles.earlyBird}>
+      <View style={styles.rowHeader}>
+        <AppText variant="body">Early bird discount</AppText>
+        <Switch
+          accessibilityLabel="Early bird discount"
+          value={Boolean(offer)}
+          onValueChange={(on) => onChange(on ? { percent: '', seats: '', until: '' } : null)}
+        />
+      </View>
+      {offer ? (
+        <>
+          <AppInput
+            label="Discount (%)"
+            value={offer.percent}
+            onChangeText={(text) => onChange({ ...offer, percent: text.replace(/[^\d.]/g, '') })}
+            keyboardType="decimal-pad"
+            placeholder="20"
+          />
+          <AppInput
+            label="Seats at this price"
+            value={offer.seats}
+            onChangeText={(text) => onChange({ ...offer, seats: text.replace(/\D/g, '') })}
+            keyboardType="number-pad"
+            placeholder="All seats"
+          />
+          <DateField
+            label="Last day"
+            value={offer.until}
+            onChange={(until) => onChange({ ...offer, until })}
+            placeholder="No last day"
+            minimumDate={getTodayStartDate()}
+            maximumDate={parseDateInputValue(lastDay) ?? getDateYearsFromNow(3)}
+          />
+          {offer.until ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => onChange({ ...offer, until: '' })}
+              hitSlop={8}
+            >
+              <AppText variant="caption" color="error">
+                Remove last day
+              </AppText>
+            </Pressable>
+          ) : null}
+          <AppText variant="caption" color="textMuted">
+            Set a number of seats, a last day, or both. With both, it ends with whichever comes first.
+            It replaces any discount on the service.
+          </AppText>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+/** The set dates, each with its own times, number of seats and early bird price. */
 export function ServiceSessionsEditor({ sessions, onChange, error }: ServiceSessionsEditorProps) {
   const updateRow = (index: number, patch: Partial<ServiceSessionDraft>) => {
     onChange(sessions.map((row, i) => (i === index ? { ...row, ...patch } : row)));
@@ -27,9 +94,9 @@ export function ServiceSessionsEditor({ sessions, onChange, error }: ServiceSess
 
   return (
     <View style={styles.wrap}>
-      <AppText variant="h3">Dates and places</AppText>
+      <AppText variant="h3">Dates and seats</AppText>
       <AppText variant="bodySmall" color="textSecondary">
-        Customers choose one of these dates and how many places they need. Each date is booked and
+        Customers choose one of these dates and how many seats they need. Each date is booked and
         paid for on its own. Times are in your shop's timezone.
       </AppText>
 
@@ -80,11 +147,16 @@ export function ServiceSessionsEditor({ sessions, onChange, error }: ServiceSess
               />
             </View>
             <AppInput
-              label="Places"
+              label="Seats"
               value={row.capacity}
               onChangeText={(text) => updateRow(index, { capacity: text.replace(/\D/g, '') })}
               keyboardType="number-pad"
               placeholder="10"
+            />
+            <EarlyBirdFields
+              offer={row.earlyBird}
+              lastDay={row.date}
+              onChange={(earlyBird) => updateRow(index, { earlyBird })}
             />
           </View>
         ))
@@ -115,6 +187,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surfaceMuted,
+  },
+  earlyBird: {
+    gap: spacing.sm,
+    paddingTop: spacing.sm,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
   },
   rowHeader: {
     flexDirection: 'row',

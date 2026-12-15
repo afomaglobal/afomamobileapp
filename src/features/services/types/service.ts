@@ -6,7 +6,24 @@ export type ServiceLocationMode = 'at_salon' | 'mobile' | 'both' | 'online';
 export type ServiceFulfillment = 'at_salon' | 'mobile' | 'online';
 export type ServiceScheduleMode = 'inherit' | 'custom' | 'fixed_dates';
 
-/** One date of a training or class. Days and times are in the shop's timezone. */
+/** A lower price for the first `seats` seats, up to the end of the `until` day, or both. */
+export interface ServiceEarlyBird {
+  percent: number;
+  seats?: number | null;
+  until?: string | null;
+}
+
+/** An early bird price that can be booked now. The early price is `factor` x the current one. */
+export interface EarlyBirdOffer {
+  percent: number;
+  factor: number;
+  /** null = only the last day limits it. */
+  seatsLeft: number | null;
+  until: string | null;
+  endsAt: string | null;
+}
+
+/** One set date. Days and times are in the shop's timezone. */
 export interface ServiceSession {
   _id?: string;
   date: string;
@@ -14,6 +31,7 @@ export interface ServiceSession {
   start: string;
   end: string;
   capacity: number;
+  earlyBird?: ServiceEarlyBird | null;
 }
 
 export interface ServiceWeeklyHour {
@@ -72,8 +90,9 @@ export interface ServiceBookingDetails {
   serviceFulfillment?: ServiceFulfillment | null;
   /** Hourly services. */
   hours?: number;
-  /** Trainings: the chosen date; the line's quantity is the number of places. */
+  /** Set dates: the chosen date; the line's quantity is the number of seats. */
   sessionId?: string;
+  earlyBird?: EarlyBirdOffer;
   /** Online services: set once the seller has sent it. */
   meetingLink?: string;
   addOns?: ServiceBookingAddOnSnapshot[];
@@ -119,7 +138,7 @@ export interface ServiceSlot {
   endsAt?: string;
 }
 
-/** An upcoming training date with the places still free. */
+/** An upcoming date with the seats still free. */
 export interface ServiceSessionSlot extends ServiceSlot {
   sessionId: string;
   endDate: string;
@@ -127,6 +146,7 @@ export interface ServiceSessionSlot extends ServiceSlot {
   endsAt: string;
   capacity: number;
   placesLeft: number;
+  earlyBird?: EarlyBirdOffer | null;
 }
 
 export interface ServiceSlotsResponse {
@@ -152,6 +172,7 @@ export interface ServiceSlotSelectionHold {
   sessionId?: string;
   places?: number;
   placesLeft?: number;
+  earlyBird?: EarlyBirdOffer | null;
   selectedAddOns?: ServiceBookingAddOnSnapshot[];
   priceSnapshot?: {
     amount?: number;

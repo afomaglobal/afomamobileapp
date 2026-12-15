@@ -115,8 +115,8 @@ export function useCheckoutShippingRates(
   groupsRef.current = groups;
 
   const requestKey = useMemo(
-    () => buildShippingRatesRequestKey(cart, address, identity, canFetchRates, pricingCountry),
-    [address, canFetchRates, cart, identity, pricingCountry],
+    () => buildShippingRatesRequestKey(cart, address, identity, canFetchRates, pricingCountry, currency),
+    [address, canFetchRates, cart, currency, identity, pricingCountry],
   );
 
   const applyLoadedRates = useCallback(
@@ -154,6 +154,7 @@ export function useCheckoutShippingRates(
       identity,
       canFetchRates,
       pricingCountry,
+      currency,
     );
     const fetchGeneration = ++fetchGenerationRef.current;
 
@@ -268,6 +269,7 @@ export function useCheckoutShippingRates(
         identity,
         canFetchRates,
         pricingCountry,
+        currency,
       );
       if (latestRequestKey !== currentRequestKey) {
         return;
@@ -330,8 +332,16 @@ export function useCheckoutShippingRates(
     const hydrated = buildShippingGroupsFromCart(currentCart);
     const selectedFromCart = extractSelectedShippingFromCart(currentCart);
 
+    // Saved on the website or before a currency change: those amounts are in another currency.
+    const savedInThisCurrency = hydrated.groups.every((group) =>
+      group.options.every(
+        ({ option }) => String(option.currency ?? '').toUpperCase() === currency.toUpperCase(),
+      ),
+    );
+
     if (
       hydrated.groups.length === 0 ||
+      !savedInThisCurrency ||
       isCartShippingPending(currentCart, selectedFromCart, hydrated.groups)
     ) {
       return false;
@@ -344,7 +354,7 @@ export function useCheckoutShippingRates(
     setIsLoading(false);
     hasLoadedRatesRef.current = true;
     return true;
-  }, [canFetchRates, requestKey]);
+  }, [canFetchRates, currency, requestKey]);
 
   const restoreRatesFromCache = useCallback(
     (key: string): boolean => {
