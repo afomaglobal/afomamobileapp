@@ -14,6 +14,9 @@ import {
   getOrderStatusIconName,
 } from '../../../orders/utils/orderDetailDisplay';
 import type { SellerOrderSummary } from '../types/sellerOrder';
+import { formatServiceAppointmentSummary } from '../../../services/utils/serviceTypes';
+import { getProductDisplayName } from '../../../products/utils/productDisplay';
+import { getSellerServiceLines } from '../utils/sellerServiceOrder';
 import { formatSellerOrderStatus, getSellerOrderCarrierLabel } from '../utils/sellerOrderMappers';
 import {
   formatSellerOrderListTotal,
@@ -102,6 +105,21 @@ export function SellerOrderCard({ order, onPress }: SellerOrderCardProps) {
         <AppText variant="bodySmall" color="textSecondary" numberOfLines={1}>
           Customer: {customerName}
         </AppText>
+        {getSellerServiceLines(order).map((line, index) => (
+          <AppText
+            key={line.bookingDetails?.bookingRef ?? index}
+            variant="bodySmall"
+            color="textSecondary"
+            numberOfLines={2}
+          >
+            {[
+              line.productData ? getProductDisplayName(line.productData) : 'Service',
+              formatServiceAppointmentSummary(line, { buyer: false }),
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </AppText>
+        ))}
         {carrier ? (
           <AppText variant="bodySmall" color="textSecondary" numberOfLines={1}>
             Carrier: {carrier}

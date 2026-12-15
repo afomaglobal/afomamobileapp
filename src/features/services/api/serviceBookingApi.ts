@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPost, apiPut } from '../../../services/api/request';
+import { privateApiFetchJson } from '../../../services/api/privateApiFetch';
 import type { ServiceSlotsResponse, ServiceStaffMember } from '../types/service';
 
 export interface ServiceAvailabilityRecord {
@@ -174,6 +175,28 @@ export async function fetchSellerBookings(
     { ...authHeaders(token), params },
     'Failed to load appointments',
   );
+}
+
+/** One training date, or a service's ordinary appointments together. */
+export interface SellerBookingEvent {
+  key: string;
+  name: string;
+  date: string | null;
+  time: string | null;
+  places: number;
+  /** Confirmed bookings: the rows of its CSV. */
+  confirmed: number;
+}
+
+/** The seller's events that have bookings, latest first. */
+export async function fetchSellerBookingEvents(sellerId: string): Promise<SellerBookingEvent[]> {
+  // Not apiGet: it sends GET /services/... without the sign-in token.
+  const data = await privateApiFetchJson<{ events?: SellerBookingEvent[] }>(
+    `/services/bookings/seller/${encodeURIComponent(sellerId)}/events`,
+    {},
+    'Failed to load events',
+  );
+  return data.events ?? [];
 }
 
 /** Online services: send the meeting link to the customer, or to everyone booked on that date. */

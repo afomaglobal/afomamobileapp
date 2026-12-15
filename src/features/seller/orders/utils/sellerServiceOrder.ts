@@ -32,6 +32,11 @@ export function isSellerServiceOrder(order?: SellerOrderSummary | SellerOrderDet
   return lines.every(cartLineIsServiceOrderLine);
 }
 
+/** The booked services on an order; it may also have products. */
+export function getSellerServiceLines(order: SellerOrderSummary): CartLineItem[] {
+  return getSellerOrderLineItems(order).filter(cartLineIsServiceOrderLine);
+}
+
 export function getAllowedSellerServiceOrderTransitions(fromStatus?: string): string[] {
   const from = fromStatus?.trim();
   if (!from) {

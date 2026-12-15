@@ -6,6 +6,7 @@ import type { PaginationParams } from '../types/common';
 import { apiClient } from './client';
 import { resolveRequestAccessToken } from './client';
 import { withBearerAuthHeaders } from './authenticatedRequest';
+import { privateApiFetchJson } from './privateApiFetch';
 import { apiDelete, apiGet, apiPost, apiPut } from './request';
 import { excludeHiddenProducts } from '../../features/products/utils/mobileCatalogPolicy';
 import { toApiError } from './errors';
@@ -40,9 +41,9 @@ export async function getSellerByUserId(userId: string): Promise<SellerProfile> 
   );
 }
 
-/** GET /sellers/{sellerId} */
+/** GET /sellers/{sellerId} — signed in, because bank details are only returned to the shop itself. */
 export async function getSellerProfile(sellerId: string): Promise<SellerProfile> {
-  return apiGet<SellerProfile>(
+  return privateApiFetchJson<SellerProfile>(
     `/sellers/${encodeURIComponent(sellerId)}`,
     undefined,
     'Failed to load seller profile',

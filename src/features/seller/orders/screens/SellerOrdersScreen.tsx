@@ -18,6 +18,7 @@ import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { useRequireSeller } from '../../hooks/useRequireSeller';
 import { OrderListPagination } from '../../../orders/components/OrderListPagination';
 import { OrderListSearchBar } from '../../../orders/components/OrderListSearchBar';
+import { SellerEventFilter } from '../components/SellerEventFilter';
 import { SellerOrderCard } from '../components/SellerOrderCard';
 import { SellerOrderStatusTabs } from '../components/SellerOrderStatusTabs';
 import { useSellerOrders } from '../hooks/useSellerOrders';
@@ -41,6 +42,9 @@ export function SellerOrdersScreen({ navigation }: Props) {
     searchInput,
     setSearchInput,
     statusFilter,
+    events,
+    eventKey,
+    setEventKey,
     hasActiveFilters,
     applyStatusFilter,
     refresh,
@@ -81,6 +85,15 @@ export function SellerOrdersScreen({ navigation }: Props) {
       />
 
       <SellerOrderStatusTabs activeStatus={statusFilter} onStatusChange={applyStatusFilter} />
+
+      {sellerId && statusFilter === 'ServiceAppointments' && events.length > 0 ? (
+        <SellerEventFilter
+          sellerId={sellerId}
+          events={events}
+          selectedKey={eventKey}
+          onSelect={setEventKey}
+        />
+      ) : null}
 
       {totalOrders > 0 ? (
         <AppText variant="bodySmall" color="textSecondary" style={styles.countText}>

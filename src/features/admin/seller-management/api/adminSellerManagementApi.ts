@@ -1,4 +1,5 @@
-import { apiDelete, apiGet, apiPost, apiPut } from '../../../../services/api/request';
+import { privateApiFetchJson } from '../../../../services/api/privateApiFetch';
+import { apiDelete, apiPost, apiPut } from '../../../../services/api/request';
 import type { AdminCreateSellerPayload } from '../types/adminCreateSeller';
 import type {
   AdminSellerApprovalChoice,
@@ -30,9 +31,13 @@ function buildSellerListParams(query: AdminSellerListQuery): Record<string, stri
 
 /** GET /sellers — admin seller list (web parity). */
 export async function getAdminSellerList(query: AdminSellerListQuery): Promise<AdminSellerListResponse> {
-  const response = await apiGet<AdminSellerListResponse | AdminSellerListItem[]>(
-    '/sellers',
-    { params: buildSellerListParams(query) },
+  const params = new URLSearchParams(
+    Object.entries(buildSellerListParams(query)).map(([key, value]) => [key, String(value)]),
+  );
+  // Signed in: private seller details are only returned to admins.
+  const response = await privateApiFetchJson<AdminSellerListResponse | AdminSellerListItem[]>(
+    `/sellers?${params.toString()}`,
+    undefined,
     'Failed to load sellers',
   );
 
@@ -55,7 +60,7 @@ export async function getAdminSellerList(query: AdminSellerListQuery): Promise<A
 
 /** GET /sellers/{sellerId} */
 export async function getAdminSellerById(sellerId: string): Promise<AdminSellerListItem> {
-  return apiGet<AdminSellerListItem>(
+  return privateApiFetchJson<AdminSellerListItem>(
     `/sellers/${encodeURIComponent(sellerId)}`,
     undefined,
     'Failed to load seller',
