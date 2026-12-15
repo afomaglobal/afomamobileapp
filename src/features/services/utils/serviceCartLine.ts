@@ -3,6 +3,17 @@ import type { Product } from '../../../services/types/product';
 import type { ServiceBookingDetails, ServiceSlotSelectionHold } from '../types/service';
 import { isServiceProduct } from './isServiceProduct';
 
+/** Add-ons chosen for a service line, in CAD. They are charged on top of the service price. */
+export function serviceAddOnsCad(bookingDetails: ServiceBookingDetails | null | undefined): number {
+  const amount = Number(bookingDetails?.addOnsAmount);
+  return Number.isFinite(amount) && amount > 0 ? amount : 0;
+}
+
+/** Ids of the chosen add-ons, for the server quote. */
+export function serviceAddOnIds(bookingDetails: ServiceBookingDetails | null | undefined): string[] {
+  return (bookingDetails?.addOns ?? []).map((a) => String(a?._id ?? '')).filter(Boolean);
+}
+
 export function serviceCartLineId(bookingRef: string): string {
   return `svc:${bookingRef}`;
 }

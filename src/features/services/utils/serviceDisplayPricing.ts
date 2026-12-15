@@ -14,15 +14,31 @@ export function getServiceDisplayPricing(service: Product | null | undefined, us
   const priceType = service?.serviceDetails?.priceType || 'fixed';
   const cadBase = parseFloat(String(service?.finalPrice ?? service?.price ?? 0)) || 0;
   const displayPrice = cadBase * conversionRate;
+  const fullPrice = (parseFloat(String(service?.price ?? 0)) || 0) * conversionRate;
+  const discount = Number(service?.discountCode);
+  const onSale = discount > 0 && discount < 100 && fullPrice > displayPrice;
   const pricePrefix = priceType === 'from' ? 'From ' : '';
 
   return {
     currencyLabel,
     conversionRate,
     displayPrice,
+    /** Price before the discount; undefined when the service is not discounted. */
+    compareAtPrice: onSale ? fullPrice : undefined,
+    discountPercent: onSale ? discount : undefined,
     pricePrefix,
     priceType,
   };
+}
+
+/** Price after the discount, or null when there is nothing to show yet. */
+export function discountedServicePrice(price: string, discountCode: string): number | null {
+  const amount = parseFloat(price);
+  const percent = parseFloat(discountCode);
+  if (!(amount > 0) || !(percent > 0) || percent >= 100) {
+    return null;
+  }
+  return Math.round(amount * (1 - percent / 100) * 100) / 100;
 }
 
 export function formatServicePriceLabel(

@@ -95,16 +95,16 @@ const ratePlans = (
   std: AfomaStandardRates,
 ): { value: SellerDeliveryRatePlan; title: string; body: string; hint?: string; badge?: string }[] => [
   {
-    value: 'afoma_standard',
-    title: 'AFOMA Standard',
-    badge: 'Recommended',
-    body: 'AFOMA sets your delivery prices, so there is nothing to enter. You still deliver the orders yourself.',
-    hint: `Your state: ${naira(std.same_state.per_km)} per km. Other states: ${naira(std.other_states.per_km)} per km. Plus extra weight.`,
-  },
-  {
     value: 'own',
     title: 'Set my own rates',
+    badge: 'Recommended',
     body: 'Choose where you deliver and your own prices: distance bands, per km, base fee + per km or a flat rate.',
+  },
+  {
+    value: 'afoma_standard',
+    title: 'AFOMA Standard',
+    body: 'AFOMA sets your delivery prices, so there is nothing to enter. You still deliver the orders yourself.',
+    hint: `Your state: ${naira(std.same_state.per_km)} per km. Other states: ${naira(std.other_states.per_km)} per km. Plus extra weight.`,
   },
 ];
 
@@ -176,9 +176,8 @@ export function SellerDeliverySheet({
     merged.included_weight_kg = includedWeightKg(merged);
     const legacy = LEGACY_METHOD_LABEL[merged.pricing_method as DomesticPricingMethod] ?? null;
     if (legacy) merged.pricing_method = undefined;
-    // New setup: Nigerian sellers start on AFOMA Standard; a saved own setup stays own.
-    const ng = (profile?.countryCode ?? '').toUpperCase() === 'NG';
-    if (merged.rate_plan !== 'afoma_standard') merged.rate_plan = initialOptions || !ng ? 'own' : 'afoma_standard';
+    // Own rates are recommended and preselected; sellers already on AFOMA Standard keep it selected.
+    if (merged.rate_plan !== 'afoma_standard') merged.rate_plan = 'own';
     if (merged.rate_plan === 'afoma_standard' && !merged.pricing_method) merged.pricing_method = 'distance_bands';
     merged.other_states = {
       mode: merged.other_states?.mode ?? '',

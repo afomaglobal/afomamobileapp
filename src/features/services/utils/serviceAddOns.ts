@@ -9,6 +9,7 @@ export function getActiveServiceAddOns(service: Product | null | undefined): Ser
   return list.filter((a) => a && a.active !== false && String(a.name || '').trim());
 }
 
+/** Uses the full `price`: a service discount does not apply to its add-ons. */
 export function addOnPriceInCad(addonPrice: number | string | undefined, service: Product): number {
   const raw = parseFloat(String(addonPrice)) || 0;
   if (!raw) {
@@ -20,15 +21,16 @@ export function addOnPriceInCad(addonPrice: number | string | undefined, service
     return raw;
   }
 
-  const cadBase = parseFloat(String(service?.finalPrice ?? service?.price ?? 0)) || 0;
+  const cadBase = parseFloat(String(service?.price ?? service?.finalPrice ?? 0)) || 0;
   const listingBase = parseFloat(String(service?.currencyPrice));
   if (listingBase > 0 && cadBase > 0) {
-    return parseFloat(((raw / listingBase) * cadBase).toFixed(2));
+    // Not rounded to cents: a cent of CAD is several naira.
+    return parseFloat(((raw / listingBase) * cadBase).toFixed(6));
   }
 
   const rate = parseFloat(String(service?.currencyRate));
   if (rate > 0) {
-    return parseFloat((raw * rate).toFixed(2));
+    return parseFloat((raw * rate).toFixed(6));
   }
 
   return raw;
@@ -70,7 +72,7 @@ export function computeServiceBookingTotal(
   return {
     base,
     addOnTotal,
-    total: parseFloat((base + addOnTotal).toFixed(2)),
+    total: parseFloat((base + addOnTotal).toFixed(6)),
     selectedAddOns,
     addOnExtraMinutes,
   };

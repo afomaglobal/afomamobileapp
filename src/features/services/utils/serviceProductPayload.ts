@@ -20,6 +20,8 @@ export function buildServiceProductPayload(
     currency: values.currency || 'ngn',
     currencyPrice: values.currencyPrice.trim() || values.price.trim() || 1,
     currencyRate: currencyRate || 1,
+    // An empty value removes a saved discount.
+    discountCode: values.addDiscount ? values.discountCode.trim() : '',
     inventory: 'InStock',
     quantity: 1,
     images: images

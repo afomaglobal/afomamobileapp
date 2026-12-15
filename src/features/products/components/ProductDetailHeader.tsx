@@ -2,7 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { ProductPrice } from '../../../components/ecommerce/ProductPrice';
 import { AppText } from '../../../components/ui/AppText';
-import { spacing } from '../../../design-system';
+import { colors, spacing } from '../../../design-system';
 import type { PdpTheme } from '../../../design-system/pdpTheme';
 import type { Product } from '../../../services/types/product';
 import { ProductTypeTags } from './ProductTypeInfo';
@@ -29,6 +29,8 @@ export interface ProductDetailHeaderProps {
   availabilityLabel?: string;
   /** When set, replaces the default price row (e.g. service “From CAD …”). */
   priceLabel?: string;
+  /** Price before the discount, struck through under `priceLabel`. */
+  compareAtLabel?: string;
 }
 
 function getStockLabel(outOfStock: boolean, selectionIncomplete: boolean): string {
@@ -62,6 +64,7 @@ export function ProductDetailHeader({
   selectionIncomplete = false,
   availabilityLabel,
   priceLabel,
+  compareAtLabel,
 }: ProductDetailHeaderProps) {
   const showRating = averageRating !== undefined && averageRating > 0;
   const showTypeTag =
@@ -87,9 +90,23 @@ export function ProductDetailHeader({
       </AppText>
 
       {priceLabel ? (
-        <AppText variant="bodyMedium" style={{ color: theme.textPrimary, fontWeight: '700' }}>
-          {priceLabel}
-        </AppText>
+        <View>
+          <AppText variant="bodyMedium" style={{ color: theme.textPrimary, fontWeight: '700' }}>
+            {priceLabel}
+          </AppText>
+          {compareAtLabel ? (
+            <View style={styles.saleRow}>
+              <AppText variant="caption" style={styles.compareAt}>
+                {compareAtLabel}
+              </AppText>
+              {discountPercent ? (
+                <AppText variant="caption" style={styles.percentOff}>
+                  -{Math.round(discountPercent)}%
+                </AppText>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
       ) : (
         <ProductPrice
           price={unitPrice}
@@ -132,6 +149,19 @@ export function ProductDetailHeader({
 }
 
 const styles = StyleSheet.create({
+  saleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: spacing.xs,
+  },
+  compareAt: {
+    color: colors.priceStrike,
+    textDecorationLine: 'line-through',
+  },
+  percentOff: {
+    color: colors.priceSale,
+    fontWeight: '700',
+  },
   container: {
     gap: spacing.xs,
   },

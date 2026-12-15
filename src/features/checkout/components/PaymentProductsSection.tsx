@@ -4,6 +4,7 @@ import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../design-system';
 import type { CartLineItem } from '../../../services/types/cart';
 import { getCartLineAttributes } from '../../cart/utils/cartUtils';
+import { isServiceAppointmentLine } from '../../services/utils/serviceCartLine';
 import {
   formatProductPrice,
   getProductDisplayName,
@@ -50,7 +51,7 @@ function PaymentProductRow({
           {product ? getProductDisplayName(product) : 'Product'}
         </AppText>
         {attributes ? (
-          <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+          <AppText variant="caption" color="textSecondary" numberOfLines={isServiceAppointmentLine(line) ? 4 : 1}>
             {attributes}
           </AppText>
         ) : null}

@@ -12,6 +12,8 @@ export interface CheckoutQuoteLineRequest {
   selectedVariations?: unknown[];
   quantity: number;
   bookingId?: string;
+  /** Service add-ons chosen for this line; the server prices them. */
+  addOnIds?: string[];
 }
 
 export interface CheckoutQuoteRequest {

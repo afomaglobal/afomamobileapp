@@ -6,6 +6,7 @@ import {
   type CheckoutQuoteResult,
 } from '../../../services/api/checkoutQuoteApi';
 import type { CartMap } from '../../../services/types/cart';
+import { serviceAddOnIds } from '../../services/utils/serviceCartLine';
 import { isCartLineShippable } from '../utils/buildCheckoutOrderPayload';
 import type { CheckoutShippingOption } from './useCheckoutShippingRates';
 
@@ -37,6 +38,7 @@ export function buildCheckoutQuoteRequest(
       selectedVariations: line.selectedVariations ?? [],
       quantity: Number(line.orderQuantiy) || 1,
       bookingId: line.bookingDetails?.bookingRef || undefined,
+      addOnIds: serviceAddOnIds(line.bookingDetails),
     })),
     shipping,
     couponCode: options.couponCode?.trim() || undefined,

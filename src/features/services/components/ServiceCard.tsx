@@ -45,6 +45,16 @@ export function ServiceCard({ service, onPress }: ServiceCardProps) {
             prefix: pricing.pricePrefix,
           })}
         </AppText>
+        {pricing.compareAtPrice ? (
+          <View style={styles.saleRow}>
+            <AppText variant="caption" style={styles.compareAt}>
+              {formatServicePriceLabel(pricing.currencyLabel, pricing.compareAtPrice)}
+            </AppText>
+            <AppText variant="caption" style={styles.percentOff}>
+              -{Math.round(pricing.discountPercent ?? 0)}%
+            </AppText>
+          </View>
+        ) : null}
         <AppText variant="caption" color="textLink">
           Book appointment
         </AppText>
@@ -89,5 +99,18 @@ const styles = StyleSheet.create({
   },
   price: {
     marginTop: spacing.xs,
+  },
+  saleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: spacing.xs,
+  },
+  compareAt: {
+    color: colors.priceStrike,
+    textDecorationLine: 'line-through',
+  },
+  percentOff: {
+    color: colors.priceSale,
+    fontWeight: '700',
   },
 });

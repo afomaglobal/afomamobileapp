@@ -906,6 +906,18 @@ export function ServiceDetailScreen({ navigation, route }: Props) {
 
                 priceLabel={servicePriceLabel}
 
+                compareAtLabel={
+
+                  displayPricing?.compareAtPrice
+
+                    ? formatServicePriceLabel(displayPricing.currencyLabel, displayPricing.compareAtPrice)
+
+                    : undefined
+
+                }
+
+                discountPercent={displayPricing?.discountPercent}
+
               />
 
 

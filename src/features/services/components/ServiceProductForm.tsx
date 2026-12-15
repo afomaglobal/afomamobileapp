@@ -19,6 +19,7 @@ import { useServiceVerticalPicker } from '../hooks/useServiceVerticalPicker';
 import { WeeklyHoursEditor } from './WeeklyHoursEditor';
 import { createDefaultWeeklyHours } from '../utils/serviceBookingConstants';
 import { SERVICE_WIZARD_STEPS } from '../utils/serviceProductConstants';
+import { discountedServicePrice, formatServicePriceLabel } from '../utils/serviceDisplayPricing';
 import type { SellerStackParamList } from '../../../app/navigation/sellerTypes';
 import { navigateToSellerProductAiListing } from '../../seller/products/utils/sellerProductAiListingNavigation';
 import { ServiceAddOnsEditor } from './ServiceAddOnsEditor';
@@ -93,6 +94,12 @@ export function ServiceProductForm({
     subOptions.find((o) => o.value === wizard.values.subCategoryId)?.label ?? '—';
   const locationLabel =
     LOCATION_OPTIONS.find((o) => o.value === wizard.values.serviceLocation)?.label ?? '—';
+  const currencyCode = wizard.values.currency.toUpperCase();
+  const enteredPrice =
+    wizard.values.currency === 'cad' ? wizard.values.price : wizard.values.currencyPrice;
+  const discountedPrice = wizard.values.addDiscount
+    ? discountedServicePrice(enteredPrice, wizard.values.discountCode)
+    : null;
   const priceTypeLabel =
     PRICE_TYPES.find((o) => o.value === wizard.values.priceType)?.label ?? wizard.values.priceType;
 
@@ -276,6 +283,33 @@ export function ServiceProductForm({
                 error={wizard.fieldErrors.price}
               />
             ) : null}
+            <View style={styles.switchRow}>
+              <AppText variant="body">Add discount</AppText>
+              <Switch
+                accessibilityLabel="Add discount"
+                value={wizard.values.addDiscount}
+                onValueChange={(addDiscount) =>
+                  wizard.patchValues(addDiscount ? { addDiscount } : { addDiscount, discountCode: '' })
+                }
+              />
+            </View>
+            {wizard.values.addDiscount ? (
+              <View style={styles.discountBlock}>
+                <AppInput
+                  label="Discount (%) *"
+                  value={wizard.values.discountCode}
+                  onChangeText={(discountCode) => wizard.patchValues({ discountCode })}
+                  placeholder="Enter discount percentage"
+                  keyboardType="decimal-pad"
+                  error={wizard.fieldErrors.discountCode}
+                />
+                {discountedPrice != null ? (
+                  <AppText variant="bodySmall" color="textMuted">
+                    {`Customers pay ${formatServicePriceLabel(currencyCode, discountedPrice)} instead of ${formatServicePriceLabel(currencyCode, Number(enteredPrice))}. Add-ons stay at full price.`}
+                  </AppText>
+                ) : null}
+              </View>
+            ) : null}
             <SelectField
               label="Price type"
               value={wizard.values.priceType}
@@ -347,6 +381,12 @@ export function ServiceProductForm({
                 wizard.values.currency === 'cad' ? wizard.values.price : wizard.values.currencyPrice
               } (${priceTypeLabel})`}
             />
+            {discountedPrice != null ? (
+              <ReviewRow
+                label="Discount"
+                value={`${wizard.values.discountCode}% off, customers pay ${formatServicePriceLabel(currencyCode, discountedPrice)}`}
+              />
+            ) : null}
             <ReviewRow
               label="Online payment"
               value={wizard.values.acceptOnlinePayment ? 'Allowed' : 'Pay at appointment only'}
@@ -492,6 +532,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
+  },
+  discountBlock: {
+    gap: spacing.xs,
   },
   seoHeading: {
     marginTop: spacing.sm,

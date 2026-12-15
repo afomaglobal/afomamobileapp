@@ -13,6 +13,9 @@ export interface ServiceProductFormValues {
   price: string;
   currency: string;
   currencyPrice: string;
+  addDiscount: boolean;
+  /** Percent off the service price; add-ons stay at full price. */
+  discountCode: string;
   durationMinutes: string;
   priceType: ServiceProductPriceType;
   serviceLocation: ServiceProductLocation;
@@ -35,6 +38,8 @@ export function createEmptyServiceProductForm(): ServiceProductFormValues {
     price: '',
     currency: 'ngn',
     currencyPrice: '',
+    addDiscount: false,
+    discountCode: '',
     durationMinutes: '60',
     priceType: 'fixed',
     serviceLocation: 'at_salon',

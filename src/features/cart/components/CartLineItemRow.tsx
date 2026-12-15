@@ -162,7 +162,7 @@ export function CartLineItemRow({
         </View>
 
         {attributes ? (
-          <AppText variant="bodySmall" color="textMuted" numberOfLines={2} style={styles.attributes}>
+          <AppText variant="bodySmall" color="textMuted" numberOfLines={4} style={styles.attributes}>
             {attributes}
           </AppText>
         ) : null}

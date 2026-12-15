@@ -48,6 +48,8 @@ import {
 
 function mapProductToServiceForm(product: Product): ServiceProductFormValues {
   const sd = product.serviceDetails;
+  const discount = Number(product.discountCode);
+  const hasDiscount = Number.isFinite(discount) && discount > 0;
   return {
     productName: product.productName ?? '',
     description: product.description ?? '',
@@ -56,6 +58,8 @@ function mapProductToServiceForm(product: Product): ServiceProductFormValues {
     price: String(product.price ?? product.finalPrice ?? ''),
     currency: (product.currency || 'ngn').toLowerCase(),
     currencyPrice: getEnteredPriceInput(product, product.currency || 'ngn', product.currencyRate),
+    addDiscount: hasDiscount,
+    discountCode: hasDiscount ? String(discount) : '',
     durationMinutes: String(sd?.durationMinutes ?? 60),
     priceType: sd?.priceType ?? 'fixed',
     serviceLocation: sd?.serviceLocation ?? 'at_salon',

@@ -46,7 +46,10 @@ export function getCartItemCount(cart: CartMap): number {
 
 export function getCartLineAttributes(line: CartLineItem): string | undefined {
   if (isServiceAppointmentLine(line)) {
-    return formatServiceAppointmentSummary(line);
+    const addOns = (line.bookingDetails?.addOns ?? []).map((a) => a.name).filter(Boolean).join(', ');
+    return [formatServiceAppointmentSummary(line), addOns ? `Add-ons: ${addOns}` : undefined]
+      .filter(Boolean)
+      .join('\n') || undefined;
   }
 
   const values = line.selectedVariations

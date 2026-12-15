@@ -61,6 +61,18 @@ export function validateServiceProductStep(
       if (values.currency !== 'cad' && !values.currencyPrice.trim()) {
         errors.currencyPrice = 'Required';
       }
+      if (values.addDiscount) {
+        const discount = values.discountCode.trim();
+        if (!discount) {
+          errors.discountCode = 'Enter the discount';
+        } else if (
+          !NUMERIC_PATTERN.test(discount) ||
+          Number(discount) <= 0 ||
+          Number(discount) >= 100
+        ) {
+          errors.discountCode = 'Enter a number above 0 and below 100';
+        }
+      }
       if (!values.metaTitle.trim()) {
         errors.metaTitle = 'Required';
       }
