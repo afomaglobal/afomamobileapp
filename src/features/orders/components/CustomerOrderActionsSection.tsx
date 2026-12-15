@@ -11,6 +11,9 @@ interface CustomerOrderActionsSectionProps {
   isCancelling: boolean;
   onContactSeller: () => void;
   onCancelOrder: () => void;
+  /** Left out until the order is paid. */
+  onDownloadReceipt?: () => void;
+  isDownloadingReceipt?: boolean;
   embedded?: boolean;
 }
 
@@ -76,6 +79,8 @@ export function CustomerOrderActionsSection({
   isCancelling,
   onContactSeller,
   onCancelOrder,
+  onDownloadReceipt,
+  isDownloadingReceipt = false,
   embedded = false,
 }: CustomerOrderActionsSectionProps) {
   if (embedded) {
@@ -86,6 +91,14 @@ export function CustomerOrderActionsSection({
           icon="chatbubble-outline"
           onPress={onContactSeller}
         />
+        {onDownloadReceipt ? (
+          <EmbeddedActionButton
+            label="Download Receipt"
+            icon="download-outline"
+            onPress={onDownloadReceipt}
+            loading={isDownloadingReceipt}
+          />
+        ) : null}
         <EmbeddedActionButton
           label={isCancelling ? 'Cancelling…' : 'Cancel Order'}
           icon="close-circle-outline"
@@ -106,6 +119,17 @@ export function CustomerOrderActionsSection({
   return (
     <View style={styles.actions}>
       <AppButton label="Contact seller" variant="primary" onPress={onContactSeller} fullWidth />
+
+      {onDownloadReceipt ? (
+        <AppButton
+          label="Download receipt"
+          variant="outline"
+          disabled={isDownloadingReceipt}
+          loading={isDownloadingReceipt}
+          onPress={onDownloadReceipt}
+          fullWidth
+        />
+      ) : null}
 
       <AppButton
         label={isCancelling ? 'Cancelling…' : 'Cancel order'}
