@@ -4,6 +4,7 @@ import { formatLocalMoney } from '../../../../utils/currencyFormat';
 import { getEnteredPrice, toPositiveNumber } from '../../products/utils/listingPrice';
 import type { SellerOrderDetail, SellerOrderSummary } from '../types/sellerOrder';
 import { getSellerOrderLineItems } from './sellerOrderMappers';
+import { findCartVariation } from '../../../products/utils/productVariations';
 
 /**
  * Sellers see their orders in their own listing currency, whatever currency the buyer
@@ -14,14 +15,9 @@ import { getSellerOrderLineItems } from './sellerOrderMappers';
 type SellerOrder = SellerOrderSummary | SellerOrderDetail;
 
 function getSelectedVariation(line: CartLineItem): ProductVariation | undefined {
-  const attributeName = line.selectedVariations?.[0]?.attributeName;
-  const attributeValue = line.selectedVariations?.[0]?.attributeValue;
-  if (!attributeName || !attributeValue) {
-    return undefined;
-  }
-  return line.productData?.variations?.find(
-    (variation) => (variation as Record<string, unknown>)[attributeName] === attributeValue,
-  );
+  return line.productData
+    ? findCartVariation(line.productData, line.selectedVariations ?? []) ?? undefined
+    : undefined;
 }
 
 /** Pricing row of a line: the chosen variation for customizable products, else the product. */
