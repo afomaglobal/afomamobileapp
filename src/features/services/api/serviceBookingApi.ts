@@ -104,6 +104,30 @@ export async function updateSellerAvailability(
   );
 }
 
+/** Timezones a shop can choose from, common ones first. */
+export async function fetchTimezones(): Promise<Array<{ value: string; label: string }>> {
+  const data = await apiGet<{ timezones: Array<{ value: string; label: string }> }>(
+    '/services/timezones',
+    undefined,
+    'Failed to load timezones',
+  );
+  return data.timezones;
+}
+
+/** Only the shop's timezone; refused while customers have bookings ahead. */
+export async function updateSellerTimezone(
+  sellerId: string,
+  timezone: string,
+  token: string,
+): Promise<ServiceAvailabilityRecord> {
+  return apiPut(
+    `/services/availability/${encodeURIComponent(sellerId)}/timezone`,
+    { timezone },
+    authHeaders(token),
+    'Failed to save the timezone',
+  );
+}
+
 export async function fetchSellerStaffManage(
   sellerId: string,
   token: string,
@@ -190,7 +214,6 @@ export interface SellerBookingEvent {
 
 /** The seller's events that have bookings, latest first. */
 export async function fetchSellerBookingEvents(sellerId: string): Promise<SellerBookingEvent[]> {
-  // Not apiGet: it sends GET /services/... without the sign-in token.
   const data = await privateApiFetchJson<{ events?: SellerBookingEvent[] }>(
     `/services/bookings/seller/${encodeURIComponent(sellerId)}/events`,
     {},

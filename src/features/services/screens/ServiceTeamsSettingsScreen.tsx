@@ -26,6 +26,7 @@ import {
   type ServiceAvailabilityRecord,
 } from '../api/serviceBookingApi';
 import { WeeklyHoursEditor, type WeeklyHourRow } from '../components/WeeklyHoursEditor';
+import { ServiceTimezoneField } from '../components/ServiceTimezoneField';
 import { createDefaultWeeklyHours } from '../utils/serviceBookingConstants';
 import type { ServiceStaffMember } from '../types/service';
 
@@ -86,10 +87,12 @@ export function ServiceTeamsSettingsScreen({
     }
     setSavingHours(true);
     try {
+      // The timezone saves on its own (here or on a service form), so send the one saved now.
+      const { timezone } = await fetchSellerAvailability(sellerId, accessToken);
       const updated = await updateSellerAvailability(
         sellerId,
         {
-          timezone: availability?.timezone || 'UTC',
+          timezone,
           weeklyHours,
           blockedDates: availability?.blockedDates || [],
           slotIntervalMinutes: availability?.slotIntervalMinutes || 30,
@@ -217,6 +220,7 @@ export function ServiceTeamsSettingsScreen({
             their own on each service.
           </AppText>
         </View>
+        <ServiceTimezoneField sellerId={sellerId} accessToken={accessToken} />
         <WeeklyHoursEditor weeklyHours={weeklyHours} onChange={setWeeklyHours} />
         <AppButton label="Save hours" loading={savingHours} onPress={() => void saveHours()} />
       </AppCard>

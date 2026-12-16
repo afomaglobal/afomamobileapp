@@ -16,6 +16,9 @@ const PUBLIC_CATALOG_GET_PREFIXES = [
   '/commission/payout-access',
 ];
 
+/** Under a public prefix, but for the signed-in seller: these need the Bearer. */
+const PRIVATE_GET_PREFIXES = ['/services/staff/seller/', '/services/bookings/'];
+
 function pathOnly(url: string | undefined): string {
   if (!url) {
     return '';
@@ -30,6 +33,9 @@ export function isPublicCatalogGetPath(url: string | undefined): boolean {
   }
   if (path === '/' || path === '/favicon.ico') {
     return true;
+  }
+  if (PRIVATE_GET_PREFIXES.some((prefix) => path.startsWith(prefix))) {
+    return false;
   }
 
   return PUBLIC_CATALOG_GET_PREFIXES.some((prefix) => {

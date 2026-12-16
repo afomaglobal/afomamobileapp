@@ -60,6 +60,8 @@ import {
   isFixedDateService,
   isHourlyService,
   isOnlineService,
+  providerTimeNote,
+  timezoneLabel,
   viewerDateTime,
 } from '../utils/serviceTypes';
 
@@ -600,6 +602,16 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     );
   }
 
+  const providerNote = (slot: ShownSlot): string => {
+    const theirs = online ? providerTimeNote(slot, slot.provider, timezone) : '';
+    return theirs ? `${theirs} for the provider` : '';
+  };
+  const providerZoneNote = online ? null : (
+    <AppText variant="caption" color="textMuted">
+      {`Times are ${timezoneLabel(timezone)}, where the provider is.`}
+    </AppText>
+  );
+
   return (
     <View style={styles.bookingRoot}>
       <AppText variant="h3" style={sectionLabelStyle}>
@@ -616,7 +628,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
         <View style={[styles.noteBox, { borderColor: theme?.border ?? colors.border }]}>
           <AppText variant="bodySmall">
             This service is online. After you book, the provider sends you the link by email and on
-            your order page. Times are in your own timezone.
+            your order page. Times are your own time.
           </AppText>
         </View>
       ) : null}
@@ -709,11 +721,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
           <AppText variant="label" style={sectionLabelStyle}>
             Choose a date
           </AppText>
-          {!online ? (
-            <AppText variant="caption" color="textMuted">
-              {`Times are in the provider's timezone (${timezone.replace(/_/g, ' ')}).`}
-            </AppText>
-          ) : null}
+          {providerZoneNote}
           {loadingSlots ? (
             <ActivityIndicator color={colors.primary} />
           ) : sessions.length === 0 ? (
@@ -745,6 +753,11 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
                   <AppText variant="bodySmall" style={labelStyle}>
                     {sessionLabel(session)}
                   </AppText>
+                  {providerNote(session) ? (
+                    <AppText variant="caption" style={{ color: labelStyle.color }}>
+                      {providerNote(session)}
+                    </AppText>
+                  ) : null}
                   <AppText variant="caption" style={{ color: labelStyle.color }}>
                     {full ? 'Fully booked' : `${formatSeats(session.placesLeft)} left`}
                   </AppText>
@@ -842,6 +855,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
           <AppText variant="label" style={sectionLabelStyle}>
             Time
           </AppText>
+          {providerZoneNote}
           <View style={styles.chipRowWrap}>
             {(slotsByDate[selectedDate] ?? []).map((slot) =>
               renderChip(
@@ -852,6 +866,11 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
               ),
             )}
           </View>
+          {selectedSlot && providerNote(selectedSlot) ? (
+            <AppText variant="bodySmall">
+              {`${selectedSlot.time} your time is ${providerNote(selectedSlot)}.`}
+            </AppText>
+          ) : null}
         </View>
       ) : null}
 

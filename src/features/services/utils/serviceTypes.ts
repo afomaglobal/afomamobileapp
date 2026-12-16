@@ -200,9 +200,39 @@ export function viewerDateTime(when: string | number | undefined): { date: strin
   };
 }
 
+export const viewerTimezone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+
+/** "Africa/Lagos" as "Lagos time". */
+export function timezoneLabel(timezone: string | undefined): string {
+  if (!timezone) {
+    return '';
+  }
+  return timezone === 'UTC' ? 'UTC' : `${timezone.split('/').pop()?.replace(/_/g, ' ')} time`;
+}
+
+/**
+ * The provider's own time for something shown on the buyer's clock: "10:00 Lagos time", with the day
+ * when it differs. Empty when both clocks agree.
+ */
+export function providerTimeNote(
+  shown: { date?: string; time?: string },
+  provider: { date?: string; time?: string } | undefined,
+  timezone: string | undefined,
+): string {
+  if (
+    !provider?.time ||
+    !timezone ||
+    (shown.date === provider.date && shown.time === provider.time)
+  ) {
+    return '';
+  }
+  const day = shown.date === provider.date ? '' : `${provider.date} `;
+  return `${day}${provider.time} ${timezoneLabel(timezone)}`;
+}
+
 /**
  * One line about a booking: when, with whom, hours, seats, where. The buyer sees an online
- * service in their own time; everything else is in the provider's.
+ * service in their own time, with the provider's beside it; everything else is in the provider's.
  */
 export function formatServiceAppointmentSummary(
   line: CartLineItem,
@@ -215,9 +245,11 @@ export function formatServiceAppointmentSummary(
   let when = b.startsAt ? new Date(b.startsAt).toLocaleString() : '';
   if (b.serviceFulfillment === 'online' && buyer && b.startsAt) {
     const local = viewerDateTime(b.startsAt);
-    when = `${local.date} · ${local.time} (your time)`;
+    const theirs = providerTimeNote(local, { date: b.displayDate, time: b.displayTime }, b.timezone);
+    when = `${local.date} · ${local.time} your time${theirs ? ` (${theirs})` : ''}`;
   } else if (b.displayDate && b.displayTime) {
-    when = `${b.displayDate} · ${b.displayTime}`;
+    const zone = timezoneLabel(b.timezone);
+    when = `${b.displayDate} · ${b.displayTime}${zone ? ` (${zone})` : ''}`;
   }
   // Orders say what was paid; a cart line is worked out from the offer.
   const { pricing } = line as CartLineItem & { pricing?: { earlyBird?: { seats?: number } } };
