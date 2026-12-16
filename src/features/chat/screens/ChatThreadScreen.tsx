@@ -75,7 +75,17 @@ function formatDayLabel(value: string): string {
   });
 }
 
-export function ChatThreadScreen({ route, navigation }: Props) {
+/**
+ * A fresh screen per conversation. Tapping a message notification while another chat is open keeps
+ * this route and only changes its params; without the key, the previous person's messages and
+ * unsent draft stayed on screen in the new chat.
+ */
+export function ChatThreadScreen(props: Props) {
+  const { chatId, receiverId } = props.route.params;
+  return <ChatThreadContent key={chatId ?? receiverId ?? 'chat'} {...props} />;
+}
+
+function ChatThreadContent({ route, navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const listRef = useRef<FlatList>(null);

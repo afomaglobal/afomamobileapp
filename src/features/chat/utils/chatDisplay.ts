@@ -96,7 +96,8 @@ export function findExistingChatWithReceiver(
 
   return chats.find((chat) => {
     const ids = normalizeParticipantIds(chat.participants);
-    return ids.includes(me) && ids.includes(receiver);
+    // Exactly these two people: a chat that also includes someone else is a different one.
+    return ids.includes(me) && ids.includes(receiver) && new Set(ids).size === 2;
   });
 }
 

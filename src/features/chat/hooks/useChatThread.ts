@@ -227,6 +227,8 @@ export function useChatThread(options: UseChatThreadOptions) {
     }
 
     if (isTempChatId(activeChatId)) {
+      // Ignore a late answer for the chat that was open before this new one.
+      requestVersionRef.current += 1;
       setMessages([]);
       setHasLoadedOnce(true);
       setIsRefreshing(false);
