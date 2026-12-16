@@ -11,11 +11,14 @@ export type ServiceProductPriceType = ServicePriceType;
 export type ServiceProductLocation = ServiceLocationMode;
 export type ServiceProductScheduleMode = ServiceScheduleMode;
 
+/** Percent off, or a fixed amount off in the listing's currency. */
+export type EarlyBirdType = 'percent' | 'amount';
+
 /** A set date while it is being edited. */
 export interface ServiceSessionDraft extends Omit<ServiceSession, 'capacity' | 'earlyBird'> {
   clientId: string;
   capacity: string;
-  earlyBird: { percent: string; seats: string; until: string } | null;
+  earlyBird: { type: EarlyBirdType; value: string; seats: string; until: string } | null;
 }
 
 export interface ServiceProductFormValues {

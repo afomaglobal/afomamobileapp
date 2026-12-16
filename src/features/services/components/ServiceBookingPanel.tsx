@@ -754,7 +754,14 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
                         `Early bird ${formatServicePriceLabel(
                           displayPricing.currencyLabel,
                           show(pricing.base * offer.factor),
-                        )} (${offer.percent}% off)`,
+                        )} (${
+                          offer.amount
+                            ? formatServicePriceLabel(
+                                displayPricing.currencyLabel,
+                                show(pricing.base * (1 - offer.factor)),
+                              )
+                            : `${offer.percent}%`
+                        } off)`,
                         offer.seatsLeft ? `${formatSeats(offer.seatsLeft)} left at this price` : '',
                         offer.until ? `until ${formatDay(offer.until)}` : '',
                       ]

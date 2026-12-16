@@ -8,7 +8,9 @@ export type ServiceScheduleMode = 'inherit' | 'custom' | 'fixed_dates';
 
 /** A lower price for the first `seats` seats, up to the end of the `until` day, or both. */
 export interface ServiceEarlyBird {
-  percent: number;
+  /** One of the two: % off, or a fixed amount off in the listing's currency. */
+  percent?: number;
+  amount?: number;
   seats?: number | null;
   until?: string | null;
 }
@@ -16,6 +18,8 @@ export interface ServiceEarlyBird {
 /** An early bird price that can be booked now. The early price is `factor` x the current one. */
 export interface EarlyBirdOffer {
   percent: number;
+  /** Set when the seller takes a fixed amount off. */
+  amount?: number;
   factor: number;
   /** null = only the last day limits it. */
   seatsLeft: number | null;

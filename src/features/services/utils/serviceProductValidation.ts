@@ -6,6 +6,13 @@ import { SERVICE_MIN_IMAGES, type ServiceWizardStepId } from './serviceProductCo
 const INTEGER_PATTERN = /^[0-9]+$/;
 const NUMERIC_PATTERN = /^[0-9]+(\.[0-9]+)?$/;
 
+/** What is wrong with the set dates, with the price and discount as entered so far. */
+function datesError(values: ServiceProductFormValues): string {
+  const price = values.currency === 'cad' ? values.price : values.currencyPrice;
+  const discount = values.addDiscount ? Number(values.discountCode) || 0 : 0;
+  return sessionsError(values.sessions, discount, Number(price) || 0);
+}
+
 export function validateServiceProductStep(
   step: ServiceWizardStepId,
   values: ServiceProductFormValues,
@@ -43,10 +50,7 @@ export function validateServiceProductStep(
     case 'booking': {
       const duration = values.durationMinutes.trim();
       if (values.scheduleMode === 'fixed_dates') {
-        const message = sessionsError(
-          values.sessions,
-          values.addDiscount ? Number(values.discountCode) || 0 : 0,
-        );
+        const message = datesError(values);
         if (message) {
           errors.sessions = message;
         }
@@ -82,6 +86,13 @@ export function validateServiceProductStep(
           Number(discount) >= 100
         ) {
           errors.discountCode = 'Enter a number above 0 and below 100';
+        }
+      }
+      // The price comes after the dates, so an early bird discount can turn out too big here.
+      if (values.scheduleMode === 'fixed_dates' && !Object.keys(errors).length) {
+        const message = datesError(values);
+        if (message) {
+          errors[values.currency === 'cad' ? 'price' : 'currencyPrice'] = message;
         }
       }
       if (!values.metaTitle.trim()) {

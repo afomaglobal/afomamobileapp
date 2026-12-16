@@ -145,13 +145,18 @@ export function earlyBirdLineTotal(line: CartLineItem, round: (cad: number) => n
   return round(price * offer.factor + addOns) * early + round(price + addOns) * (seats - early);
 }
 
-/** "20% off the first 50 seats until Jan 3, 2027", for a date's saved early bird price. */
-export function earlyBirdText(offer: ServiceEarlyBird | null | undefined): string {
-  if (!offer?.percent) {
+/**
+ * "20% off the first 50 seats until Jan 3, 2027", or "NGN 5,000 off ...", for a date's saved early
+ * bird price. A fixed amount is in the listing's `currency`.
+ */
+export function earlyBirdText(offer: ServiceEarlyBird | null | undefined, currency: string): string {
+  if (!offer?.percent && !offer?.amount) {
     return '';
   }
   return [
-    `${offer.percent}% off`,
+    offer.amount
+      ? `${currency.toUpperCase()} ${offer.amount.toLocaleString('en-US')} off`
+      : `${offer.percent}% off`,
     offer.seats ? `the first ${formatSeats(offer.seats)}` : '',
     offer.until ? `until ${formatDay(offer.until)}` : '',
   ]

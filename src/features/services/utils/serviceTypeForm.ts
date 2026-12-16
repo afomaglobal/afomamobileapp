@@ -1,4 +1,4 @@
-import type { ServiceDetails } from '../types/service';
+import type { ServiceDetails, ServiceEarlyBird } from '../types/service';
 import type { ServiceProductFormValues, ServiceSessionDraft } from '../types/serviceProductForm';
 import { formatHours, HOUR_STEP, hourLimits, viewerDateTime } from './serviceTypes';
 
@@ -66,7 +66,8 @@ export function serviceTypeFormValues(
       capacity: String(s.capacity),
       earlyBird: s.earlyBird
         ? {
-            percent: String(s.earlyBird.percent),
+            type: s.earlyBird.amount ? 'amount' : 'percent',
+            value: String(s.earlyBird.amount ?? s.earlyBird.percent),
             seats: s.earlyBird.seats ? String(s.earlyBird.seats) : '',
             until: s.earlyBird.until ?? '',
           }
@@ -75,18 +76,39 @@ export function serviceTypeFormValues(
   };
 }
 
+/** The early bird price being edited, as it is saved. */
+export function earlyBirdForApi(
+  draft: NonNullable<ServiceSessionDraft['earlyBird']>,
+): ServiceEarlyBird {
+  return {
+    [draft.type]: Number(draft.value),
+    seats: Number(draft.seats) || null,
+    until: draft.until || null,
+  };
+}
+
+/** `price` is the price of one seat in the listing's currency, 0 while it isn't known. */
 function earlyBirdError(
   { earlyBird, capacity, date }: ServiceSessionDraft,
   discount: number,
+  price: number,
 ): string {
   if (!earlyBird) {
     return '';
   }
-  const percent = Number(earlyBird.percent);
-  if (!(percent > 0 && percent < 100)) {
+  const value = Number(earlyBird.value);
+  const fixed = earlyBird.type === 'amount';
+  if (fixed) {
+    if (!(value > 0)) {
+      return 'Enter the early bird discount.';
+    }
+    if (price > 0 && value >= price) {
+      return 'Early bird discount must be less than the price of one seat.';
+    }
+  } else if (!(value > 0 && value < 100)) {
     return 'Early bird discount must be between 1 and 99%.';
   }
-  if (discount >= percent) {
+  if (discount > 0 && (fixed ? price > 0 && value <= (price * discount) / 100 : value <= discount)) {
     return `Early bird discount must be more than the ${discount}% discount on the service.`;
   }
   if (!earlyBird.seats && !earlyBird.until) {
@@ -100,7 +122,7 @@ function earlyBirdError(
 }
 
 /** What is wrong with the dates, or "" when they can be saved. `discount` = the service's own % off. */
-export function sessionsError(sessions: ServiceSessionDraft[], discount = 0): string {
+export function sessionsError(sessions: ServiceSessionDraft[], discount = 0, price = 0): string {
   if (!sessions.length) {
     return 'Add at least one date.';
   }
@@ -119,7 +141,7 @@ export function sessionsError(sessions: ServiceSessionDraft[], discount = 0): st
     if (!Number.isSafeInteger(seats) || seats < 1) {
       return 'Seats must be a whole number, 1 or more.';
     }
-    const early = earlyBirdError(s, discount);
+    const early = earlyBirdError(s, discount, price);
     if (early) {
       return early;
     }
@@ -163,13 +185,7 @@ export function serviceTypeForApi(values: ServiceProductFormValues) {
           start: s.start,
           end: s.end,
           capacity: Number(s.capacity),
-          earlyBird: s.earlyBird
-            ? {
-                percent: Number(s.earlyBird.percent),
-                seats: Number(s.earlyBird.seats) || null,
-                until: s.earlyBird.until || null,
-              }
-            : null,
+          earlyBird: s.earlyBird ? earlyBirdForApi(s.earlyBird) : null,
         }))
       : [],
     acceptOnlinePayment: values.serviceLocation === 'online' || values.acceptOnlinePayment,
