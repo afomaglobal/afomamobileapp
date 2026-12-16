@@ -366,7 +366,7 @@ function PaymentScreenBody({ route }: Props) {
   );
 
   // Server-priced checkout: the server prices the cart in the buyer's currency; payments
-  // send the quote id. 'disabled' = server switch off, the older totals below are used.
+  // send the quote id, and wait until there is one.
   const quoteState = useCheckoutQuote({
     cart,
     selectedOptions: selectedShippingOptions,
@@ -377,7 +377,7 @@ function PaymentScreenBody({ route }: Props) {
     enabled: !shippingPending,
   });
   const quote = quoteState.status === 'ready' ? quoteState.quote : null;
-  const pricingSettled = quoteState.status === 'ready' || quoteState.status === 'disabled';
+  const pricingSettled = quoteState.status === 'ready';
 
   const baseTotals = useMemo(() => {
     const base = calculateCartTotals({
