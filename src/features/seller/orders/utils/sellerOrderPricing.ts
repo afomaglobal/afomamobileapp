@@ -8,7 +8,8 @@ import { findCartVariation } from '../../../products/utils/productVariations';
 
 /**
  * Sellers see their orders in their own listing currency, whatever currency the buyer
- * paid in: each item at the price the seller set, and shipping converted from CAD. Orders that
+ * paid in: each item at the price the seller set, services as they were charged (hours, add-ons
+ * and early bird seats), and shipping converted from CAD. Orders that
  * cannot be shown that way (no rate saved) stay in CAD.
  */
 
@@ -78,6 +79,40 @@ function unitPrice(line: CartLineItem, order: SellerOrder, currency: string): nu
   return cad && rate ? cad * rate : null;
 }
 
+/** What checkout saved on a service line (web lib/sellerOrderCurrency.js). */
+interface ServiceLinePricing {
+  hours?: number;
+  addOns?: { items?: Array<{ sellerAmount?: number }> };
+  earlyBird?: { seats?: number; factor: number };
+}
+
+/**
+ * A service line as checkout charged it, before any coupon. `price` is the listing price less the
+ * service's discount; add-ons stay at full price, also on early bird seats.
+ */
+function serviceLineTotal(pricing: ServiceLinePricing, price: number, qty: number): number {
+  const addOns = (pricing.addOns?.items ?? []).reduce(
+    (sum, a) => sum + toPositiveNumber(a.sellerAmount),
+    0,
+  );
+  const early = pricing.earlyBird;
+  const earlySeats = early ? Math.min(qty, toPositiveNumber(early.seats)) : 0;
+  const full = price * (toPositiveNumber(pricing.hours) || 1) + addOns;
+  return (
+    full * (qty - earlySeats) + (early ? (price * early.factor + addOns) * earlySeats : 0)
+  );
+}
+
+/** The line before shipping, in `currency`, not rounded. */
+function lineTotal(line: CartLineItem, order: SellerOrder, currency: string): number {
+  const price = (unitPrice(line, order, currency) ?? 0) * discountFactor(line);
+  const { pricing } = line as CartLineItem & { pricing?: ServiceLinePricing };
+  // Add-on amounts are in the listing's currency, so they only fit when the line is shown in it.
+  return pricing && line.productData?.productType === 'Service' && lineCurrency(line) === currency
+    ? serviceLineTotal(pricing, price, quantity(line))
+    : price * quantity(line);
+}
+
 function sellerShippingCad(order: SellerOrder): number {
   const seen = new Set<string>();
   return getSellerOrderLineItems(order).reduce((total, line) => {
@@ -107,13 +142,19 @@ export function getSellerOrderDisplayCurrency(order: SellerOrder): string {
 const round = (value: number) => Math.round(value * 100) / 100;
 
 export function calculateSellerOrderLineUnitPrice(line: CartLineItem, order: SellerOrder): number {
-  return round(unitPrice(line, order, getSellerOrderDisplayCurrency(order)) ?? 0);
+  const currency = getSellerOrderDisplayCurrency(order);
+  const { pricing } = line as CartLineItem & { pricing?: ServiceLinePricing };
+  // Services: the average per seat or booking, so unit × quantity stays the total.
+  return round(
+    pricing && line.productData?.productType === 'Service'
+      ? lineTotal(line, order, currency) / quantity(line)
+      : unitPrice(line, order, currency) ?? 0,
+  );
 }
 
 /** What the buyer pays for this line before shipping: unit price × quantity, less the discount. */
 export function calculateSellerOrderLineTotal(line: CartLineItem, order: SellerOrder): number {
-  const unit = unitPrice(line, order, getSellerOrderDisplayCurrency(order)) ?? 0;
-  return round(unit * quantity(line) * discountFactor(line));
+  return round(lineTotal(line, order, getSellerOrderDisplayCurrency(order)));
 }
 
 export function calculateSellerOrderItemsSubTotal(order: SellerOrder): number {
