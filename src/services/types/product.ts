@@ -86,7 +86,7 @@ export interface ServiceDetailsRef {
     start: string;
     end: string;
     capacity: number;
-    earlyBird?: { percent: number; seats?: number | null; until?: string | null } | null;
+    earlyBird?: { percent?: number; amount?: number; seats?: number | null; until?: string | null } | null;
   }>;
   customWeeklyHours?: Array<{
     day?: number;

@@ -47,6 +47,10 @@ export interface GetSellerOrdersParams {
   limit?: number;
   status?: string;
   search?: string;
+  /** Only orders with a booked service. */
+  appointments?: 1;
+  /** Only orders with a booking of this event (key from `fetchSellerBookingEvents`). */
+  event?: string;
 }
 
 export interface SellerOrderDetailResponse {

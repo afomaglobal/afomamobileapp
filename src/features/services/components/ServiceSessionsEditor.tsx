@@ -7,7 +7,7 @@ import { AppInput } from '../../../components/ui/AppInput';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../design-system';
 import { getDateYearsFromNow, getTodayStartDate, parseDateInputValue } from '../../../utils/dateInput';
-import type { ServiceSessionDraft } from '../types/serviceProductForm';
+import type { EarlyBirdType, ServiceSessionDraft } from '../types/serviceProductForm';
 import { createEmptySession } from '../utils/serviceTypeForm';
 import { getWeeklyTimeOptions } from '../utils/weeklyHoursTimeOptions';
 
@@ -15,6 +15,7 @@ const TIME_OPTIONS = getWeeklyTimeOptions();
 
 export interface ServiceSessionsEditorProps {
   sessions: ServiceSessionDraft[];
+  listingCurrency: string;
   onChange: (sessions: ServiceSessionDraft[]) => void;
   error?: string;
 }
@@ -24,10 +25,12 @@ type EarlyBirdDraft = ServiceSessionDraft['earlyBird'];
 /** A lower price for the first seats, up to a day, or both. */
 function EarlyBirdFields({
   offer,
+  currency,
   lastDay,
   onChange,
 }: {
   offer: EarlyBirdDraft;
+  currency: string;
   lastDay: string;
   onChange: (offer: EarlyBirdDraft) => void;
 }) {
@@ -38,17 +41,26 @@ function EarlyBirdFields({
         <Switch
           accessibilityLabel="Early bird discount"
           value={Boolean(offer)}
-          onValueChange={(on) => onChange(on ? { percent: '', seats: '', until: '' } : null)}
+          onValueChange={(on) => onChange(on ? { type: 'percent', value: '', seats: '', until: '' } : null)}
         />
       </View>
       {offer ? (
         <>
+          <SelectField
+            label="Discount type"
+            value={offer.type}
+            options={[
+              { label: 'Percent', value: 'percent' },
+              { label: 'Fixed', value: 'amount' },
+            ]}
+            onChange={(type) => onChange({ ...offer, type: type as EarlyBirdType, value: '' })}
+          />
           <AppInput
-            label="Discount (%)"
-            value={offer.percent}
-            onChangeText={(text) => onChange({ ...offer, percent: text.replace(/[^\d.]/g, '') })}
+            label={offer.type === 'amount' ? `Discount (${currency.toUpperCase()})` : 'Discount (%)'}
+            value={offer.value}
+            onChangeText={(text) => onChange({ ...offer, value: text.replace(/[^\d.]/g, '') })}
             keyboardType="decimal-pad"
-            placeholder="20"
+            placeholder={offer.type === 'amount' ? '5000' : '20'}
           />
           <AppInput
             label="Seats at this price"
@@ -87,7 +99,12 @@ function EarlyBirdFields({
 }
 
 /** The set dates, each with its own times, number of seats and early bird price. */
-export function ServiceSessionsEditor({ sessions, onChange, error }: ServiceSessionsEditorProps) {
+export function ServiceSessionsEditor({
+  sessions,
+  listingCurrency,
+  onChange,
+  error,
+}: ServiceSessionsEditorProps) {
   const updateRow = (index: number, patch: Partial<ServiceSessionDraft>) => {
     onChange(sessions.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   };
@@ -97,7 +114,7 @@ export function ServiceSessionsEditor({ sessions, onChange, error }: ServiceSess
       <AppText variant="h3">Dates and seats</AppText>
       <AppText variant="bodySmall" color="textSecondary">
         Customers choose one of these dates and how many seats they need. Each date is booked and
-        paid for on its own. Times are in your shop's timezone.
+        paid for on its own. Times are in the shop timezone above.
       </AppText>
 
       {sessions.length === 0 ? (
@@ -155,6 +172,7 @@ export function ServiceSessionsEditor({ sessions, onChange, error }: ServiceSess
             />
             <EarlyBirdFields
               offer={row.earlyBird}
+              currency={listingCurrency}
               lastDay={row.date}
               onChange={(earlyBird) => updateRow(index, { earlyBird })}
             />

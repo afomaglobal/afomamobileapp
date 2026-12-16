@@ -4,8 +4,7 @@ import { apiPost } from './request';
 /**
  * Server-priced checkout (pricing version 2). The server prices the cart in the buyer's
  * currency from the database; payments send the quote's id so the amount charged is the
- * amount shown. When the server has it switched off it answers PRICING_V2_OFF and the app
- * keeps the older checkout.
+ * amount shown. The server refuses payments and orders without one.
  */
 export interface CheckoutQuoteLineRequest {
   productId: string;
@@ -48,7 +47,6 @@ export interface CheckoutQuote {
 
 export type CheckoutQuoteResult =
   | { status: 'ready'; quote: CheckoutQuote }
-  | { status: 'disabled' }
   | { status: 'error'; error: string; code?: string };
 
 /** POST /checkout/quote */
@@ -59,9 +57,6 @@ export async function requestCheckoutQuote(body: CheckoutQuoteRequest): Promise<
   } catch (err) {
     const data = err instanceof ApiError ? err.data : undefined;
     const code = typeof data?.code === 'string' ? data.code : undefined;
-    if (code === 'PRICING_V2_OFF' || (err instanceof ApiError && err.statusCode === 404)) {
-      return { status: 'disabled' };
-    }
     const message =
       (typeof data?.error === 'string' && data.error) ||
       (err instanceof Error && err.message) ||

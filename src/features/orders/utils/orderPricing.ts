@@ -1,5 +1,6 @@
 import type { CartLineItem } from '../../../services/types/cart';
 import type { OrderDetail } from '../../../services/types/order';
+import { findCartVariation } from '../../products/utils/productVariations';
 
 interface PricedTotals {
   items: number;
@@ -58,17 +59,9 @@ function getShippingDeductedAmount(line: CartLineItem): number {
 }
 
 function getSelectedVariation(line: CartLineItem) {
-  const attributeName = line.selectedVariations?.[0]?.attributeName;
-  const attributeValue = line.selectedVariations?.[0]?.attributeValue;
-
-  if (!attributeName || !attributeValue) {
-    return undefined;
-  }
-
-  return line.productData?.variations?.find(
-    (variation) =>
-      (variation as Record<string, unknown>)[attributeName] === attributeValue,
-  );
+  return line.productData
+    ? findCartVariation(line.productData, line.selectedVariations ?? []) ?? undefined
+    : undefined;
 }
 
 function applyConversion(value: number, order: OrderDetail, converted = true): number {

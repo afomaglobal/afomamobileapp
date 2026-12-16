@@ -9,7 +9,7 @@ import {
   setStoredUserProfile,
 } from '../storage/userStorage';
 import type { AuthUser, StoredUserProfile, UserRole, VerifyOtpUserPayload } from '../../features/auth/types';
-import { getSellerByUserId, getSellerProfile } from '../api/sellersApi';
+import { getSellerById, getSellerByUserId } from '../api/sellersApi';
 import {
   buildAuthUser,
   decodeJwtPayload,
@@ -121,7 +121,7 @@ async function repairSellerStoredProfile(
 
   if (candidateSellerId) {
     try {
-      const seller = await getSellerProfile(candidateSellerId);
+      const seller = await getSellerById(candidateSellerId);
       const sellerId = seller._id?.trim();
       if (sellerId) {
         return {

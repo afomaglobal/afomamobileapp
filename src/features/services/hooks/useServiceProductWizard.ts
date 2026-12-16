@@ -353,6 +353,7 @@ export function useServiceProductWizard(
 
   return {
     effectiveSellerId,
+    accessToken,
     stepIndex,
     currentStep,
     isFirstStep,

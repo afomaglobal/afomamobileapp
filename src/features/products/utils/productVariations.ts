@@ -168,7 +168,7 @@ export function buildCustomizableCartKey(
 
 export function findCartVariation(
   product: Product,
-  selectedVariations: VariationAttributeSelection[],
+  selectedVariations: Partial<VariationAttributeSelection>[],
 ): ProductVariation | null {
   if (!product.variations?.length || !selectedVariations.length) {
     return null;
@@ -178,7 +178,7 @@ export function findCartVariation(
     product.variations.find((variation) =>
       selectedVariations.every(
         (selected) =>
-          normalizeVariationAttributeValue(variation[selected.attributeName]) ===
+          normalizeVariationAttributeValue(variation[selected.attributeName ?? '']) ===
           normalizeVariationAttributeValue(selected.attributeValue),
       ),
     ) ?? null

@@ -18,6 +18,7 @@ import {
 } from '../utils/orderPricing';
 import { ServiceAppointmentDetails } from '../../services/components/ServiceAppointmentDetails';
 import { isServiceAppointmentLine } from '../../services/utils/serviceCartLine';
+import { findCartVariation } from '../../products/utils/productVariations';
 
 interface CustomerOrderDetailLineRowProps {
   order: OrderDetail;
@@ -35,12 +36,7 @@ function getLineImageUrl(line: CartLineItem): string | undefined {
     product.variations?.length &&
     line.selectedVariations?.length
   ) {
-    const selected = line.selectedVariations[0];
-    const match = product.variations.find(
-      (variation) =>
-        (variation as Record<string, unknown>)[selected.attributeName ?? ''] ===
-        selected.attributeValue,
-    );
+    const match = findCartVariation(product, line.selectedVariations);
     const variationImage = match?.image;
     if (typeof variationImage === 'string' && variationImage) {
       return variationImage;

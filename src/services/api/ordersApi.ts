@@ -6,6 +6,7 @@ import type {
   CustomerOrdersListResponse,
   OrderDetail,
 } from '../types/order';
+import type { OrderReceipt } from '../types/orderReceipt';
 import { apiDelete, apiGet, apiPost } from './request';
 
 export interface GetCustomerOrdersParams {
@@ -111,6 +112,15 @@ export function extractCaptureOrderDetails(
 /** GET /orders/{orderId} — requires Bearer token (via api client interceptor) */
 export async function getOrderById(orderId: string): Promise<OrderDetail> {
   return apiGet<OrderDetail>(`/orders/${encodeURIComponent(orderId)}`, undefined, 'Failed to load order');
+}
+
+/** GET /orders/{orderId}/receipt — the buyer's own paid order only. */
+export async function getOrderReceipt(orderId: string): Promise<OrderReceipt> {
+  return apiGet<OrderReceipt>(
+    `/orders/${encodeURIComponent(orderId)}/receipt`,
+    undefined,
+    'Failed to load receipt',
+  );
 }
 
 /** DELETE /shipping/cancel-shipment/{orderId} — requires Bearer token */

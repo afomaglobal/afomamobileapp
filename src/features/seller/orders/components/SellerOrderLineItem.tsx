@@ -20,6 +20,7 @@ import type { SellerOrderDetail } from '../types/sellerOrder';
 import type { SellerLineFulfillmentStatus } from '../types/sellerOrder';
 import { isSellerOrderCancelled } from '../utils/sellerOrderMappers';
 import { SellerOrderFulfillmentStatus } from './SellerOrderFulfillmentStatus';
+import { findCartVariation } from '../../../products/utils/productVariations';
 
 export interface SellerOrderLineItemProps {
   order: SellerOrderDetail;
@@ -39,12 +40,7 @@ function getLineImageUrl(line: CartLineItem): string | undefined {
     product.variations?.length &&
     line.selectedVariations?.length
   ) {
-    const selected = line.selectedVariations[0];
-    const match = product.variations.find(
-      (variation) =>
-        (variation as Record<string, unknown>)[selected.attributeName ?? ''] ===
-        selected.attributeValue,
-    );
+    const match = findCartVariation(product, line.selectedVariations);
     const variationImage = match?.image;
     if (typeof variationImage === 'string' && variationImage) {
       return variationImage;

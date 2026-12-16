@@ -24,8 +24,10 @@ import type { SellerStackParamList } from '../../../app/navigation/sellerTypes';
 import { navigateToSellerProductAiListing } from '../../seller/products/utils/sellerProductAiListingNavigation';
 import { ServiceAddOnsEditor } from './ServiceAddOnsEditor';
 import { ServiceSessionsEditor } from './ServiceSessionsEditor';
+import { ServiceTimezoneField } from './ServiceTimezoneField';
 import {
   bookingWindowOptions,
+  earlyBirdForApi,
   HOUR_OPTIONS,
   SERVICE_PRICE_TYPE_OPTIONS,
   SERVICE_SCHEDULE_OPTIONS,
@@ -39,7 +41,7 @@ const LOCATION_OPTIONS = [
   { label: 'Shop service', value: 'at_salon' },
   { label: 'Home service', value: 'mobile' },
   { label: 'Shop or home (customer chooses)', value: 'both' },
-  { label: 'Online (you send the link)', value: 'online' },
+  { label: 'Online', value: 'online' },
 ];
 
 export interface ServiceProductFormProps {
@@ -202,6 +204,7 @@ export function ServiceProductForm({
                 })
               }
             />
+            <ServiceTimezoneField sellerId={wizard.effectiveSellerId} accessToken={wizard.accessToken} />
             {fixedDates ? null : (
               <SelectField
                 label="How far ahead can customers book?"
@@ -213,6 +216,7 @@ export function ServiceProductForm({
             {fixedDates ? (
               <ServiceSessionsEditor
                 sessions={wizard.values.sessions}
+                listingCurrency={wizard.values.currency}
                 onChange={(sessions) => wizard.patchValues({ sessions })}
                 error={wizard.fieldErrors.sessions}
               />
@@ -437,11 +441,7 @@ export function ServiceProductForm({
                         [
                           `${s.date} · ${s.start} to ${s.end} · ${formatSeats(Number(s.capacity))}`,
                           s.earlyBird
-                            ? `Early bird: ${earlyBirdText({
-                                percent: Number(s.earlyBird.percent),
-                                seats: Number(s.earlyBird.seats),
-                                until: s.earlyBird.until,
-                              })}`
+                            ? `Early bird: ${earlyBirdText(earlyBirdForApi(s.earlyBird), wizard.values.currency)}`
                             : '',
                         ]
                           .filter(Boolean)
