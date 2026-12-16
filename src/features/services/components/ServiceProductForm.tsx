@@ -24,7 +24,7 @@ import type { SellerStackParamList } from '../../../app/navigation/sellerTypes';
 import { navigateToSellerProductAiListing } from '../../seller/products/utils/sellerProductAiListingNavigation';
 import { ServiceAddOnsEditor } from './ServiceAddOnsEditor';
 import { ServiceSessionsEditor } from './ServiceSessionsEditor';
-import { ServiceTimezoneField } from './ServiceTimezoneField';
+import { ServiceFormTimezone } from './ServiceFormTimezone';
 import {
   bookingWindowOptions,
   earlyBirdForApi,
@@ -204,7 +204,13 @@ export function ServiceProductForm({
                 })
               }
             />
-            <ServiceTimezoneField sellerId={wizard.effectiveSellerId} accessToken={wizard.accessToken} />
+            <ServiceFormTimezone
+              sellerId={wizard.effectiveSellerId}
+              accessToken={wizard.accessToken}
+              fixedDates={fixedDates}
+              value={wizard.values.timezone}
+              onChange={(timezone) => wizard.patchValues({ timezone })}
+            />
             {fixedDates ? null : (
               <SelectField
                 label="How far ahead can customers book?"

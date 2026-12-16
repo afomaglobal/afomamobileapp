@@ -43,6 +43,8 @@ export interface ServiceProductFormValues {
   acceptOnlinePayment: boolean;
   scheduleMode: ServiceProductScheduleMode;
   customWeeklyHours: WeeklyHourRow[];
+  /** Set dates: the timezone they are in. '' = the shop's. */
+  timezone: string;
   /** Set dates: each with its own times and seats. */
   sessions: ServiceSessionDraft[];
   staffIds: string[];
@@ -72,6 +74,7 @@ export function createEmptyServiceProductForm(): ServiceProductFormValues {
     acceptOnlinePayment: false,
     scheduleMode: 'inherit',
     customWeeklyHours: [],
+    timezone: '',
     sessions: [],
     staffIds: [],
     serviceAddOns: [],

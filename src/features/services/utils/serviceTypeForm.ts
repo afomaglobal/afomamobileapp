@@ -1,6 +1,7 @@
 import type { ServiceDetails, ServiceEarlyBird } from '../types/service';
 import type { ServiceProductFormValues, ServiceSessionDraft } from '../types/serviceProductForm';
-import { formatHours, HOUR_STEP, hourLimits, viewerDateTime } from './serviceTypes';
+import { formatHours, HOUR_STEP, hourLimits } from './serviceTypes';
+import { viewerDateTime } from './viewerTimezone';
 
 /** Seller and admin service form: hourly prices and set dates (web `lib/serviceTypeForm.js`). */
 const MAX_HOURS = 24;
@@ -54,12 +55,13 @@ export function createEmptySession(previous?: ServiceSessionDraft): ServiceSessi
 
 export function serviceTypeFormValues(
   details: ServiceDetails | undefined,
-): Pick<ServiceProductFormValues, 'minHours' | 'maxHours' | 'maxAdvanceDays' | 'sessions'> {
+): Pick<ServiceProductFormValues, 'minHours' | 'maxHours' | 'maxAdvanceDays' | 'timezone' | 'sessions'> {
   const { min, max } = hourLimits({ serviceDetails: details });
   return {
     minHours: String(min),
     maxHours: String(max),
     maxAdvanceDays: details?.maxAdvanceDays ? String(details.maxAdvanceDays) : '',
+    timezone: details?.timezone ?? '',
     sessions: (details?.sessions ?? []).map((s) => ({
       ...s,
       clientId: String(s._id),
@@ -162,7 +164,7 @@ export function servicePriceUnit(
 /**
  * The serviceDetails fields these choices fill. `sessions`, `minHours`, `maxHours` and
  * `maxAdvanceDays` are always sent: the server reads them being absent as an older app that
- * doesn't know them.
+ * doesn't know them. So is `timezone`; null = the shop's.
  */
 export function serviceTypeForApi(values: ServiceProductFormValues) {
   const fixedDates = values.scheduleMode === 'fixed_dates';
@@ -176,6 +178,7 @@ export function serviceTypeForApi(values: ServiceProductFormValues) {
     maxHours: hourly ? Number(values.maxHours) : null,
     maxAdvanceDays: fixedDates ? null : Number(values.maxAdvanceDays) || null,
     scheduleMode: values.scheduleMode,
+    timezone: (fixedDates && values.timezone) || null,
     customWeeklyHours: values.scheduleMode === 'custom' ? values.customWeeklyHours : [],
     sessions: fixedDates
       ? values.sessions.map((s) => ({

@@ -20,6 +20,7 @@ import {
 } from '../../services/pricing/geoPricingService';
 import type { UserPricingInfo } from '../../services/pricing/types';
 import { primeCurrencyCatalog } from '../../features/seller/shipping/utils/currencyCatalog';
+import { setViewerCountry } from '../../features/services/utils/viewerTimezone';
 import { getStoredUserPricingInfo } from '../../services/storage/userPricingStorage';
 
 interface PricingContextValue {
@@ -46,6 +47,8 @@ export function PricingProvider({ children }: { children: ReactNode }) {
 
   const { isAuthenticated, isLoading, user } = useAuthContext();
   const [userInfo, setUserInfo] = useState<UserPricingInfo>(defaultUserInfo);
+  // While rendering, so every screen below already shows times for this country.
+  setViewerCountry(userInfo.country);
   const [pricingEpoch, setPricingEpoch] = useState(0);
   // False until the shopper's currency is known (saved, or detected); prices show a skeleton until then.
   const [isPricingReady, setIsPricingReady] = useState(false);

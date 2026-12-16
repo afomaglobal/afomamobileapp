@@ -1,6 +1,7 @@
 import type { CartLineItem } from '../../../services/types/cart';
 import type { EarlyBirdOffer, ServiceBookingDetails, ServiceDetails, ServiceEarlyBird } from '../types/service';
 import { SERVICE_LOCATION_CUSTOMER_LABELS } from './serviceLocationOptions';
+import { viewerDateTime, viewerTimezone } from './viewerTimezone';
 
 /**
  * Service types beyond one fixed-length appointment (same rules as web `lib/serviceTypes.js`):
@@ -190,18 +191,6 @@ export function serviceLineUnitCad(
   return serviceUnitCad * (hours > 0 ? hours : 1) * share + (addOns > 0 ? addOns : 0);
 }
 
-/** "2027-01-20" + "10:00" on this phone's clock. */
-export function viewerDateTime(when: string | number | undefined): { date: string; time: string } {
-  const d = new Date(when ?? NaN);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return {
-    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
-  };
-}
-
-export const viewerTimezone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone || '';
-
 /** "Africa/Lagos" as "Lagos time". */
 export function timezoneLabel(timezone: string | undefined): string {
   if (!timezone) {
@@ -232,7 +221,7 @@ export function providerTimeNote(
 
 /**
  * One line about a booking: when, with whom, hours, seats, where. The buyer sees an online
- * service in their own time, with the provider's beside it; everything else is in the provider's.
+ * service in their country's time, with the provider's beside it; everything else is in the provider's.
  */
 export function formatServiceAppointmentSummary(
   line: CartLineItem,
@@ -246,7 +235,7 @@ export function formatServiceAppointmentSummary(
   if (b.serviceFulfillment === 'online' && buyer && b.startsAt) {
     const local = viewerDateTime(b.startsAt);
     const theirs = providerTimeNote(local, { date: b.displayDate, time: b.displayTime }, b.timezone);
-    when = `${local.date} · ${local.time} your time${theirs ? ` (${theirs})` : ''}`;
+    when = `${local.date} · ${local.time} (${timezoneLabel(viewerTimezone())}${theirs ? `, ${theirs} for the provider` : ''})`;
   } else if (b.displayDate && b.displayTime) {
     const zone = timezoneLabel(b.timezone);
     when = `${b.displayDate} · ${b.displayTime}${zone ? ` (${zone})` : ''}`;

@@ -62,14 +62,14 @@ import {
   isOnlineService,
   providerTimeNote,
   timezoneLabel,
-  viewerDateTime,
 } from '../utils/serviceTypes';
+import { viewerDateTime, viewerTimezone } from '../utils/viewerTimezone';
 
 /** A start time as shown, plus the provider's own date and time for the order. */
 type ShownSlot = ServiceSlot & { provider?: { date: string; time: string } };
 type ShownSession = ServiceSessionSlot & ShownSlot;
 
-/** An online service has no place, so its times are shown on the buyer's own clock. */
+/** An online service has no place, so its times are shown in the buyer's timezone. */
 function onBuyerClock<T extends ServiceSlot>(slot: T): T & ShownSlot {
   const start = viewerDateTime(slot.startsAt);
   const end = viewerDateTime(slot.endsAt);
@@ -204,6 +204,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
   const hourly = isHourlyService(service);
   const fixedDates = isFixedDateService(service);
   const online = isOnlineService(service);
+  const buyerTimezone = online ? viewerTimezone() : '';
   const { min: minHours, max: maxHours } = hourLimits(service);
   const availableAddOns = useMemo(() => getActiveServiceAddOns(service), [service]);
   const displayPricing = getServiceDisplayPricing(service, userInfo);
@@ -362,6 +363,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     hourly,
     hours,
     online,
+    buyerTimezone,
   ]);
 
   useEffect(() => {
@@ -606,9 +608,11 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     const theirs = online ? providerTimeNote(slot, slot.provider, timezone) : '';
     return theirs ? `${theirs} for the provider` : '';
   };
-  const providerZoneNote = online ? null : (
+  const providerZoneNote = (
     <AppText variant="caption" color="textMuted">
-      {`Times are ${timezoneLabel(timezone)}, where the provider is.`}
+      {online
+        ? `Times are ${timezoneLabel(buyerTimezone)}, for your country.`
+        : `Times are ${timezoneLabel(timezone)}, where the provider is.`}
     </AppText>
   );
 
@@ -628,7 +632,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
         <View style={[styles.noteBox, { borderColor: theme?.border ?? colors.border }]}>
           <AppText variant="bodySmall">
             This service is online. After you book, the provider sends you the link by email and on
-            your order page. Times are your own time.
+            your order page.
           </AppText>
         </View>
       ) : null}

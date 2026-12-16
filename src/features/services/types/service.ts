@@ -27,7 +27,7 @@ export interface EarlyBirdOffer {
   endsAt: string | null;
 }
 
-/** One set date. Days and times are in the shop's timezone. */
+/** One set date. Days and times are in the service's timezone. */
 export interface ServiceSession {
   _id?: string;
   date: string;
@@ -68,6 +68,8 @@ export interface ServiceDetails {
   maxAdvanceDays?: number | null;
   maxHours?: number | null;
   scheduleMode?: ServiceScheduleMode;
+  /** Set dates only. Empty = the shop's. */
+  timezone?: string | null;
   sessions?: ServiceSession[];
   customWeeklyHours?: ServiceWeeklyHour[];
   customBlockedDates?: Array<{ date?: string; reason?: string }>;

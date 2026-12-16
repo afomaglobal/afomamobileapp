@@ -11,11 +11,12 @@ import {
   fetchTimezones,
   updateSellerTimezone,
 } from '../api/serviceBookingApi';
-import { timezoneLabel, viewerTimezone } from '../utils/serviceTypes';
+import { timezoneLabel } from '../utils/serviceTypes';
+import { viewerTimezone } from '../utils/viewerTimezone';
 
 /**
- * The shop's timezone, next to a service's dates and hours. One setting for the whole shop, saved
- * as soon as it is chosen.
+ * The shop's timezone, for its opening hours and all its appointments. Saved as soon as it is
+ * chosen. Services with set dates have their own (ServiceFormTimezone).
  */
 export function ServiceTimezoneField({
   sellerId,
@@ -73,7 +74,7 @@ export function ServiceTimezoneField({
   };
 
   const shopTime = timezoneLabel(timezone);
-  const deviceTime = timezoneLabel(viewerTimezone());
+  const ownTime = timezoneLabel(viewerTimezone());
 
   return (
     <View style={styles.wrap}>
@@ -94,12 +95,12 @@ export function ServiceTimezoneField({
       ) : null}
       {timezone ? (
         <AppText variant="caption" color="textMuted">
-          {`Days and times you enter are ${shopTime}. This applies to all services in the shop and saves right away.`}
+          {`Shop hours are in ${shopTime}. This applies to all appointments and saves right away. Services with set dates have their own timezone.`}
         </AppText>
       ) : null}
-      {timezone && deviceTime && deviceTime !== shopTime ? (
+      {timezone && ownTime && ownTime !== shopTime ? (
         <AppText variant="caption">
-          {`This phone is on ${deviceTime}. Enter times as ${shopTime}, not your phone's time.`}
+          {`Your own time is ${ownTime}. Enter hours as ${shopTime}.`}
         </AppText>
       ) : null}
     </View>

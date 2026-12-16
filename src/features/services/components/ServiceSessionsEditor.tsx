@@ -114,7 +114,7 @@ export function ServiceSessionsEditor({
       <AppText variant="h3">Dates and seats</AppText>
       <AppText variant="bodySmall" color="textSecondary">
         Customers choose one of these dates and how many seats they need. Each date is booked and
-        paid for on its own. Times are in the shop timezone above.
+        paid for on its own. Times are in the event timezone above.
       </AppText>
 
       {sessions.length === 0 ? (

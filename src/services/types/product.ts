@@ -79,6 +79,7 @@ export interface ServiceDetailsRef {
   acceptOnlinePayment?: boolean;
   staffIds?: string[];
   scheduleMode?: 'inherit' | 'custom' | 'fixed_dates';
+  timezone?: string | null;
   sessions?: Array<{
     _id?: string;
     date: string;
