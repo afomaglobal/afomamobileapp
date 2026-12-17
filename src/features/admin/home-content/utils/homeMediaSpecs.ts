@@ -3,7 +3,7 @@
  * (lib/homeMediaSpecs.js). The backend (utils/homeMedia.js) enforces the image sizes on upload.
  */
 
-export type HomeImageKind = 'hero' | 'banner-desktop' | 'banner-mobile';
+export type HomeImageKind = 'hero' | 'hero-mobile' | 'banner-desktop' | 'banner-mobile';
 
 export interface HomeImageSpec {
   width: number;
@@ -17,6 +17,7 @@ export interface HomeImageSpec {
 
 export const HOME_IMAGE_SPECS: Record<HomeImageKind, HomeImageSpec> = {
   hero: { width: 1600, height: 1000, minWidth: 1200, minHeight: 750, ratio: '16:10', aspect: [16, 10] },
+  'hero-mobile': { width: 1200, height: 750, minWidth: 800, minHeight: 500, ratio: '16:10', aspect: [16, 10] },
   'banner-desktop': { width: 1600, height: 400, minWidth: 1200, minHeight: 300, ratio: '4:1', aspect: [4, 1] },
   'banner-mobile': { width: 800, height: 500, minWidth: 640, minHeight: 400, ratio: '16:10', aspect: [16, 10] },
 };
@@ -74,6 +75,8 @@ export interface HeroSlide {
   title: string;
   body: string;
   image: string;
+  /** Picture for phones; empty = the desktop one. Always sent, so the server knows it was removed. */
+  imageMobile: string;
   imageAlt: string;
   /** Preset key or custom "#RRGGBB". */
   panel: string;
@@ -91,6 +94,7 @@ export const BUILT_IN_HERO_SLIDES: HeroSlide[] = [
     title: 'Discover. Shop. Support Small Businesses.',
     body: 'Discover unique products and services from small businesses across Nigeria.',
     image: '/assets/homepage/IMG_6600.JPG.jpeg',
+    imageMobile: '',
     imageAlt: 'Smiling woman shopping online on her phone with shopping bags beside her',
     panel: 'blue',
     enabled: true,
@@ -100,6 +104,7 @@ export const BUILT_IN_HERO_SLIDES: HeroSlide[] = [
     title: 'Find Something Special. Support Small Businesses.',
     body: 'Explore unique gifts, handmade products and beautiful finds from small businesses across Nigeria.',
     image: '/assets/homepage/IMG_6599.JPG.jpeg',
+    imageMobile: '',
     imageAlt:
       'Gifts from Nigerian small businesses: jewelry, Ankara bags and fashion, candles, soap, food and beauty services',
     panel: 'blue',
@@ -110,6 +115,7 @@ export const BUILT_IN_HERO_SLIDES: HeroSlide[] = [
     title: 'Your Business Deserves to Be Seen.',
     body: 'Bring your products and services online with AFOMA. Reach more customers and grow your business.',
     image: '/assets/homepage/IMG_6598.JPG.jpeg',
+    imageMobile: '',
     imageAlt: 'Three Nigerian small business owners: a fashion designer, a caterer and a beauty professional',
     panel: 'blue',
     enabled: true,
@@ -132,6 +138,7 @@ export function normalizeHeroSlides(content: unknown): HeroSlide[] {
       title: typeof s.title === 'string' ? s.title : '',
       body: typeof s.body === 'string' ? s.body : '',
       image: typeof s.image === 'string' ? s.image : '',
+      imageMobile: typeof s.imageMobile === 'string' ? s.imageMobile : '',
       imageAlt: typeof s.imageAlt === 'string' ? s.imageAlt : '',
       panel: panelKey(s.panel),
       enabled: s.enabled !== false,

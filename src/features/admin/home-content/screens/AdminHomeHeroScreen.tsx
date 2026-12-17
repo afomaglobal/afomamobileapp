@@ -120,7 +120,7 @@ export function AdminHomeHeroScreen(_props: Props) {
   const addSlide = () =>
     setSlides((list) => [
       ...list,
-      { id: newHeroSlideId(), title: '', body: '', image: '', imageAlt: '', panel: 'blue', enabled: true },
+      { id: newHeroSlideId(), title: '', body: '', image: '', imageMobile: '', imageAlt: '', panel: 'blue', enabled: true },
     ]);
 
   const confirmDelete = (slide: HeroSlide) =>
@@ -257,13 +257,28 @@ export function AdminHomeHeroScreen(_props: Props) {
                   <View style={[styles.slideBody, !slide.enabled && styles.hiddenBody]}>
                     <HomeImageField
                       kind="hero"
-                      label="Image"
+                      label="Desktop picture"
                       value={slide.image}
                       invalid={problems.includes('image')}
                       onChange={(url) => update(slide.id, { image: url })}
                       imageSheet={imageSheet}
                       disabled={saving}
                     />
+                    <View style={styles.mobilePicture}>
+                      <HomeImageField
+                        kind="hero-mobile"
+                        label="Mobile picture"
+                        optional
+                        value={slide.imageMobile}
+                        onChange={(url) => update(slide.id, { imageMobile: url })}
+                        imageSheet={imageSheet}
+                        disabled={saving}
+                      />
+                      <AppText variant="caption" color="textMuted">
+                        Shown on phones, with the Start shopping button on it. Keep faces and products away from the bottom
+                        left, where the button sits. Without one, phones show the desktop picture.
+                      </AppText>
+                    </View>
                     <HomeTextField
                       label="Title"
                       value={slide.title}
@@ -425,6 +440,9 @@ const styles = StyleSheet.create({
   slideBody: {
     gap: spacing.lg,
     padding: spacing.md,
+  },
+  mobilePicture: {
+    gap: spacing.xs,
   },
   hiddenBody: {
     opacity: 0.6,

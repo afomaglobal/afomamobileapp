@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 
 import { AppText } from '../../../../components/ui/AppText';
@@ -5,22 +6,59 @@ import { colors, radius, spacing } from '../../../../design-system';
 import { resolveCategoryImageUri } from '../../../categories/utils/categoryImage';
 import { editingPanelHex, type HeroSlide } from '../utils/homeMediaSpecs';
 
-/** A small copy of the homepage hero for this slide, as phones show it: image above the text panel. */
+function HeroButtons({ phone = false }: { phone?: boolean }) {
+  return (
+    <View style={styles.ctas}>
+      <View style={styles.ctaPrimary}>
+        <AppText variant="caption" color="primary" style={styles.ctaText}>
+          Start shopping
+        </AppText>
+      </View>
+      {phone ? null : (
+        <View style={styles.ctaSecondary}>
+          <AppText variant="caption" style={[styles.ctaText, styles.white]}>
+            Sell on AFOMA
+          </AppText>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function HeroPicture({ uri, children }: { uri?: string | null; children?: ReactNode }) {
+  return (
+    <View style={styles.imageWrap}>
+      {uri ? (
+        <Image source={{ uri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      ) : (
+        <View style={styles.noImage}>
+          <AppText variant="caption">No image yet</AppText>
+        </View>
+      )}
+      {children}
+    </View>
+  );
+}
+
+/** Small copies of the website's hero for this slide: phones show only the picture and one button. */
 export function HeroSlidePreview({ slide }: { slide: HeroSlide }) {
   const image = resolveCategoryImageUri(slide.image || undefined);
+  const phoneImage = resolveCategoryImageUri(slide.imageMobile || slide.image || undefined);
   return (
     <View style={styles.wrap}>
-      <AppText variant="label">Preview</AppText>
+      <AppText variant="label">On phones</AppText>
+      <View style={styles.card}>
+        <HeroPicture uri={phoneImage}>
+          <View style={styles.onPicture}>
+            <HeroButtons phone />
+          </View>
+        </HeroPicture>
+      </View>
+      <AppText variant="label" style={styles.desktopLabel}>
+        On desktop
+      </AppText>
       <View style={[styles.card, { backgroundColor: editingPanelHex(slide.panel) }]}>
-        <View style={styles.imageWrap}>
-          {image ? (
-            <Image source={{ uri: image }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-          ) : (
-            <View style={styles.noImage}>
-              <AppText variant="caption">No image yet</AppText>
-            </View>
-          )}
-        </View>
+        <HeroPicture uri={image} />
         <View style={styles.text}>
           <AppText variant="h3" style={[styles.title, !slide.title.trim() && styles.faded]}>
             {slide.title.trim() || 'Your title'}
@@ -30,22 +68,11 @@ export function HeroSlidePreview({ slide }: { slide: HeroSlide }) {
               {slide.body}
             </AppText>
           ) : null}
-          <View style={styles.ctas}>
-            <View style={styles.ctaPrimary}>
-              <AppText variant="caption" color="primary" style={styles.ctaText}>
-                Start shopping
-              </AppText>
-            </View>
-            <View style={styles.ctaSecondary}>
-              <AppText variant="caption" style={[styles.ctaText, styles.white]}>
-                Sell on AFOMA
-              </AppText>
-            </View>
-          </View>
+          <HeroButtons />
         </View>
       </View>
       <AppText variant="caption" color="textMuted">
-        The two buttons are the same on every slide.
+        The buttons are the same on every slide.
       </AppText>
     </View>
   );
@@ -54,6 +81,14 @@ export function HeroSlidePreview({ slide }: { slide: HeroSlide }) {
 const styles = StyleSheet.create({
   wrap: {
     gap: spacing.xs,
+  },
+  desktopLabel: {
+    marginTop: spacing.sm,
+  },
+  onPicture: {
+    position: 'absolute',
+    left: spacing.sm,
+    bottom: spacing.sm,
   },
   card: {
     borderRadius: radius.medium,
