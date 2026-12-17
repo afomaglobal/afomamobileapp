@@ -94,7 +94,7 @@ export function validateCustomizableProductStep(
     case 'images': {
       const uploadedCount = images.filter((image) => image.imageUrl).length;
       if (uploadedCount < CUSTOMIZABLE_PRODUCT_MIN_IMAGES) {
-        errors.images = `At least ${CUSTOMIZABLE_PRODUCT_MIN_IMAGES} images are required`;
+        errors.images = 'At least one image is required';
       }
       break;
     }

@@ -98,7 +98,7 @@ export function validateStandardProductStep(
     case 'images': {
       const uploadedCount = images.filter((image) => image.imageUrl).length;
       if (uploadedCount < STANDARD_PRODUCT_MIN_IMAGES) {
-        errors.images = `At least ${STANDARD_PRODUCT_MIN_IMAGES} images are required`;
+        errors.images = 'At least one image is required';
       }
       break;
     }

@@ -4,7 +4,7 @@ import { getErrorMessage } from '../../../../services/api/errors';
 import { useImageUploadSourceSheet } from '../../../../hooks/useImageUploadSourceSheet';
 import { NO_IMAGE_CROP } from '../../../../utils/imageCropPresets';
 import {
-  getAdminAiListingMinImages,
+  AI_LISTING_MIN_IMAGES,
   mergeAdminAiPrefillImagesWithAltSuggestions,
   requestAdminAiListingFromImages,
   uploadAdminAiPrefillImages,
@@ -29,7 +29,7 @@ export function useAdminProductAiListing(productType: AdminProductAiListingType,
   const abortRef = useRef<AbortController | null>(null);
   const imageUploadSheet = useImageUploadSourceSheet();
 
-  const minImages = getAdminAiListingMinImages(productType);
+  const minImages = AI_LISTING_MIN_IMAGES;
 
   const clearError = useCallback(() => {
     setError(null);
@@ -86,7 +86,7 @@ export function useAdminProductAiListing(productType: AdminProductAiListingType,
     }
 
     if (images.length < minImages) {
-      setError(`Add at least ${minImages} product photos before generating a listing.`);
+      setError('Add at least one photo before generating a listing.');
       return null;
     }
 

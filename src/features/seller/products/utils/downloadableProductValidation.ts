@@ -57,7 +57,7 @@ export function validateDownloadableProductStep(
     case 'images': {
       const uploadedCount = images.filter((image) => image.imageUrl).length;
       if (uploadedCount < DOWNLOADABLE_PRODUCT_MIN_IMAGES) {
-        errors.images = `At least ${DOWNLOADABLE_PRODUCT_MIN_IMAGES} images are required`;
+        errors.images = 'At least one image is required';
       }
       break;
     }

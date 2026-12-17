@@ -89,7 +89,7 @@ export function AdminProductAiListingScreen({ navigation, route }: Props) {
               {productType === 'Service' ? 'Service photos' : 'Product photos'}
             </AppText>
             <AppText variant="caption" color="textMuted" style={styles.sectionHint}>
-              Add at least {aiListing.minImages} photos. Up to 8 total.
+              Add at least {aiListing.minImages} photo{aiListing.minImages === 1 ? '' : 's'}. Up to 8 total.
             </AppText>
 
             <View style={styles.imageGrid}>

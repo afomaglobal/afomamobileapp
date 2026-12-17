@@ -278,8 +278,8 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
       const readyImages = await uploadPendingImagesWithError();
       const uploadedImages = readyImages.filter((image) => image.imageUrl && image.fileName);
 
-      if (uploadedImages.length < 3) {
-        throw new Error('At least 3 uploaded images are required');
+      if (uploadedImages.length === 0) {
+        throw new Error('At least one uploaded image is required');
       }
 
       const payload = buildStandardProductPayload(

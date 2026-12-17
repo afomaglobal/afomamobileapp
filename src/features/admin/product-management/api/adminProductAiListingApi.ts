@@ -93,9 +93,4 @@ export function mergeAdminAiPrefillImagesWithAltSuggestions(
   }));
 }
 
-export function getAdminAiListingMinImages(productType: AdminProductAiListingType): number {
-  if (productType === 'Service') {
-    return 1;
-  }
-  return productType === 'Downloadable' ? 2 : 3;
-}
+export const AI_LISTING_MIN_IMAGES = 1;
