@@ -38,9 +38,9 @@ import { earlyBirdText, formatHours, formatSeats } from '../utils/serviceTypes';
 type Wizard = ReturnType<typeof useServiceProductWizard>;
 
 const LOCATION_OPTIONS = [
-  { label: 'Shop service', value: 'at_salon' },
+  { label: 'In Person', value: 'at_salon' },
   { label: 'Home service', value: 'mobile' },
-  { label: 'Shop or home (customer chooses)', value: 'both' },
+  { label: 'In Person or Home (customer chooses)', value: 'both' },
   { label: 'Online', value: 'online' },
 ];
 
@@ -388,20 +388,23 @@ export function ServiceProductForm({
                 ) : null}
               </View>
             ) : null}
+            {/* Online services always take online payment: nobody can pay at the appointment. */}
+            <View style={styles.switchRow}>
+              <AppText variant="body" style={styles.switchLabel}>
+                Check this box to allow customers to pay in advance of their appointment or service. Leave it unchecked if you prefer customers to pay you on the day of service.
+              </AppText>
+              <Switch
+                value={online || wizard.values.acceptOnlinePayment}
+                disabled={online}
+                onValueChange={(acceptOnlinePayment) => wizard.patchValues({ acceptOnlinePayment })}
+              />
+            </View>
             {online ? (
               <AppText variant="bodySmall" color="textMuted">
-                Customers pay when they book an online service. After a booking, send them the meeting
-                link from the order.
+                Always on for online services: customers pay when they book. After a booking, send them
+                the meeting link from the order.
               </AppText>
-            ) : (
-              <View style={styles.switchRow}>
-                <AppText variant="body">Allow online payment at checkout</AppText>
-                <Switch
-                  value={wizard.values.acceptOnlinePayment}
-                  onValueChange={(acceptOnlinePayment) => wizard.patchValues({ acceptOnlinePayment })}
-                />
-              </View>
-            )}
+            ) : null}
             <AppText variant="h3" style={styles.seoHeading}>
               SEO *
             </AppText>
@@ -640,6 +643,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
+  },
+  // Long label: wraps beside the switch.
+  switchLabel: {
+    flex: 1,
   },
   hoursRow: {
     flexDirection: 'row',
