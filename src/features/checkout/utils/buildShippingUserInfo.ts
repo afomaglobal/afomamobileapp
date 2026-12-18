@@ -35,7 +35,6 @@ export function buildShippingUserInfo(
     moNumber: address.phone.trim() || identity?.phone?.trim() || '',
     information: '',
     shippingMethod: 'Freightcom',
-    accesstoken: identity?.accessToken,
   };
 }
 
