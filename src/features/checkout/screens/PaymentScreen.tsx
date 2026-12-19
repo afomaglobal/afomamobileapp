@@ -304,10 +304,10 @@ function PaymentScreenBody({ route }: Props) {
       if (showKorapay) {
         methods.push({
           id: 'korapay',
-          label: 'Korapay',
+          label: 'Debit/Credit Card',
           subtitle: 'Local payment methods for Nigeria and Africa',
           disabled: !korapayEnabled,
-          icon: 'wallet-outline',
+          icon: 'card-outline',
           external: true,
         });
       }
