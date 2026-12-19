@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { spacing, typography } from '../../design-system';
+import { colors, spacing, typography } from '../../design-system';
 
 type RatingSize = 'sm' | 'md';
 
@@ -52,9 +52,9 @@ export function Rating({
   const rating = clampRating(value, maxStars);
   const fullStars = Math.floor(rating);
   const hasHalf = rating - fullStars >= 0.5;
-  const filledColor = starFilledColor ?? '#EAB308';
-  const emptyColor = starEmptyColor ?? '#E2E8F0';
-  const labelColor = textColor ?? '#475569';
+  const filledColor = starFilledColor ?? colors.star;
+  const emptyColor = starEmptyColor ?? colors.border;
+  const labelColor = textColor ?? colors.textSecondary;
 
   if (compactLabel && showValue) {
     return (
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   star: {
-    color: '#E2E8F0',
+    color: colors.border,
   },
   star_sm: {
     fontSize: 12,

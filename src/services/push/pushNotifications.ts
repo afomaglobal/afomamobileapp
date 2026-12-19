@@ -11,6 +11,7 @@ import {
 import { ApiError } from '../api/errors';
 import { registerExpoPushToken, unregisterExpoPushToken } from './pushApi';
 import { isPhysicalDevice, isPushNativeAvailable, getPushUnsupportedReason } from './pushNativeSupport';
+import { colors } from '../../design-system';
 
 const GATEWAY_RETRY_STATUSES = new Set([502, 503, 504]);
 
@@ -198,7 +199,7 @@ async function ensureAndroidNotificationChannels(Notifications: NotificationsMod
     name: 'Chat messages',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
-    lightColor: '#EA580C',
+    lightColor: colors.primary,
     sound: 'default',
   });
 
@@ -206,7 +207,7 @@ async function ensureAndroidNotificationChannels(Notifications: NotificationsMod
     name: 'Offers & promotions',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
-    lightColor: '#EA580C',
+    lightColor: colors.primary,
     sound: 'default',
   });
 
@@ -214,7 +215,7 @@ async function ensureAndroidNotificationChannels(Notifications: NotificationsMod
     name: 'Order updates',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
-    lightColor: '#EA580C',
+    lightColor: colors.primary,
     sound: 'default',
   });
 }
@@ -285,8 +286,7 @@ export async function registerDevicePushToken(userId: string): Promise<string | 
   }
 
   const preferences = await getNotificationPreferences();
-  const anyEnabled =
-    preferences.chatMessages || preferences.marketplaceOffers || preferences.orderUpdates;
+  const anyEnabled = Object.values(preferences).some(Boolean);
   if (!anyEnabled) {
     await unregisterDevicePushToken(userId);
     return null;
@@ -349,6 +349,10 @@ export type PushNotificationPayload = {
   chatId?: string;
   senderId?: string;
   notificationId?: string;
+  /** "new_products": a followed shop added listings. */
+  kind?: string;
+  productId?: string;
+  shopSlug?: string;
 };
 
 export function extractPushNotificationData(
@@ -366,6 +370,9 @@ export function extractPushNotificationData(
     senderId: typeof data.senderId === 'string' ? data.senderId : undefined,
     notificationId:
       typeof data.notificationId === 'string' ? data.notificationId : undefined,
+    kind: typeof data.kind === 'string' ? data.kind : undefined,
+    productId: typeof data.productId === 'string' ? data.productId : undefined,
+    shopSlug: typeof data.shopSlug === 'string' ? data.shopSlug : undefined,
   };
 }
 

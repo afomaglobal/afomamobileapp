@@ -4,22 +4,17 @@ import { AppText } from '../../../../components/ui/AppText';
 import { colors } from '../../../../design-system';
 import { SellerSettingsOptionCard } from './SellerSettingsOptionCard';
 
-export interface SellerAbandonedCartSettingCardProps {
+export interface SellerOffersSettingCardProps {
   onPress: () => void;
 }
 
-export function SellerAbandonedCartSettingCard({ onPress }: SellerAbandonedCartSettingCardProps) {
+export function SellerOffersSettingCard({ onPress }: SellerOffersSettingCardProps) {
   return (
     <SellerSettingsOptionCard
-      title="Abandoned-cart email"
-      description="Send a recovery email to a customer who left items in their cart."
-      icon="mail-outline"
+      title="Offers to buyers"
+      description="See which products buyers saved or left in their cart, and send those buyers a coupon."
+      icon="pricetag-outline"
       accentColor={colors.secondary}
-      footer={
-        <AppText variant="caption" color="textMuted">
-          Use the coupon code you want to offer and the event ID from the notification email.
-        </AppText>
-      }
       trailing={
         <Pressable
           accessibilityRole="button"
@@ -27,7 +22,7 @@ export function SellerAbandonedCartSettingCard({ onPress }: SellerAbandonedCartS
           style={({ pressed }) => [styles.actionButton, pressed && styles.pressed]}
         >
           <AppText variant="bodySmall" color="textLink" style={styles.actionLabel}>
-            Send
+            Open
           </AppText>
         </Pressable>
       }

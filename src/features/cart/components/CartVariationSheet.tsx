@@ -185,6 +185,6 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 247, 237, 0.65)',
+    backgroundColor: 'rgba(250, 248, 245, 0.65)',
   },
 });

@@ -1,5 +1,6 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { ReactNode } from 'react';
+import { colors } from '../../design-system';
 
 interface PlaceholderAction {
   label: string;
@@ -54,51 +55,51 @@ const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     padding: 24,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: colors.background,
   },
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#172554',
+    color: colors.textPrimary,
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 15,
-    color: '#475569',
+    color: colors.textSecondary,
     marginBottom: 20,
     lineHeight: 22,
   },
   paramsBox: {
-    backgroundColor: '#FFEDD5',
+    backgroundColor: colors.surfaceSecondary,
     borderRadius: 12,
     padding: 16,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: colors.border,
   },
   paramsTitle: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#172554',
+    color: colors.textPrimary,
     marginBottom: 8,
   },
   paramLine: {
     fontSize: 14,
-    color: '#334155',
+    color: colors.textSecondary,
     marginBottom: 4,
   },
   actions: {
     gap: 12,
   },
   button: {
-    backgroundColor: '#EA580C',
+    backgroundColor: colors.primary,
     borderRadius: 8,
     paddingVertical: 14,
     paddingHorizontal: 16,
     alignItems: 'center',
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: colors.surfaceWhite,
     fontSize: 16,
     fontWeight: '600',
   },

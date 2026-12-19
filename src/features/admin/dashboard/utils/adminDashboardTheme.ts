@@ -13,7 +13,7 @@ export const adminDashboardTheme = {
   /** User engagement doughnut — matches web ChartPieAdmin legend colors. */
   engagementUserColor: colors.primary,
   engagementSellerColor: colors.border,
-  engagementAffiliateColor: '#FFAB91',
+  engagementAffiliateColor: colors.star,
   chartTrackBackground: colors.background,
   alertCriticalButton: colors.error,
   alertReviewButton: colors.secondary,

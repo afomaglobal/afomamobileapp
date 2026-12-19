@@ -85,7 +85,7 @@ const styles = StyleSheet.create({
   },
   scrim: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(23, 37, 84, 0.48)',
+    backgroundColor: 'rgba(28, 27, 46, 0.48)',
   },
   titleWrap: {
     flex: 1,

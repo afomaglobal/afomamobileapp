@@ -875,6 +875,8 @@ export function ServiceDetailScreen({ navigation, route }: Props) {
 
                       onSharePress: handleSharePress,
 
+                      wishlistProductId: service._id,
+
                     }
 
                   : null
@@ -1068,6 +1070,10 @@ export function ServiceDetailScreen({ navigation, route }: Props) {
               {sellerName ? (
 
                 <ProductMeetSellerSection
+
+                  sellerId={service?.seller?._id}
+
+                  followReturnTo={{ kind: 'screen', name: 'ServiceDetail', params: route.params }}
 
                   sellerName={sellerName}
 

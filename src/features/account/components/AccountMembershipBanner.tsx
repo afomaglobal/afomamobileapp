@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ChevronForwardIcon } from '../../../components/ui/ChevronForwardIcon';
 import { AppText } from '../../../components/ui/AppText';
-import { radius, spacing } from '../../../design-system';
+import { colors, radius, spacing } from '../../../design-system';
 import { AccountMenuIcon } from './AccountMenuIcon';
 
 export interface AccountMembershipBannerProps {
@@ -24,7 +24,7 @@ export function AccountMembershipBanner({
       style={({ pressed }) => [styles.banner, pressed && onPress && styles.pressed]}
     >
       <View style={styles.iconWrap}>
-        <AccountMenuIcon name="membership" color="#6D28D9" size={20} />
+        <AccountMenuIcon name="membership" color={colors.primary} size={20} />
       </View>
       <View style={styles.textBlock}>
         <AppText variant="label" style={styles.title}>
@@ -34,7 +34,7 @@ export function AccountMembershipBanner({
           {subtitle}
         </AppText>
       </View>
-      {onPress ? <ChevronForwardIcon color="#5B21B6" size={18} /> : null}
+      {onPress ? <ChevronForwardIcon color={colors.primary} size={18} /> : null}
     </Pressable>
   );
 }
@@ -44,7 +44,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: '#EDE9FE',
+    backgroundColor: colors.primarySoft,
     borderRadius: radius.large,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -65,9 +65,9 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   title: {
-    color: '#5B21B6',
+    color: colors.primary,
   },
   subtitle: {
-    color: '#6D28D9',
+    color: colors.primary,
   },
 });

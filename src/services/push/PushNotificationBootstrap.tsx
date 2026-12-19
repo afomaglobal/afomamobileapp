@@ -15,6 +15,7 @@ import {
   navigateToBellNotificationsFromPush,
   navigateToChatFromPush,
   navigateToChatListFromPush,
+  navigateToNewListingsFromPush,
   navigateToOrderFromPush,
 } from './pushNavigation';
 
@@ -25,9 +26,17 @@ function handleNotificationOpen(data: {
   chatId?: string;
   senderId?: string;
   notificationId?: string;
+  kind?: string;
+  productId?: string;
+  shopSlug?: string;
 }) {
   if (data.type === 'order_created') {
     navigateToOrderFromPush(data.orderId, data.audience);
+    return;
+  }
+
+  if (data.kind === 'new_products' && (data.productId || data.shopSlug)) {
+    navigateToNewListingsFromPush(data);
     return;
   }
 

@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 
 import { AppText } from '../../../components/ui/AppText';
-import { spacing } from '../../../design-system';
+import { colors, spacing } from '../../../design-system';
 
 const LENS_SIZE = 150;
 const DEFAULT_ZOOM = 2.8;
@@ -146,11 +146,11 @@ const styles = StyleSheet.create({
     position: 'absolute',
     overflow: 'hidden',
     borderWidth: 2,
-    borderColor: '#FFFFFF',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.surfaceWhite,
+    backgroundColor: colors.surfaceWhite,
   },
   hint: {
     textAlign: 'center',
-    color: '#64748B',
+    color: colors.textMuted,
   },
 });

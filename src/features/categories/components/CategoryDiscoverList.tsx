@@ -283,8 +283,6 @@ export function CategoryDiscoverList({
 
         showSeller
 
-        showWishlist={false}
-
         onScroll={onMarketplaceScroll}
 
         contentInsetBottom={footerInset}

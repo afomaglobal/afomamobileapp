@@ -10,7 +10,7 @@
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
-      "backgroundColor": "#FFF7ED"
+      "backgroundColor": "#FAF8F5"
     },
     "ios": {
       "supportsTablet": false,
@@ -61,7 +61,7 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#FFF7ED"
+        "backgroundColor": "#FAF8F5"
       },
       "edgeToEdgeEnabled": true,
       "softwareKeyboardLayoutMode": "pan",
@@ -122,7 +122,7 @@
         "expo-notifications",
         {
           "icon": "./assets/icon.png",
-          "color": "#EA580C",
+          "color": "#34408F",
           "defaultChannel": "chat-messages"
         }
       ],

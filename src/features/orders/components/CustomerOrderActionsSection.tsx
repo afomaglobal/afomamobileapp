@@ -53,7 +53,7 @@ function EmbeddedActionButton({
             disabled
               ? 'rgba(255,255,255,0.45)'
               : destructive
-                ? '#ffb4b4'
+                ? colors.errorBg
                 : colors.textInverse
           }
         />
@@ -184,7 +184,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.55)',
   },
   embeddedButtonLabelDestructive: {
-    color: '#ffb4b4',
+    color: colors.errorBg,
   },
   embeddedHint: {
     color: 'rgba(255,255,255,0.72)',

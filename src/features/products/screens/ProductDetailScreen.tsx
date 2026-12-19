@@ -645,6 +645,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
                   onBackPress: () => navigation.goBack(),
                   onMessagePress: showSellerMessage ? handleMessageSeller : undefined,
                   onSharePress: handleSharePress,
+                  wishlistProductId: product._id,
                 }
               : null
           }
@@ -780,6 +781,8 @@ export function ProductDetailScreen({ route, navigation }: Props) {
 
           {sellerName ? (
             <ProductMeetSellerSection
+              sellerId={product?.seller?._id}
+              followReturnTo={{ kind: 'screen', name: 'ProductDetail', params: route.params }}
               sellerName={sellerName}
               sellerLogoUrl={sellerLogoUrl}
               theme={theme}

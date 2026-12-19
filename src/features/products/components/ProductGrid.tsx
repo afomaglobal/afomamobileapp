@@ -30,7 +30,6 @@ interface ProductGridProps {
   sectionTitle?: string;
   cardLayout?: ProductCardLayout;
   showSeller?: boolean;
-  showWishlist?: boolean;
   showRating?: boolean;
   onCartPress?: (product: Product) => void;
   listRef?: Ref<FlatList<Product>>;
@@ -54,7 +53,6 @@ export function ProductGrid({
   sectionTitle,
   cardLayout = 'marketplace',
   showSeller = true,
-  showWishlist = false,
   showRating = false,
   onCartPress,
   listRef,
@@ -103,7 +101,6 @@ export function ProductGrid({
             variant="elevated"
             layout={cardLayout}
             showSeller={showSeller}
-            showWishlist={showWishlist}
             showRating={showRating}
             onCartPress={onCartPress}
           />

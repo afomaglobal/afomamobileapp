@@ -8,6 +8,7 @@ import { AddressBookScreen } from '../../features/account/screens/AddressBookScr
 import { ReferralEarningsScreen } from '../../features/account/screens/ReferralEarningsScreen';
 import { ReferralEarningDetailScreen } from '../../features/account/screens/ReferralEarningDetailScreen';
 import { NotificationPreferencesScreen } from '../../features/account/screens/NotificationPreferencesScreen';
+import { FollowingScreen } from '../../features/follows/screens/FollowingScreen';
 import { BellNotificationsScreen } from '../../features/notifications/screens/BellNotificationsScreen';
 import { TermsConditionsScreen } from '../../features/legal/screens/TermsConditionsScreen';
 import { PrivacyPolicyScreen } from '../../features/legal/screens/PrivacyPolicyScreen';
@@ -28,6 +29,7 @@ import { SellerShopScreen } from '../../features/shop/screens/SellerShopScreen';
 import { ServicesHubScreen } from '../../features/services/screens/ServicesHubScreen';
 import { ServiceSubcategoryScreen } from '../../features/services/screens/ServiceSubcategoryScreen';
 import { ServiceDetailScreen } from '../../features/services/screens/ServiceDetailScreen';
+import { WishlistScreen } from '../../features/wishlist/screens/WishlistScreen';
 import { MainTabNavigator } from './MainTabNavigator';
 import type { ShoppingStackParamList } from './types';
 
@@ -127,6 +129,8 @@ export function ShoppingNavigator() {
         component={BellNotificationsScreen}
         options={{ title: 'Notifications' }}
       />
+      <Stack.Screen name="Wishlist" component={WishlistScreen} options={{ title: 'Wishlist' }} />
+      <Stack.Screen name="Following" component={FollowingScreen} options={{ title: 'Following' }} />
       <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'Order Details' }} />
     </Stack.Navigator>
   );

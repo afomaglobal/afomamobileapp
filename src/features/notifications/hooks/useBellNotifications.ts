@@ -27,7 +27,7 @@ interface UseBellNotificationsResult {
   isRefreshing: boolean;
   error: string | null;
   refresh: () => Promise<void>;
-  markAsRead: (notificationId: string) => Promise<void>;
+  markAsRead: (notificationId: string, opened?: boolean) => Promise<void>;
   removeNotification: (notificationId: string) => Promise<void>;
 }
 
@@ -109,7 +109,7 @@ export function useBellNotifications({
   }, [enabled, refresh, userId]);
 
   const markAsRead = useCallback(
-    async (notificationId: string) => {
+    async (notificationId: string, opened = false) => {
       setNotifications((current) => {
         const next = current.map((notification) =>
           notification._id === notificationId
@@ -127,7 +127,7 @@ export function useBellNotifications({
       });
 
       try {
-        await markNotificationRead(notificationId);
+        await markNotificationRead(notificationId, opened);
       } catch (caught) {
         setError(getErrorMessage(caught, 'Failed to mark notification as read'));
         void refresh();

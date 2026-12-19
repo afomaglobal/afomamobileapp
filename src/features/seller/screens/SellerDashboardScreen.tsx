@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, spacing } from '../../../design-system';
 import type { SellerStackParamList } from '../../../app/navigation/sellerTypes';
 import { authReturnTo } from '../../auth/utils/authNavigation';
+import { AdminDashboardKpiCard } from '../../admin/dashboard/components/AdminDashboardKpiCard';
 import { SellerDashboardEarningsSection } from '../dashboard/components/SellerDashboardEarningsSection';
 import { SellerDashboardHeader } from '../dashboard/components/SellerDashboardHeader';
 import { SellerDashboardOrderOverviewSection } from '../dashboard/components/SellerDashboardOrderOverviewSection';
@@ -44,6 +45,7 @@ export function SellerDashboardScreen({ navigation }: Props) {
     orderCounts,
     payoutSummary,
     latestOrders,
+    followerCount,
     errors,
     isRefreshing,
     refresh,
@@ -132,6 +134,10 @@ export function SellerDashboardScreen({ navigation }: Props) {
           onDispatchedPress={handleOpenOrders}
           onCompletedPress={handleOpenOrders}
         />
+
+        {followerCount !== null ? (
+          <AdminDashboardKpiCard label="Followers" value={String(followerCount)} icon="people-outline" />
+        ) : null}
 
         <SellerDashboardEarningsSection
           payoutSummary={payoutSummary}

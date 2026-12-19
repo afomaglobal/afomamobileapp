@@ -1,77 +1,97 @@
 /**
- * AFOMA brand colors — aligned with the web storefront.
+ * AFOMA colours: the only place in the app where a colour code is written.
+ * Approved by the client in December 2026. The website has the same list in
+ * lib/theme/colors.js; change both together.
  *
- * | Role | Token | Hex | Web |
- * |------|-------|-----|-----|
- * | **Actions** — buttons, Add to Cart, Checkout, +/- , tags, tab icons, links | `primary`, `textLink` | `#1F628E` | `primary`, `.buttonprimary` |
- * | **Text** — titles, labels, body | `textPrimary`, `brandBlue` | `#172554` | `text-blue-950` |
- *
- * Warm orange surfaces (`background`, `surface`) pair with navy text and primary-blue actions.
+ * Screens use `colors.<role>` below, never a code. `npm run check:colors` fails on a new code.
  */
+const palette = {
+  /** Buttons, links, selected items: anything you can tap. */
+  primary: '#34408F',
+  primaryDark: '#283273',
+  primarySoft: '#EEF0FB',
+  /** Titles and main text, prices included. */
+  ink: '#1C1B2E',
+  inkSoft: '#56566B',
+  /** Behind everything. */
+  page: '#FAF8F5',
+  /** Cards, forms, sheets, header. */
+  card: '#FFFFFF',
+  highlight: '#F4EFE8',
+  line: '#E7E0D6',
+  /** Outline of inputs. */
+  field: '#85808F',
+  /** Sale label only: sale on saleSoft. */
+  sale: '#B4481F',
+  saleSoft: '#FCEFE8',
+  star: '#E0A100',
+  success: '#1B7A4B',
+  successSoft: '#E9F6EE',
+  warning: '#8A5300',
+  warningSoft: '#FDF3DC',
+  danger: '#B4182D',
+  dangerSoft: '#FDECEE',
+} as const;
+
 export const colors = {
-  /** Primary brand blue — all actions (CTAs, tags, footer icons, links). */
-  primary: '#1F628E',
-  primaryPressed: '#184F73',
-  primaryHover: '#1F628EA1',
-  primarySoft: '#E8F2F8',
+  primary: palette.primary,
+  primaryPressed: palette.primaryDark,
+  primaryHover: palette.primaryDark,
+  primarySoft: palette.primarySoft,
 
-  /** Dark navy — readable text only (not action fills). */
-  brandBlue: '#172554',
+  /** Dark text and dark panels. */
+  brandBlue: palette.ink,
 
-  /** Warm marketing accent (navigation loader, promotional emphasis). */
-  secondary: '#F16217',
-  secondarySoft: '#FF8C42',
-  secondaryMuted: '#FFEDD5',
+  /** Older names for a highlighted action; the same indigo as `primary`. */
+  secondary: palette.primary,
+  secondarySoft: palette.primary,
+  secondaryMuted: palette.primarySoft,
 
-  /** Page background — web `bg-orange-50`. */
-  background: '#FFF7ED',
+  background: palette.page,
+  surface: palette.card,
+  /** Panel inside a card. */
+  surfaceMuted: palette.page,
+  /** Image placeholders, table headings, totals. */
+  surfaceSecondary: palette.highlight,
+  surfaceWhite: palette.card,
+  surfaceGrey: palette.highlight,
 
-  /** Card and panel fill — web `bg-orange-100`. */
-  surface: '#FFEDD5',
+  textPrimary: palette.ink,
+  textSecondary: palette.inkSoft,
+  textMuted: palette.inkSoft,
+  textSubtle: palette.inkSoft,
+  textInverse: palette.card,
+  textLink: palette.primary,
 
-  /** Nested/subtle panels and image placeholders — web `bg-orange-50`. */
-  surfaceMuted: '#FFF7ED',
+  border: palette.line,
+  borderStrong: palette.line,
+  borderForm: palette.field,
+  divider: palette.line,
 
-  surfaceSecondary: '#FFEDD5',
+  sale: palette.sale,
+  saleSoft: palette.saleSoft,
+  star: palette.star,
 
-  /** True white — text fields, modals, sheets. */
-  surfaceWhite: '#FFFFFF',
+  success: palette.success,
+  successSoft: palette.successSoft,
+  successBg: palette.successSoft,
+  warning: palette.warning,
+  warningText: palette.warning,
+  warningBg: palette.warningSoft,
+  error: palette.danger,
+  errorBg: palette.dangerSoft,
+  errorBorder: palette.danger,
 
-  /** Neutral grey — muted input/chip fills (no cool slate tint). */
-  surfaceGrey: '#F0F0F0',
+  disabled: palette.line,
+  disabledText: palette.inkSoft,
+  disabledBg: palette.line,
 
-  /** Typography — dark navy for text content. */
-  textPrimary: '#172554',
-  textSecondary: '#475569',
-  textMuted: '#64748B',
-  textSubtle: '#94A3B8',
-  textInverse: '#FFFFFF',
-  /** Interactive links — primary blue (same as actions). */
-  textLink: '#1F628E',
+  /** Prices are always ink; a sale is shown by its "% off" label (priceSale). */
+  price: palette.ink,
+  priceSale: palette.sale,
+  priceStrike: palette.inkSoft,
 
-  border: '#FED7AA',
-  borderStrong: '#E2E8F0',
-  borderForm: 'rgba(71, 85, 105, 0.5)',
-  divider: '#FFEDD5',
-
-  success: '#047857',
-  successSoft: '#A0E193',
-  successBg: '#ECFDF5',
-  warning: '#EA580C',
-  warningText: '#C2410C',
-  error: '#B91C1C',
-  errorBg: '#FEF2F2',
-  errorBorder: '#FECACA',
-
-  disabled: '#CBD5E1',
-  disabledText: '#94A3B8',
-  disabledBg: '#F1F5F9',
-
-  price: '#172554',
-  priceSale: '#C2410C',
-  priceStrike: '#B91C1C',
-
-  overlay: 'rgba(23, 37, 84, 0.45)',
+  overlay: 'rgba(28, 27, 46, 0.45)',
 } as const;
 
 export type ColorToken = keyof typeof colors;

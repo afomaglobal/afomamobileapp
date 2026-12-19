@@ -55,6 +55,7 @@ interface UseNotificationPreferencesResult {
   setChatMessagesEnabled: (enabled: boolean) => Promise<void>;
   setMarketplaceOffersEnabled: (enabled: boolean) => Promise<void>;
   setOrderUpdatesEnabled: (enabled: boolean) => Promise<void>;
+  setFollowedShopsEnabled: (enabled: boolean) => Promise<void>;
 
   openSystemSettings: () => Promise<void>;
 
@@ -76,6 +77,7 @@ export function useNotificationPreferences({
     chatMessages: true,
     marketplaceOffers: true,
     orderUpdates: true,
+    followedShops: true,
   });
 
   const [permissionStatus, setPermissionStatus] =
@@ -180,10 +182,7 @@ export function useNotificationPreferences({
 
         const nextPreferences = await setNotificationPreferences(patch);
 
-        const willEnableAny =
-          nextPreferences.chatMessages ||
-          nextPreferences.marketplaceOffers ||
-          nextPreferences.orderUpdates;
+        const willEnableAny = Object.values(nextPreferences).some(Boolean);
 
 
 
@@ -285,6 +284,16 @@ export function useNotificationPreferences({
     [updatePreference],
   );
 
+  const setFollowedShopsEnabled = useCallback(
+    async (enabledValue: boolean) => {
+      await updatePreference(
+        { followedShops: enabledValue },
+        'Notification permission is required to hear from shops you follow.',
+      );
+    },
+    [updatePreference],
+  );
+
   const openSystemSettings = useCallback(async () => {
 
     await openNotificationSettings();
@@ -338,6 +347,7 @@ export function useNotificationPreferences({
     setChatMessagesEnabled,
     setMarketplaceOffersEnabled,
     setOrderUpdatesEnabled,
+    setFollowedShopsEnabled,
     openSystemSettings,
 
     requestSystemPermission,

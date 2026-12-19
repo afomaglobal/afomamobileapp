@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { AuthButton } from '../../features/auth/components/AuthForm';
 import { useAuth } from '../../features/auth/hooks/useAuth';
+import { colors } from '../../design-system';
 
 export function AuthenticatedHomeScreen() {
   const { user, role, fullAccess, logout } = useAuth();
@@ -29,24 +30,24 @@ export function AuthenticatedHomeScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: colors.background,
     padding: 24,
     justifyContent: 'center',
   },
   title: {
     fontSize: 28,
     fontWeight: '700',
-    color: '#172554',
+    color: colors.textPrimary,
     marginBottom: 24,
   },
   label: {
     fontSize: 13,
-    color: '#64748B',
+    color: colors.textMuted,
     marginTop: 12,
   },
   value: {
     fontSize: 17,
-    color: '#172554',
+    color: colors.textPrimary,
     fontWeight: '600',
   },
   buttonWrap: {

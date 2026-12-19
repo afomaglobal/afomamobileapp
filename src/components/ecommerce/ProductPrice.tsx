@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   skeleton: {
     width: 72,
     borderRadius: 4,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: colors.border,
   },
   skeleton_sm: { height: 14 },
   skeleton_md: { height: 18 },

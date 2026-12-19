@@ -1,6 +1,7 @@
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { SellerShippingOptionsGroup } from '../hooks/useCheckoutShippingRates';
+import { colors } from '../../../design-system';
 
 interface ShippingOptionsSectionProps {
   groups: SellerShippingOptionsGroup[];
@@ -37,7 +38,7 @@ export function ShippingOptionsSection({
   if (isLoading) {
     return (
       <View style={styles.stateBox}>
-        <ActivityIndicator size="small" color="#EA580C" />
+        <ActivityIndicator size="small" color={colors.primary} />
         <Text style={styles.helperText}>Calculating shipping rates...</Text>
       </View>
     );
@@ -106,20 +107,20 @@ const styles = StyleSheet.create({
   groupTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#475569',
+    color: colors.textSecondary,
     textTransform: 'uppercase',
   },
   optionCard: {
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: colors.border,
     borderRadius: 10,
     padding: 12,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: colors.background,
     gap: 8,
   },
   optionCardSelected: {
-    borderColor: '#EA580C',
-    backgroundColor: '#FFEDD5',
+    borderColor: colors.primary,
+    backgroundColor: colors.surfaceSecondary,
   },
   optionHeader: {
     flexDirection: 'row',
@@ -131,29 +132,29 @@ const styles = StyleSheet.create({
     height: 18,
     borderRadius: 9,
     borderWidth: 2,
-    borderColor: '#CBD5E1',
+    borderColor: colors.borderForm,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 2,
   },
   radioOuterSelected: {
-    borderColor: '#EA580C',
+    borderColor: colors.primary,
   },
   radioInner: {
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#EA580C',
+    backgroundColor: colors.primary,
   },
   optionLabel: {
     flex: 1,
     fontSize: 14,
-    color: '#172554',
+    color: colors.textPrimary,
     lineHeight: 20,
   },
   helperText: {
     fontSize: 14,
-    color: '#64748B',
+    color: colors.textMuted,
     lineHeight: 20,
   },
   stateBox: {
@@ -162,17 +163,17 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: 14,
-    color: '#B91C1C',
+    color: colors.error,
     lineHeight: 20,
   },
   retryButton: {
-    backgroundColor: '#EA580C',
+    backgroundColor: colors.primary,
     borderRadius: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,
   },
   retryButtonText: {
-    color: '#FFFFFF',
+    color: colors.surfaceWhite,
     fontSize: 13,
     fontWeight: '600',
   },

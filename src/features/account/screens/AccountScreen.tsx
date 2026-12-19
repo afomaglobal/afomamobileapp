@@ -167,10 +167,22 @@ export function AccountScreen(_props: Props) {
       onPress: () => stackNavigation.navigate('Orders'),
     },
     {
+      key: 'wishlist',
+      icon: 'wishlist',
+      label: 'Wishlist',
+      onPress: () => stackNavigation.navigate('Wishlist'),
+    },
+    {
       key: 'messages',
       icon: 'messages',
       label: 'Messages',
       onPress: () => stackNavigation.navigate('ChatList'),
+    },
+    {
+      key: 'following',
+      icon: 'following',
+      label: 'Following',
+      onPress: () => stackNavigation.navigate('Following'),
     },
     {
       key: 'addresses',
@@ -245,6 +257,12 @@ export function AccountScreen(_props: Props) {
           icon: 'coupons',
           label: 'Coupon',
           onPress: () => goSeller('SellerCoupons'),
+        },
+        {
+          key: 'offers',
+          icon: 'offers',
+          label: 'Offers',
+          onPress: () => goSeller('SellerOffers'),
         },
         {
           key: 'reviews',

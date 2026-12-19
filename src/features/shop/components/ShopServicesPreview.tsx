@@ -50,7 +50,6 @@ export function ShopServicesPreview({
               variant="elevated"
               layout="shop"
               showSeller={false}
-              showWishlist={false}
             />
           </View>
         ))}

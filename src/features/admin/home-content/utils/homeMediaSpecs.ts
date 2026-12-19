@@ -1,3 +1,5 @@
+import { colors } from '../../../../design-system';
+
 /**
  * Homepage hero carousel, promo banner and product rails: the same rules as the website's admin
  * (lib/homeMediaSpecs.js). The backend (utils/homeMedia.js) enforces the image sizes on upload.
@@ -28,9 +30,9 @@ export const HOME_TEXT_LIMITS = { title: 80, body: 200, alt: 150, href: 300 } as
 
 /** Text panel colours: three presets (same keys as the backend) or a custom "#RRGGBB". */
 export const HERO_PANELS = [
-  { key: 'blue', label: 'AFOMA blue', hex: '#1F628E' },
-  { key: 'navy', label: 'Navy', hex: '#172554' },
-  { key: 'orange', label: 'Burnt orange', hex: '#9A3412' },
+  { key: 'blue', label: 'AFOMA indigo', hex: colors.primary },
+  { key: 'navy', label: 'Charcoal', hex: colors.textPrimary },
+  { key: 'orange', label: 'Terracotta', hex: colors.sale },
 ] as const;
 
 export const DEFAULT_CUSTOM_PANEL = '#0F766E';

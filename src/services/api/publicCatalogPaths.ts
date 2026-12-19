@@ -14,6 +14,7 @@ const PUBLIC_CATALOG_GET_PREFIXES = [
   '/settings/public',
   '/settings/type/terms-conditions',
   '/commission/payout-access',
+  '/follows/count',
 ];
 
 /** Under a public prefix, but for the signed-in seller: these need the Bearer. */

@@ -7,7 +7,7 @@ export function OrderSuccessHeroArt() {
   return (
     <View style={styles.wrap}>
       <View style={styles.circle}>
-        <Ionicons name="checkmark" size={72} color={colors.successSoft} />
+        <Ionicons name="checkmark" size={72} color={colors.textInverse} />
       </View>
     </View>
   );

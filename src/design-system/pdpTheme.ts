@@ -35,7 +35,7 @@ export interface PdpTheme {
   imageCounterText: string;
 }
 
-/** AFOMA PDP uses warm orange surfaces like the web storefront — not system dark mode. */
+/** AFOMA PDP uses the shared surfaces like the web storefront — not system dark mode. */
 const lightTheme: PdpTheme = {
   background: lightColors.background,
   surface: lightColors.surface,
@@ -49,13 +49,13 @@ const lightTheme: PdpTheme = {
   floatingButtonBg: lightColors.surface,
   floatingButtonBorder: lightColors.border,
   thumbnailActiveBorder: lightColors.primary,
-  discountRibbonBg: lightColors.error,
-  discountRibbonText: lightColors.textInverse,
+  discountRibbonBg: lightColors.saleSoft,
+  discountRibbonText: lightColors.sale,
   deliveryBannerBg: lightColors.surface,
   deliveryBannerBorder: lightColors.border,
   deliveryBannerText: lightColors.textPrimary,
   deliveryBannerIcon: lightColors.primary,
-  starFilled: '#EAB308',
+  starFilled: lightColors.star,
   starEmpty: lightColors.borderForm,
   pillSelectedBg: lightColors.primary,
   pillSelectedText: lightColors.textInverse,

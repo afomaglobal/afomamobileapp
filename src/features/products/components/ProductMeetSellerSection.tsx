@@ -4,20 +4,27 @@ import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
 import { radius, shadows, spacing } from '../../../design-system';
 import type { PdpTheme } from '../../../design-system/pdpTheme';
+import type { AuthReturnTo } from '../../auth/utils/authNavigation';
+import { FollowShopButton } from '../../follows/components/FollowShopButton';
 import { ProductSellerSection } from './ProductSellerSection';
 
 export interface ProductMeetSellerSectionProps {
+  sellerId?: string;
   sellerName: string;
   sellerLogoUrl?: string;
   theme: PdpTheme;
+  /** Where a guest lands after signing in to follow. */
+  followReturnTo?: AuthReturnTo;
   onVisitShop?: () => void;
   onMessageSeller?: () => void;
 }
 
 export function ProductMeetSellerSection({
+  sellerId,
   sellerName,
   sellerLogoUrl,
   theme,
+  followReturnTo,
   onVisitShop,
   onMessageSeller,
 }: ProductMeetSellerSectionProps) {
@@ -34,6 +41,8 @@ export function ProductMeetSellerSection({
           sellerName={sellerName}
           sellerLogoUrl={sellerLogoUrl}
         />
+
+        <FollowShopButton sellerId={sellerId} shopName={sellerName} returnTo={followReturnTo} fullWidth />
 
         {onVisitShop ? (
           <AppButton

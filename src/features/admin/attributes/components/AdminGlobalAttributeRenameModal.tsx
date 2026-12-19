@@ -88,7 +88,7 @@ export function AdminGlobalAttributeRenameModal({
 const styles = StyleSheet.create({
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(28, 27, 46, 0.45)',
   },
   keyboardWrap: {
     flex: 1,

@@ -19,7 +19,7 @@ export function ShopReviewsSummary({ averageRating, reviewCount }: ShopReviewsSu
       <Rating
         value={averageRating}
         size="md"
-        starFilledColor="#EAB308"
+        starFilledColor={colors.star}
         starEmptyColor={colors.borderStrong}
         style={styles.stars}
       />

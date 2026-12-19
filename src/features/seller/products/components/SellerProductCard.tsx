@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(185, 28, 28, 0.4)',
+    backgroundColor: 'rgba(180, 24, 45, 0.4)',
   },
   content: {
     flex: 1,

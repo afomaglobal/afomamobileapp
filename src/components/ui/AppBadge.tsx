@@ -2,7 +2,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 
 import { colors, radius, spacing, typography } from '../../design-system';
 
-type AppBadgeVariant = 'primary' | 'navy' | 'white' | 'success' | 'warning' | 'neutral';
+type AppBadgeVariant = 'primary' | 'navy' | 'white' | 'success' | 'warning' | 'sale' | 'neutral';
 
 export interface AppBadgeProps {
   label: string;
@@ -53,13 +53,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.successSoft,
   },
   label_success: {
-    color: colors.textPrimary,
+    color: colors.success,
   },
   variant_warning: {
-    backgroundColor: colors.secondaryMuted,
+    backgroundColor: colors.warningBg,
   },
   label_warning: {
     color: colors.warningText,
+  },
+  variant_sale: {
+    backgroundColor: colors.saleSoft,
+  },
+  label_sale: {
+    color: colors.sale,
   },
   variant_neutral: {
     backgroundColor: colors.surfaceMuted,

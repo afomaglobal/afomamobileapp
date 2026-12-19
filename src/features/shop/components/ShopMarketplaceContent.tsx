@@ -334,8 +334,6 @@ export function ShopMarketplaceContent({ navigation }: ShopMarketplaceContentPro
 
         showSeller
 
-        showWishlist={false}
-
         onScroll={onMarketplaceScroll}
 
         contentInsetBottom={footerInset}
