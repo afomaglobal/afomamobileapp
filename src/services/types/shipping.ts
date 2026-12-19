@@ -23,7 +23,6 @@ export interface ShippingUserInfo extends GeoFields {
   moNumber?: string;
   information?: string;
   shippingMethod?: string;
-  accesstoken?: string;
 }
 
 export interface GetShippingRateRequest {

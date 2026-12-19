@@ -5,11 +5,17 @@ import { AppDivider } from '../../../../components/ui/AppDivider';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../design-system';
 import { OrderDetailCollapsibleSection } from '../../../orders/components/OrderDetailCollapsibleSection';
+import { formatCodeMoney } from '../../../../utils/currencyFormat';
 import {
+  calculateOrderGrandTotal,
+  calculateOrderItemsSubTotal,
+  calculateOrderServiceFees,
+  calculateOrderShippingTotal,
   calculateOrderTotalCad,
   formatOrderMoney,
   getOrderCurrency,
 } from '../../../orders/utils/orderPricing';
+import { adminOrderSellerItemsText } from '../../utils/adminMoney';
 import type { AdminOrderDetail } from '../types/adminOrderManagement';
 import { formatAdminPaymentStatus } from '../utils/adminOrderDetailDisplay';
 
@@ -20,16 +26,21 @@ interface AdminOrderPaymentSummaryCardProps {
   shipping: number;
   serviceFees: number;
   total: number;
+  /** Admin screens: amounts are in CAD; each row also shows what the buyer paid in their currency. */
+  adminView?: boolean;
   footer?: ReactNode;
 }
 
 function SummaryRow({
   label,
   value,
+  subValue,
   emphasized = false,
 }: {
   label: string;
   value: string;
+  /** Same amount in CAD, in a second column. */
+  subValue?: string;
   emphasized?: boolean;
 }) {
   return (
@@ -37,9 +48,20 @@ function SummaryRow({
       <AppText variant={emphasized ? 'bodyMedium' : 'bodySmall'} style={styles.rowLabel}>
         {label}
       </AppText>
-      <AppText variant={emphasized ? 'h3' : 'bodySmall'} style={emphasized ? styles.totalValue : styles.rowValue}>
+      <AppText
+        variant={emphasized ? 'bodyMedium' : 'bodySmall'}
+        style={[emphasized ? styles.totalValue : styles.rowValue, subValue ? styles.column : null]}
+      >
         {value}
       </AppText>
+      {subValue ? (
+        <AppText
+          variant={emphasized ? 'bodyMedium' : 'bodySmall'}
+          style={[emphasized ? styles.totalValue : styles.rowValue, styles.column]}
+        >
+          {subValue}
+        </AppText>
+      ) : null}
     </View>
   );
 }
@@ -51,9 +73,26 @@ export function AdminOrderPaymentSummaryCard({
   shipping,
   serviceFees,
   total,
+  adminView = false,
   footer,
 }: AdminOrderPaymentSummaryCardProps) {
   const paymentStatus = formatAdminPaymentStatus(order.paymentStatus);
+  const currency = getOrderCurrency(order).toUpperCase();
+  const bothCurrencies = adminView && currency !== 'CAD';
+  const paid = (amount: number) => formatCodeMoney(amount, currency);
+  const money = (amount: number) =>
+    adminView ? formatCodeMoney(amount) : formatOrderMoney(order, amount);
+  /** Admin: the buyer's currency and CAD, in two columns. */
+  const amounts = (paidAmount: number, amount: number) =>
+    bothCurrencies
+      ? { value: paid(paidAmount), subValue: formatCodeMoney(amount) }
+      : { value: money(amount) };
+  const itemsPaid = paid(calculateOrderItemsSubTotal(order));
+  const sellerItems = adminView ? adminOrderSellerItemsText(order) : '';
+  const otherTotal =
+    !adminView && currency !== 'CAD' && calculateOrderTotalCad(order) > 0
+      ? `CAD ${calculateOrderTotalCad(order).toFixed(2)}`
+      : '';
 
   return (
     <OrderDetailCollapsibleSection
@@ -63,34 +102,55 @@ export function AdminOrderPaymentSummaryCard({
       initiallyExpanded
       collapsedPreview={
         <AppText variant="caption" style={styles.collapsedTotal} numberOfLines={1}>
-          {formatOrderMoney(order, total)}
+          {money(total)}
         </AppText>
       }
     >
+      {sellerItems && sellerItems !== itemsPaid ? (
+        <SummaryRow label="Seller's price" value={sellerItems} />
+      ) : null}
+      {bothCurrencies ? <SummaryRow label="" value="Buyer paid" subValue="In CAD" /> : null}
       <SummaryRow
         label={`Subtotal (${itemCount} item${itemCount === 1 ? '' : 's'})`}
-        value={formatOrderMoney(order, subtotal)}
+        {...amounts(calculateOrderItemsSubTotal(order), subtotal)}
       />
-      <SummaryRow label="Shipping" value={formatOrderMoney(order, shipping)} />
+      <SummaryRow
+        label="Shipping"
+        {...amounts(calculateOrderShippingTotal(order), shipping)}
+      />
       <SummaryRow
         label="Service fees"
-        value={serviceFees > 0 ? formatOrderMoney(order, serviceFees) : '—'}
+        {...(serviceFees > 0
+          ? amounts(calculateOrderServiceFees(order), serviceFees)
+          : { value: '—' })}
       />
-      <SummaryRow label="Payment status" value={paymentStatus} />
+      {bothCurrencies ? null : <SummaryRow label="Payment status" value={paymentStatus} />}
 
       <AppDivider style={styles.divider} />
 
-      <View style={styles.totalRow}>
-        <AppText variant="caption" style={styles.totalLabel}>
-          TOTAL
-        </AppText>
-        <AppText variant="h2" style={styles.totalValue}>
-          {formatOrderMoney(order, total)}
-        </AppText>
-      </View>
-      {getOrderCurrency(order).toUpperCase() !== 'CAD' && calculateOrderTotalCad(order) > 0 ? (
+      {bothCurrencies ? (
+        <>
+          <SummaryRow
+            emphasized
+            label="Total"
+            value={paid(calculateOrderGrandTotal(order))}
+            subValue={formatCodeMoney(total)}
+          />
+          <SummaryRow label="Payment status" value={paymentStatus} />
+        </>
+      ) : (
+        <View style={styles.totalRow}>
+          <AppText variant="caption" style={styles.totalLabel}>
+            TOTAL
+          </AppText>
+          <AppText variant="h2" style={styles.totalValue}>
+            {money(total)}
+          </AppText>
+        </View>
+      )}
+      {otherTotal ? (
         <AppText variant="caption" style={styles.cadTotal}>
-          CAD {calculateOrderTotalCad(order).toFixed(2)}
+          {otherTotal}
         </AppText>
       ) : null}
 
@@ -116,6 +176,12 @@ const styles = StyleSheet.create({
   rowValue: {
     color: colors.textInverse,
     fontWeight: '600',
+    textAlign: 'right',
+  },
+  /** Wide enough for "NGN 1,250,000"; fixed, so both currencies line up in every row. */
+  column: {
+    width: 104,
+    textAlign: 'right',
   },
   divider: {
     backgroundColor: 'rgba(255,255,255,0.22)',

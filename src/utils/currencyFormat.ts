@@ -68,3 +68,14 @@ export function formatLocalMoney(value: unknown, currency?: string, fallback = '
 export function formatCadAmount(value: unknown, fallback = '—'): string {
   return formatMoneyAmount(value, 'CAD', fallback);
 }
+
+/** The same amount with the currency code, e.g. "NGN 35,000", "CAD 31.50" (admin screens). */
+export function formatCodeMoney(value: unknown, currency?: string, fallback = '—'): string {
+  const text = formatLocalMoney(value, 'CAD', '');
+  if (!text) {
+    return fallback;
+  }
+  const code = normalizeCurrencyCode(currency);
+  const number = text.replace('CAD ', '');
+  return `${code} ${code === 'CAD' ? number : number.replace(/\.00$/, '')}`;
+}

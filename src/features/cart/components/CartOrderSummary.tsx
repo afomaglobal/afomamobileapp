@@ -29,17 +29,26 @@ function SummaryRow({
   valueColor?: string;
   emphasized?: boolean;
 }) {
-  const valueContent =
-    typeof value === 'string' ? (
-      <AppText
-        variant={emphasized ? 'h3' : 'bodyMedium'}
-        style={valueColor ? { color: valueColor } : emphasized ? styles.totalValue : styles.value}
-      >
-        {value}
+  const variant = emphasized ? 'h3' : 'bodyMedium';
+  const textStyle = valueColor ? { color: valueColor } : emphasized ? styles.totalValue : styles.value;
+  // "NGN 5,000.00" or "-NGN 500.00": code on the left, figure on the right, in line down the rows.
+  const money = typeof value === 'string' ? /^(-?)([A-Z]{3}) (.+)$/.exec(value) : null;
+  const valueContent = money ? (
+    <View style={styles.money}>
+      <AppText variant={variant} style={textStyle}>
+        {money[2]}
       </AppText>
-    ) : (
-      value
-    );
+      <AppText variant={variant} style={textStyle}>
+        {`${money[1]}${money[3]}`}
+      </AppText>
+    </View>
+  ) : typeof value === 'string' ? (
+    <AppText variant={variant} style={textStyle}>
+      {value}
+    </AppText>
+  ) : (
+    value
+  );
 
   return (
     <View style={styles.row}>
@@ -124,6 +133,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  money: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    minWidth: 140,
   },
   value: {
     color: colors.textPrimary,

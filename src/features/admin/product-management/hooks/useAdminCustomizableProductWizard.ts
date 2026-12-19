@@ -35,6 +35,7 @@ import {
   isAdminProductWizardCacheMatch,
 } from '../utils/adminProductWizardCache';
 import { useAdminProductAiPrefillEffect } from './useAdminProductAiPrefillEffect';
+import type { StandardProductImageEntry } from '../../../seller/products/types/standardProductForm';
 
 export function useAdminCustomizableProductWizard(
   sellerId?: string,
@@ -61,6 +62,8 @@ export function useAdminCustomizableProductWizard(
   } = useProductImages();
   const [stepIndex, setStepIndex] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  /** The listing's photos as last loaded or saved: an older listing may keep fewer than the minimum. */
+  const savedImagesRef = useRef<StandardProductImageEntry[]>([]);
   const [savedProductId, setSavedProductId] = useState<string | null>(
     cachedProduct?.savedProductId ?? productId ?? null,
   );
@@ -106,6 +109,7 @@ export function useAdminCustomizableProductWizard(
       hydratedFromCacheIdRef.current = productId;
       const hydrated = hydrateAdminCustomizableWizardFromProduct(initialProduct);
       setValues(hydrated.values);
+      savedImagesRef.current = hydrated.images;
       setImagesFromEntries(hydrated.images);
       setSavedProductId(hydrated.savedProductId);
       setResolvedSellerId(hydrated.resolvedSellerId);
@@ -125,6 +129,7 @@ export function useAdminCustomizableProductWizard(
     (product: AdminProductListItem) => {
       const hydrated = hydrateAdminCustomizableWizardFromProduct(product);
       setValues(hydrated.values);
+      savedImagesRef.current = hydrated.images;
       setImagesFromEntries(hydrated.images);
       setSavedProductId(hydrated.savedProductId);
       setResolvedSellerId(hydrated.resolvedSellerId);
@@ -211,7 +216,7 @@ export function useAdminCustomizableProductWizard(
   );
 
   const validateCurrentStep = useCallback(() => {
-    const errors = validateCustomizableProductStep(currentStep.id, values, images);
+    const errors = validateCustomizableProductStep(currentStep.id, values, images, savedImagesRef.current);
     if (currentStep.id === 'basic' && !sellerId?.trim()) {
       errors.sellerId = 'Select a seller';
     }
@@ -264,7 +269,7 @@ export function useAdminCustomizableProductWizard(
       return null;
     }
 
-    const errors = validateCustomizableProductForm(values, images);
+    const errors = validateCustomizableProductForm(values, images, savedImagesRef.current);
     if (!sellerId.trim()) {
       errors.sellerId = 'Select a seller';
     }
@@ -297,6 +302,7 @@ export function useAdminCustomizableProductWizard(
         throw new Error('Product saved but no ID returned');
       }
 
+      savedImagesRef.current = readyImages;
       setSavedProductId(nextProductId);
       setAdminProductSessionPatch(nextProductId, toAdminProductListPatch(product));
       requestAdminProductListRefresh({ resetToFirstPage: !editId });

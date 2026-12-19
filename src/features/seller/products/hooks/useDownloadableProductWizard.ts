@@ -44,6 +44,7 @@ import {
 } from '../utils/listingPrice';
 import { invalidateMarketplaceCatalog } from '../../../../services/cache/marketplaceCatalogInvalidation';
 import { useProductImages } from './useProductImages';
+import type { StandardProductImageEntry } from '../types/standardProductForm';
 
 export function useDownloadableProductWizard(sellerId?: string, productId?: string) {
   const [values, setValues] = useState<DownloadableProductFormValues>(createEmptyDownloadableProductForm);
@@ -62,6 +63,8 @@ export function useDownloadableProductWizard(sellerId?: string, productId?: stri
   const [downloadFile, setDownloadFile] = useState<DownloadableFileEntry | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  /** The listing's photos as last loaded or saved: an older listing may keep fewer than the minimum. */
+  const savedImagesRef = useRef<StandardProductImageEntry[]>([]);
   const [savedProductId, setSavedProductId] = useState<string | null>(productId ?? null);
   const [productStatus, setProductStatus] = useState<string | undefined>();
   const [isLoadingProduct, setIsLoadingProduct] = useState(Boolean(productId));
@@ -112,7 +115,8 @@ export function useDownloadableProductWizard(sellerId?: string, productId?: stri
           currencyRate: product.currencyRate,
         };
         setValues(form);
-        setImagesFromEntries(mapImagesFromProduct(product));
+        savedImagesRef.current = mapImagesFromProduct(product);
+        setImagesFromEntries(savedImagesRef.current);
         setDownloadFile(mapDownloadFileFromProduct(product));
         setProductStatus(product.productStatus);
         setSavedProductId(product._id ?? productId);
@@ -197,7 +201,7 @@ export function useDownloadableProductWizard(sellerId?: string, productId?: stri
   );
 
   const validateCurrentStep = useCallback(() => {
-    const errors = validateDownloadableProductStep(currentStep.id, values, images, hasDownloadFile);
+    const errors = validateDownloadableProductStep(currentStep.id, values, images, hasDownloadFile, savedImagesRef.current);
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }, [currentStep.id, hasDownloadFile, images, values]);
@@ -277,7 +281,7 @@ export function useDownloadableProductWizard(sellerId?: string, productId?: stri
       return null;
     }
 
-    const errors = validateDownloadableProductForm(values, images, hasDownloadFile);
+    const errors = validateDownloadableProductForm(values, images, hasDownloadFile, savedImagesRef.current);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       setSaveError('Please fix the highlighted fields before saving.');
@@ -310,6 +314,7 @@ export function useDownloadableProductWizard(sellerId?: string, productId?: stri
         throw new Error('Product saved but no ID returned');
       }
 
+      savedImagesRef.current = readyImages;
       setSavedProductId(nextProductId);
       setProductStatus(product.productStatus ?? (editId ? resolveEditProductStatus(productStatus) : 'Draft'));
       setSaveSuccessMessage(editId ? 'Product updated.' : 'Product saved as draft.');

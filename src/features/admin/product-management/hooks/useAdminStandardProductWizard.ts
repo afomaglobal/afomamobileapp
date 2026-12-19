@@ -13,6 +13,7 @@ import {
   type StandardProductFormValues,
 } from '../../../seller/products/types/standardProductForm';
 import {
+  STANDARD_PRODUCT_MIN_IMAGES,
   STANDARD_WIZARD_STEPS,
   type StandardWizardStepId,
 } from '../../../seller/products/utils/standardProductConstants';
@@ -39,6 +40,8 @@ import {
 import { toAdminProductListPatch } from '../utils/adminProductOperations';
 import type { AdminProductAiPrefill } from '../types/adminProductAiPrefill';
 import { useAdminProductAiPrefillEffect } from './useAdminProductAiPrefillEffect';
+import type { StandardProductImageEntry } from '../../../seller/products/types/standardProductForm';
+import { listingImagesError } from '../../../seller/products/utils/listingImageRules';
 
 export function useAdminStandardProductWizard(
   sellerId?: string,
@@ -65,6 +68,8 @@ export function useAdminStandardProductWizard(
   } = useProductImages();
   const [stepIndex, setStepIndex] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  /** The listing's photos as last loaded or saved: an older listing may keep fewer than the minimum. */
+  const savedImagesRef = useRef<StandardProductImageEntry[]>([]);
   const [savedProductId, setSavedProductId] = useState<string | null>(
     cachedProduct?.savedProductId ?? productId ?? null,
   );
@@ -110,6 +115,7 @@ export function useAdminStandardProductWizard(
       hydratedFromCacheIdRef.current = productId;
       const hydrated = hydrateAdminStandardWizardFromProduct(initialProduct);
       setValues(hydrated.values);
+      savedImagesRef.current = hydrated.images;
       setImagesFromEntries(hydrated.images);
       setSavedProductId(hydrated.savedProductId);
       setResolvedSellerId(hydrated.resolvedSellerId);
@@ -129,6 +135,7 @@ export function useAdminStandardProductWizard(
     (product: AdminProductListItem) => {
       const hydrated = hydrateAdminStandardWizardFromProduct(product);
       setValues(hydrated.values);
+      savedImagesRef.current = hydrated.images;
       setImagesFromEntries(hydrated.images);
       setSavedProductId(hydrated.savedProductId);
       setResolvedSellerId(hydrated.resolvedSellerId);
@@ -225,7 +232,7 @@ export function useAdminStandardProductWizard(
   );
 
   const validateCurrentStep = useCallback(() => {
-    const errors = validateStandardProductStep(currentStep.id, values, images);
+    const errors = validateStandardProductStep(currentStep.id, values, images, savedImagesRef.current);
     if (currentStep.id === 'basic' && !sellerId?.trim()) {
       errors.sellerId = 'Select a seller';
     }
@@ -278,7 +285,7 @@ export function useAdminStandardProductWizard(
       return null;
     }
 
-    const errors = validateStandardProductForm(values, images);
+    const errors = validateStandardProductForm(values, images, savedImagesRef.current);
     if (!sellerId.trim()) {
       errors.sellerId = 'Select a seller';
     }
@@ -295,8 +302,13 @@ export function useAdminStandardProductWizard(
       const readyImages = await uploadPendingImagesWithError();
       const uploadedImages = readyImages.filter((image) => image.imageUrl && image.fileName);
 
-      if (uploadedImages.length === 0) {
-        throw new Error('At least one uploaded image is required');
+      const uploadedError = listingImagesError(
+        STANDARD_PRODUCT_MIN_IMAGES,
+        uploadedImages,
+        savedImagesRef.current,
+      );
+      if (uploadedError) {
+        throw new Error(uploadedError);
       }
 
       const editId = savedProductId ?? productId;
@@ -317,6 +329,7 @@ export function useAdminStandardProductWizard(
         throw new Error('Product saved but no ID returned');
       }
 
+      savedImagesRef.current = readyImages;
       setSavedProductId(nextProductId);
       setAdminProductSessionPatch(nextProductId, toAdminProductListPatch(product));
       requestAdminProductListRefresh({ resetToFirstPage: !editId });

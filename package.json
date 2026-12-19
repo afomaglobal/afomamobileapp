@@ -10,6 +10,7 @@
     "generate:icons": "npm install --no-save sharp@0.34.5 && node scripts/generate-app-icons.mjs",
     "typecheck": "tsc --noEmit",
     "test:env": "tsx --test src/app/config/validateEnv.test.ts",
+    "test:pricing": "tsx --test src/features/admin/utils/adminMoney.test.ts src/features/cart/utils/cartTotals.test.ts",
     "scan:export-stg": "node scripts/scan-export-for-stg-hosts.mjs",
     "eas:sync-production-secrets": "node scripts/sync-production-eas-secrets-from-env.mjs",
     "metadata:push": "eas metadata:push",

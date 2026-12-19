@@ -35,6 +35,7 @@ import {
 } from '../utils/productFormMappers';
 import { invalidateMarketplaceCatalog } from '../../../../services/cache/marketplaceCatalogInvalidation';
 import { useProductImages } from './useProductImages';
+import type { StandardProductImageEntry } from '../types/standardProductForm';
 
 export function useCustomizableProductWizard(sellerId?: string, productId?: string) {
   const [values, setValues] = useState<CustomizableProductFormValues>(createEmptyCustomizableProductForm);
@@ -52,6 +53,8 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
   } = useProductImages();
   const [stepIndex, setStepIndex] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  /** The listing's photos as last loaded or saved: an older listing may keep fewer than the minimum. */
+  const savedImagesRef = useRef<StandardProductImageEntry[]>([]);
   const [savedProductId, setSavedProductId] = useState<string | null>(productId ?? null);
   const [productStatus, setProductStatus] = useState<string | undefined>();
   const [isLoadingProduct, setIsLoadingProduct] = useState(Boolean(productId));
@@ -118,7 +121,8 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
         const form = mapProductToCustomizableForm(product);
         savedRateRef.current = { currency: form.currency, currencyRate: product.currencyRate };
         setValues(form);
-        setImagesFromEntries(mapImagesFromProduct(product));
+        savedImagesRef.current = mapImagesFromProduct(product);
+        setImagesFromEntries(savedImagesRef.current);
         setProductStatus(product.productStatus);
         setSavedProductId(product._id ?? productId);
         if (product.currencyRate) {
@@ -185,7 +189,7 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
   );
 
   const validateCurrentStep = useCallback(() => {
-    const errors = validateCustomizableProductStep(currentStep.id, values, images);
+    const errors = validateCustomizableProductStep(currentStep.id, values, images, savedImagesRef.current);
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }, [currentStep.id, images, values]);
@@ -221,7 +225,7 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
       return null;
     }
 
-    const errors = validateCustomizableProductForm(values, images);
+    const errors = validateCustomizableProductForm(values, images, savedImagesRef.current);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       setSaveError('Please fix the highlighted fields before saving.');
@@ -252,6 +256,7 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
         throw new Error('Product saved but no ID returned');
       }
 
+      savedImagesRef.current = readyImages;
       setSavedProductId(nextProductId);
       setProductStatus(product.productStatus ?? (editId ? resolveEditProductStatus(productStatus) : 'Draft'));
       setSaveSuccessMessage(editId ? 'Product updated.' : 'Base product saved. Continue to variations.');

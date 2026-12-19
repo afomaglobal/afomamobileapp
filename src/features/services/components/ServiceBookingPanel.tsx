@@ -382,7 +382,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
 
   const buildSelection = (): ServiceSlotSelectionHold | null => {
     if (!locationReady) {
-      setNotice('Choose where you need the service (shop or home).');
+      setNotice('Choose where you need the service (in person or home).');
       return null;
     }
     if (usesStaff && !selectedStaffId) {

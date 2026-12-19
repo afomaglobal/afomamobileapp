@@ -5,6 +5,7 @@ import type {
   AdminCommissionRecipientRoleFilter,
   AdminCommissionRecord,
 } from '../types/adminCommission';
+import { payoutState, sumCommissionLocal, type CommissionLocalAmounts } from '../../utils/adminMoney';
 import { formatAdminCommissionOrderDisplayId } from './adminCommissionFormatters';
 import { getRawOrderId } from './adminCommissionRecordMerge';
 
@@ -49,23 +50,28 @@ function buildDisplayRow(
   type: AdminCommissionDisplayRow['type'],
   options: {
     orderId: string;
+    /** Every record paid together with `source`. */
+    records: AdminCommissionRecord[];
     recipientName: string;
     productNames: string;
     commissionAmount: number;
     payoutAmount?: number;
+    local?: CommissionLocalAmounts;
     affiliateAmount?: number;
     referralAmount?: number;
   },
 ): AdminCommissionDisplayRow {
+  const state = payoutState(options.records);
   return {
     commissionId: source._id,
     orderId: options.orderId,
     orderDisplayId: formatAdminCommissionOrderDisplayId(options.orderId),
     type,
-    payoutStatus: source.payoutStatus?.trim() || 'Pending',
-    isPayout: Boolean(source.isPayout),
+    payoutStatus: state.status,
+    isPayout: state.isPayout,
     commissionAmount: options.commissionAmount,
     payoutAmount: options.payoutAmount,
+    local: options.local,
     affiliateAmount: options.affiliateAmount,
     referralAmount: options.referralAmount,
     recipientName: options.recipientName,
@@ -152,10 +158,14 @@ export function mapAdminCommissionRecordsToDisplayRows(
         displayRows.push(
           buildDisplayRow(sellerCommission, 'seller', {
             orderId,
+            records: orderGroup.filter((record) => record.seller?._id === sellerId),
             recipientName: formatPartyName(seller),
             productNames: formatProductNames(sellerCart),
             commissionAmount: totalCommission,
             payoutAmount: totalPayout,
+            local:
+              sumCommissionLocal(orderGroup.filter((record) => record.seller?._id === sellerId)) ??
+              undefined,
           }),
         );
       });
@@ -182,6 +192,7 @@ export function mapAdminCommissionRecordsToDisplayRows(
         displayRows.push(
           buildDisplayRow(affiliateCommission, 'affiliate', {
             orderId,
+            records: orderGroup.filter((record) => record.userId?._id && record.affiliateAmount),
             recipientName: formatPartyName(affiliateUser),
             productNames: '—',
             commissionAmount: totalAffiliateCommission,
@@ -212,6 +223,7 @@ export function mapAdminCommissionRecordsToDisplayRows(
         displayRows.push(
           buildDisplayRow(referralCommission, 'referral', {
             orderId,
+            records: orderGroup.filter((record) => record.userId?._id && record.referralAmount),
             recipientName: formatPartyName(referralUser),
             productNames: '—',
             commissionAmount: totalReferralCommission,

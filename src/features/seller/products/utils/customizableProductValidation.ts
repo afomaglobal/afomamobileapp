@@ -2,6 +2,7 @@ import type { CustomizableProductFormValues } from '../types/customizableProduct
 import type { VariationRow } from '../types/customizableProductForm';
 import type { StandardProductImageEntry } from '../types/standardProductForm';
 import type { CustomizableWizardStepId } from './productTypeConstants';
+import { listingImagesError } from './listingImageRules';
 import { CUSTOMIZABLE_PRODUCT_MIN_IMAGES } from './productTypeConstants';
 
 const NUMERIC_PATTERN = /^[0-9]+(\.[0-9]+)?$/;
@@ -64,6 +65,7 @@ export function validateCustomizableProductStep(
   step: CustomizableWizardStepId,
   values: CustomizableProductFormValues,
   images: StandardProductImageEntry[],
+  savedImages: StandardProductImageEntry[] = [],
 ): Record<string, string> {
   const errors: Record<string, string> = {};
 
@@ -92,9 +94,9 @@ export function validateCustomizableProductStep(
     }
 
     case 'images': {
-      const uploadedCount = images.filter((image) => image.imageUrl).length;
-      if (uploadedCount < CUSTOMIZABLE_PRODUCT_MIN_IMAGES) {
-        errors.images = 'At least one image is required';
+      const imagesError = listingImagesError(CUSTOMIZABLE_PRODUCT_MIN_IMAGES, images, savedImages);
+      if (imagesError) {
+        errors.images = imagesError;
       }
       break;
     }
@@ -131,6 +133,7 @@ export function validateCustomizableProductStep(
 export function validateCustomizableProductForm(
   values: CustomizableProductFormValues,
   images: StandardProductImageEntry[],
+  savedImages: StandardProductImageEntry[] = [],
 ): Record<string, string> {
   const steps: CustomizableWizardStepId[] = [
     'basic',
@@ -141,7 +144,7 @@ export function validateCustomizableProductForm(
   ];
 
   return steps.reduce<Record<string, string>>((accumulator, step) => {
-    const stepErrors = validateCustomizableProductStep(step, values, images);
+    const stepErrors = validateCustomizableProductStep(step, values, images, savedImages);
     return { ...accumulator, ...stepErrors };
   }, {});
 }

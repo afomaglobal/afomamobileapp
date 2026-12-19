@@ -1,6 +1,7 @@
 import type { DownloadableProductFormValues } from '../types/downloadableProductForm';
 import type { StandardProductImageEntry } from '../types/standardProductForm';
 import type { DownloadableWizardStepId } from './productTypeConstants';
+import { listingImagesError } from './listingImageRules';
 import { DOWNLOADABLE_PRODUCT_MIN_IMAGES } from './productTypeConstants';
 
 const NUMERIC_PATTERN = /^[0-9]+(\.[0-9]+)?$/;
@@ -27,6 +28,7 @@ export function validateDownloadableProductStep(
   values: DownloadableProductFormValues,
   images: StandardProductImageEntry[],
   hasDownloadFile: boolean,
+  savedImages: StandardProductImageEntry[] = [],
 ): Record<string, string> {
   const errors: Record<string, string> = {};
 
@@ -55,9 +57,9 @@ export function validateDownloadableProductStep(
     }
 
     case 'images': {
-      const uploadedCount = images.filter((image) => image.imageUrl).length;
-      if (uploadedCount < DOWNLOADABLE_PRODUCT_MIN_IMAGES) {
-        errors.images = 'At least one image is required';
+      const imagesError = listingImagesError(DOWNLOADABLE_PRODUCT_MIN_IMAGES, images, savedImages);
+      if (imagesError) {
+        errors.images = imagesError;
       }
       break;
     }
@@ -104,6 +106,7 @@ export function validateDownloadableProductForm(
   values: DownloadableProductFormValues,
   images: StandardProductImageEntry[],
   hasDownloadFile: boolean,
+  savedImages: StandardProductImageEntry[] = [],
 ): Record<string, string> {
   const steps: DownloadableWizardStepId[] = [
     'basic',
@@ -115,7 +118,7 @@ export function validateDownloadableProductForm(
   ];
 
   return steps.reduce<Record<string, string>>((accumulator, step) => {
-    const stepErrors = validateDownloadableProductStep(step, values, images, hasDownloadFile);
+    const stepErrors = validateDownloadableProductStep(step, values, images, hasDownloadFile, savedImages);
     return { ...accumulator, ...stepErrors };
   }, {});
 }

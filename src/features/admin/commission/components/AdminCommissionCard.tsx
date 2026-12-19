@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, shadows, spacing } from '../../../../design-system';
+import { formatCodeMoney } from '../../../../utils/currencyFormat';
 import { AdminProductStatusChip } from '../../product-management/components/AdminProductStatusChip';
 import type { AdminCommissionDisplayRow } from '../types/adminCommission';
 import {
@@ -35,6 +36,7 @@ export function AdminCommissionCard({
   const statusChips = resolveAdminCommissionListStatusChips(row);
   const subtitle = getAdminCommissionListSubtitle(row);
   const payoutAmount = getAdminCommissionPrimaryPayoutAmount(row);
+  const { local } = row;
 
   return (
     <View style={styles.card}>
@@ -87,8 +89,15 @@ export function AdminCommissionCard({
                 COMMISSION
               </AppText>
               <AppText variant="h3" style={styles.commissionValue}>
-                {formatAdminCommissionAmount(row.commissionAmount)}
+                {local?.commission != null
+                  ? formatCodeMoney(local.commission, local.currency)
+                  : formatAdminCommissionAmount(row.commissionAmount)}
               </AppText>
+              {local?.commission != null ? (
+                <AppText variant="caption" color="textSecondary">
+                  {formatAdminCommissionAmount(row.commissionAmount)}
+                </AppText>
+              ) : null}
             </View>
 
             <View style={styles.amountBlock}>
@@ -96,8 +105,15 @@ export function AdminCommissionCard({
                 PAYOUT
               </AppText>
               <AppText variant="bodyMedium" style={styles.payoutValue}>
-                {formatAdminCommissionAmount(payoutAmount)}
+                {local
+                  ? formatCodeMoney(local.payout, local.currency)
+                  : formatAdminCommissionAmount(payoutAmount)}
               </AppText>
+              {local ? (
+                <AppText variant="caption" color="textSecondary">
+                  {formatAdminCommissionAmount(payoutAmount)}
+                </AppText>
+              ) : null}
             </View>
 
             <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />

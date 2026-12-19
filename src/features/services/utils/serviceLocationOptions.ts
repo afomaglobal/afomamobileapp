@@ -1,7 +1,7 @@
 import type { ServiceFulfillment, ServiceLocationMode } from '../types/service';
 
 export const SERVICE_LOCATION_CUSTOMER_LABELS: Record<ServiceFulfillment, string> = {
-  at_salon: 'Shop',
+  at_salon: 'In Person',
   mobile: 'Home',
   online: 'Online',
 };
@@ -28,10 +28,10 @@ export function serviceLocationDetailLabel(loc?: ServiceLocationMode): string {
     return 'Home service';
   }
   if (loc === 'both') {
-    return 'Shop or home (you choose when booking)';
+    return 'In Person or Home';
   }
   if (loc === 'online') {
     return 'Online';
   }
-  return 'Shop service';
+  return 'In Person';
 }

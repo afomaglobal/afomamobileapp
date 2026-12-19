@@ -38,8 +38,7 @@ export function StandardProductImageList({
     <>
     <View style={styles.container}>
       <AppText variant="bodySmall" color="textSecondary">
-        Add at least {minImages} image{minImages === 1 ? '' : 's'} (max 2 MB each after compression). 3 or more help
-        customers see what they are buying.
+        Add at least {minImages} image{minImages === 1 ? '' : 's'} (max 2 MB each after compression).
       </AppText>
 
       <AppButton

@@ -1,4 +1,4 @@
-export const DOWNLOADABLE_PRODUCT_MIN_IMAGES = 1;
+export const DOWNLOADABLE_PRODUCT_MIN_IMAGES = 2;
 
 export const DOWNLOADABLE_WIZARD_STEPS = [
   { id: 'basic', title: 'Basic information' },
@@ -11,7 +11,7 @@ export const DOWNLOADABLE_WIZARD_STEPS = [
 
 export type DownloadableWizardStepId = (typeof DOWNLOADABLE_WIZARD_STEPS)[number]['id'];
 
-export const CUSTOMIZABLE_PRODUCT_MIN_IMAGES = 1;
+export const CUSTOMIZABLE_PRODUCT_MIN_IMAGES = 3;
 
 export const CUSTOMIZABLE_WIZARD_STEPS = [
   { id: 'basic', title: 'Basic information' },

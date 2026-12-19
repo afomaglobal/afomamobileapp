@@ -22,6 +22,7 @@ import {
 } from '../types/standardProductForm';
 import { buildStandardProductPayload } from '../utils/standardProductPayload';
 import {
+  STANDARD_PRODUCT_MIN_IMAGES,
   STANDARD_WIZARD_STEPS,
   type StandardWizardStepId,
 } from '../utils/standardProductConstants';
@@ -42,6 +43,8 @@ import {
 } from '../utils/listingPrice';
 import { invalidateMarketplaceCatalog } from '../../../../services/cache/marketplaceCatalogInvalidation';
 import { useProductImages } from './useProductImages';
+import type { StandardProductImageEntry } from '../types/standardProductForm';
+import { listingImagesError } from '../utils/listingImageRules';
 
 export function useStandardProductWizard(sellerId?: string, productId?: string) {
   const [values, setValues] = useState<StandardProductFormValues>(createEmptyStandardProductForm);
@@ -60,6 +63,8 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
   } = useProductImages();
   const [stepIndex, setStepIndex] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  /** The listing's photos as last loaded or saved: an older listing may keep fewer than the minimum. */
+  const savedImagesRef = useRef<StandardProductImageEntry[]>([]);
   const [savedProductId, setSavedProductId] = useState<string | null>(productId ?? null);
   const [productStatus, setProductStatus] = useState<string | undefined>();
   const [isLoadingProduct, setIsLoadingProduct] = useState(Boolean(productId));
@@ -136,7 +141,8 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
           currencyRate: product.currencyRate,
         };
         setValues(form);
-        setImagesFromEntries(mapImagesFromProduct(product));
+        savedImagesRef.current = mapImagesFromProduct(product);
+        setImagesFromEntries(savedImagesRef.current);
         setProductStatus(product.productStatus);
         setSavedProductId(product._id ?? productId);
         if (product.currencyRate) {
@@ -217,7 +223,7 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
   );
 
   const validateCurrentStep = useCallback(() => {
-    const errors = validateStandardProductStep(currentStep.id, values, images);
+    const errors = validateStandardProductStep(currentStep.id, values, images, savedImagesRef.current);
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }, [currentStep.id, images, values]);
@@ -262,7 +268,7 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
       return null;
     }
 
-    const errors = validateStandardProductForm(values, images);
+    const errors = validateStandardProductForm(values, images, savedImagesRef.current);
     setFieldErrors(errors);
     if (Object.keys(errors).length > 0) {
       setSaveError('Please fix the highlighted fields before saving.');
@@ -278,8 +284,13 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
       const readyImages = await uploadPendingImagesWithError();
       const uploadedImages = readyImages.filter((image) => image.imageUrl && image.fileName);
 
-      if (uploadedImages.length === 0) {
-        throw new Error('At least one uploaded image is required');
+      const uploadedError = listingImagesError(
+        STANDARD_PRODUCT_MIN_IMAGES,
+        uploadedImages,
+        savedImagesRef.current,
+      );
+      if (uploadedError) {
+        throw new Error(uploadedError);
       }
 
       const payload = buildStandardProductPayload(
@@ -303,6 +314,7 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
         throw new Error('Product saved but no ID returned');
       }
 
+      savedImagesRef.current = readyImages;
       setSavedProductId(nextProductId);
       setProductStatus(product.productStatus ?? (editId ? resolveEditProductStatus(productStatus) : 'Draft'));
       setSaveSuccessMessage(editId ? 'Product updated.' : 'Product saved as draft.');
