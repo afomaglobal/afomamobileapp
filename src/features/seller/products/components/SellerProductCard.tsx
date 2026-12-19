@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, shadows, spacing } from '../../../../design-system';
 import { AdminProductStatusChip } from '../../../admin/product-management/components/AdminProductStatusChip';
+import { formatOrderDateShort } from '../../../orders/utils/orderDisplay';
 import { getProductDisplayName, getProductImageUrl } from '../../../products/utils/productDisplay';
 import type { Product } from '../../../../services/types/product';
 import {
@@ -75,6 +76,10 @@ export function SellerProductCard({
 
           <AppText variant="caption" color="textSecondary" numberOfLines={1} style={styles.subtitle}>
             {subtitle}
+          </AppText>
+
+          <AppText variant="caption" color="textMuted" numberOfLines={1} style={styles.subtitle}>
+            Created {formatOrderDateShort(product.createdAt)}
           </AppText>
 
           <View style={styles.footerRow}>

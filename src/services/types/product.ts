@@ -101,6 +101,7 @@ export interface ServiceDetailsRef {
 
 export interface Product {
   _id?: string;
+  createdAt?: string;
   productName?: string;
   slug?: string;
   sku?: string;
