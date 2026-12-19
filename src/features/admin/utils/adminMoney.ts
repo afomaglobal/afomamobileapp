@@ -100,6 +100,27 @@ export function adminOrderSellerItemsText(order: OrderDetail): string {
     .join(' + ');
 }
 
+interface PayoutStateRecord {
+  payoutStatus?: string;
+  isPayout?: boolean;
+}
+
+/**
+ * Payout status of one payee on one order. Their items are paid together, so it is pending while
+ * anything is left. Same rules as the server (utils/payoutGroup.js) and web.
+ */
+export function payoutState(records: PayoutStateRecord[]): { status: string; isPayout: boolean } {
+  const open = (r: PayoutStateRecord) => (r.payoutStatus || 'Pending') === 'Pending' && !r.isPayout;
+  const has = (status: string) => records.some((r) => r.payoutStatus === status);
+  if (!records.length || records.some(open)) {
+    return { status: 'Pending', isPayout: false };
+  }
+  if (has('InProcess') || has('Pending')) {
+    return { status: 'InProcess', isPayout: true };
+  }
+  return has('Paid') ? { status: 'Paid', isPayout: true } : { status: 'Canceled', isPayout: false };
+}
+
 /** Money fields of a seller commission record. */
 export interface CommissionMoneyRecord {
   orderId?: { [key: string]: unknown } | string;

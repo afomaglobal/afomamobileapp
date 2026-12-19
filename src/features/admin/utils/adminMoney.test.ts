@@ -42,6 +42,18 @@ describe("admin commission in the seller's currency", () => {
     });
   }
 
+  it('is pending until every item of the seller is paid', () => {
+    const seller = { _id: 's-ng' };
+    const orderId = { _id: 'o1', rateCadToOrder: 1000, cart: [{ productData: { seller } }] };
+    const status = (...statuses: string[]) =>
+      mapAdminCommissionRecordsToDisplayRows(
+        statuses.map((payoutStatus, i) => commission({ _id: `c${i}`, seller, orderId, payoutStatus })),
+      )[0].payoutStatus;
+    assert.equal(status('Paid', 'Pending'), 'Pending');
+    assert.equal(status('Paid', 'InProcess'), 'InProcess');
+    assert.equal(status('Paid', 'Paid'), 'Paid');
+  });
+
   it('is added to the seller row only, next to the CAD amounts', () => {
     const seller = { _id: 's-ng', firstName: 'Ada' };
     const orderId = { _id: 'o1', rateCadToOrder: 1000, cart: [{ productData: { seller } }] };
