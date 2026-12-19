@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginTop: -32,
     borderWidth: 3,
-    borderColor: colors.surface,
+    borderColor: colors.surfaceWhite,
     backgroundColor: colors.surfaceMuted,
     flexShrink: 0,
   },

@@ -7,30 +7,33 @@
  */
 const palette = {
   /** Buttons, links, selected items: anything you can tap. */
-  primary: '#34408F',
-  primaryDark: '#283273',
-  primarySoft: '#EEF0FB',
+  primary: '#1F628E',
+  primaryDark: '#184E71',
+  primarySoft: '#EBF4FA',
   /** Titles and main text, prices included. */
-  ink: '#1C1B2E',
-  inkSoft: '#56566B',
+  ink: '#172554',
+  inkSoft: '#475569',
   /** Behind everything. */
-  page: '#FAF8F5',
-  /** Cards, forms, sheets, header. */
-  card: '#FFFFFF',
-  highlight: '#F4EFE8',
-  line: '#E7E0D6',
+  page: '#FFF7ED',
+  /** Cards, panels and order totals. */
+  card: '#FFEDD5',
+  /** Inputs, pop-ups, and text on a blue button. */
+  input: '#FFFFFF',
+  highlight: '#FFEDD5',
+  line: '#FED7AA',
   /** Outline of inputs. */
-  field: '#85808F',
-  /** Sale label only: sale on saleSoft. */
-  sale: '#B4481F',
-  saleSoft: '#FCEFE8',
-  star: '#E0A100',
-  success: '#1B7A4B',
-  successSoft: '#E9F6EE',
-  warning: '#8A5300',
-  warningSoft: '#FDF3DC',
-  danger: '#B4182D',
-  dangerSoft: '#FDECEE',
+  field: '#7C8798',
+  /** Decoration only, never behind or as text. */
+  accent: '#F16217',
+  /** A price on sale and its "Sale" label. */
+  sale: '#C2410C',
+  star: '#FBBF24',
+  success: '#047857',
+  successSoft: '#ECFDF5',
+  warning: '#92400E',
+  warningSoft: '#FEF3C7',
+  danger: '#B91C1C',
+  dangerSoft: '#FEF2F2',
 } as const;
 
 export const colors = {
@@ -42,7 +45,7 @@ export const colors = {
   /** Dark text and dark panels. */
   brandBlue: palette.ink,
 
-  /** Older names for a highlighted action; the same indigo as `primary`. */
+  /** Older names for a highlighted action; the same blue as `primary`. */
   secondary: palette.primary,
   secondarySoft: palette.primary,
   secondaryMuted: palette.primarySoft,
@@ -51,16 +54,16 @@ export const colors = {
   surface: palette.card,
   /** Panel inside a card. */
   surfaceMuted: palette.page,
-  /** Image placeholders, table headings, totals. */
+  /** Image placeholders, totals; the same peach as a card. */
   surfaceSecondary: palette.highlight,
-  surfaceWhite: palette.card,
+  surfaceWhite: palette.input,
   surfaceGrey: palette.highlight,
 
   textPrimary: palette.ink,
   textSecondary: palette.inkSoft,
   textMuted: palette.inkSoft,
   textSubtle: palette.inkSoft,
-  textInverse: palette.card,
+  textInverse: palette.input,
   textLink: palette.primary,
 
   border: palette.line,
@@ -69,7 +72,7 @@ export const colors = {
   divider: palette.line,
 
   sale: palette.sale,
-  saleSoft: palette.saleSoft,
+  accent: palette.accent,
   star: palette.star,
 
   success: palette.success,
@@ -86,12 +89,12 @@ export const colors = {
   disabledText: palette.inkSoft,
   disabledBg: palette.line,
 
-  /** Prices are always ink; a sale is shown by its "% off" label (priceSale). */
+  /** Prices are ink; a price on sale and its "% off" use priceSale. */
   price: palette.ink,
   priceSale: palette.sale,
   priceStrike: palette.inkSoft,
 
-  overlay: 'rgba(28, 27, 46, 0.45)',
+  overlay: 'rgba(23, 37, 84, 0.45)',
 } as const;
 
 export type ColorToken = keyof typeof colors;

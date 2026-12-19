@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from '../../../../components/ui/AppText';
@@ -11,6 +11,7 @@ import {
   contrastWithWhite,
   isHexColor,
 } from '../utils/homeMediaSpecs';
+import { TextInput } from '../../../../components/ui/nativeText';
 
 export interface HeroPanelPickerProps {
   value: string;
@@ -137,7 +138,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     borderWidth: 1,
     borderColor: colors.borderForm,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceWhite,
     color: colors.textPrimary,
     fontVariant: ['tabular-nums'],
   },

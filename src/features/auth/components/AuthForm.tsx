@@ -2,8 +2,6 @@ import { useRef, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
-  Text,
-  TextInput,
   View,
   type NativeSyntheticEvent,
   type TextInputKeyPressEventData,
@@ -12,6 +10,7 @@ import {
 import { OTP_LENGTH } from '../../../constants/auth';
 import { colors, radius, spacing } from '../../../design-system';
 import { sanitizeOtpInput } from '../utils/otp';
+import { Text, TextInput } from '../../../components/ui/nativeText';
 
 interface OtpInputProps {
   value: string;
@@ -171,7 +170,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '600',
     color: colors.textPrimary,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceWhite,
   },
   inputFocused: {
     borderColor: colors.primary,

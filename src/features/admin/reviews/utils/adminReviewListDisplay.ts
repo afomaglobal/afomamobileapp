@@ -36,8 +36,11 @@ export function resolveAdminReviewAccentColor(status?: string | null): string {
   if (variant === 'warning') {
     return colors.warningText;
   }
+  if (variant === 'danger') {
+    return colors.error;
+  }
 
-  return colors.primary;
+  return colors.textSecondary;
 }
 
 export function resolveAdminReviewListIcon(

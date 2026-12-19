@@ -55,7 +55,7 @@ export function ShippingMethodRow({
           onValueChange={onToggle}
           disabled={disabled}
           trackColor={{ false: colors.border, true: colors.primary }}
-          thumbColor={colors.surface}
+          thumbColor={colors.surfaceWhite}
           style={styles.trailingControl}
         />
       ) : (

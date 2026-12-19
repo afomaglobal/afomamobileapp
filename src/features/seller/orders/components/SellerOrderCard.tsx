@@ -2,17 +2,14 @@ import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { AppBadge } from '../../../../components/ui/AppBadge';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, shadows, spacing } from '../../../../design-system';
 import {
   formatOrderDateShort,
   formatOrderDisplayId,
 } from '../../../orders/utils/orderDisplay';
-import { getOrderListPreviewImages } from '../../../orders/utils/orderListDisplay';
-import {
-  getOrderStatusColor,
-  getOrderStatusIconName,
-} from '../../../orders/utils/orderDetailDisplay';
+import { getOrderListPreviewImages, getOrderListStatusBadgeVariant } from '../../../orders/utils/orderListDisplay';
 import type { SellerOrderSummary } from '../types/sellerOrder';
 import { formatServiceAppointmentSummary } from '../../../services/utils/serviceTypes';
 import { getProductDisplayName } from '../../../products/utils/productDisplay';
@@ -54,7 +51,7 @@ function OrderPreviewThumbnail({
           {label}
         </AppText>
       ) : (
-        <Ionicons name="bag-outline" size={18} color={colors.textInverse} />
+        <Ionicons name="bag-outline" size={18} color={colors.textSecondary} />
       )}
     </View>
   );
@@ -64,7 +61,6 @@ export function SellerOrderCard({ order, onPress }: SellerOrderCardProps) {
   const orderId = order._id;
   const { images, overflowCount } = getOrderListPreviewImages(order);
   const statusLabel = formatSellerOrderStatus(order.status);
-  const statusColor = getOrderStatusColor(order.status);
   const customerName = getSellerOrderCustomerName(order);
   const carrier = getSellerOrderCarrierLabel(order);
   const previewSlots =
@@ -93,12 +89,7 @@ export function SellerOrderCard({ order, onPress }: SellerOrderCardProps) {
           </AppText>
         </View>
 
-        <View style={styles.statusWrap}>
-          <Ionicons name={getOrderStatusIconName(order.status)} size={14} color={statusColor} />
-          <AppText variant="bodySmall" style={[styles.statusLabel, { color: statusColor }]}>
-            {statusLabel}
-          </AppText>
-        </View>
+        <AppBadge label={statusLabel} variant={getOrderListStatusBadgeVariant(order.status)} />
       </View>
 
       <View style={styles.partyBlock}>
@@ -194,15 +185,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     textTransform: 'uppercase',
   },
-  statusWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    flexShrink: 0,
-  },
-  statusLabel: {
-    fontWeight: '600',
-  },
   partyBlock: {
     gap: 2,
   },
@@ -216,22 +198,22 @@ const styles = StyleSheet.create({
     height: THUMBNAIL_SIZE,
     borderRadius: radius.medium,
     overflow: 'hidden',
-    backgroundColor: colors.primary,
+    backgroundColor: colors.background,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     alignItems: 'center',
     justifyContent: 'center',
   },
   thumbnailOverflow: {
-    backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    backgroundColor: colors.background,
+    borderColor: colors.border,
   },
   thumbnailImage: {
     width: '100%',
     height: '100%',
   },
   overflowLabel: {
-    color: colors.textInverse,
+    color: colors.textPrimary,
     fontWeight: '700',
   },
   footerRow: {
@@ -250,7 +232,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   totalValue: {
-    color: colors.primary,
+    color: colors.textPrimary,
     fontWeight: '800',
   },
   viewButton: {

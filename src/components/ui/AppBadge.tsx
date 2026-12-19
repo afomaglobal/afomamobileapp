@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, radius, spacing, typography } from '../../design-system';
+import { Text } from './nativeText';
 
-type AppBadgeVariant = 'primary' | 'navy' | 'white' | 'success' | 'warning' | 'sale' | 'neutral';
+type AppBadgeVariant = 'primary' | 'navy' | 'white' | 'success' | 'warning' | 'danger' | 'sale' | 'neutral';
 
 export interface AppBadgeProps {
   label: string;
@@ -61,16 +62,20 @@ const styles = StyleSheet.create({
   label_warning: {
     color: colors.warningText,
   },
+  variant_danger: {
+    backgroundColor: colors.errorBg,
+  },
+  label_danger: {
+    color: colors.error,
+  },
   variant_sale: {
-    backgroundColor: colors.saleSoft,
+    backgroundColor: colors.sale,
   },
   label_sale: {
-    color: colors.sale,
+    color: colors.textInverse,
   },
   variant_neutral: {
-    backgroundColor: colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: colors.border,
+    backgroundColor: colors.background,
   },
   label_neutral: {
     color: colors.textSecondary,

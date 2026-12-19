@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   metricValue: {
-    color: colors.primary,
+    color: colors.textPrimary,
     fontWeight: '800',
   },
   errorRow: {

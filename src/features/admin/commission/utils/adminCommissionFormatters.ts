@@ -24,21 +24,6 @@ export function formatAdminCommissionRecipientType(type: AdminCommissionDisplayT
   }
 }
 
-export function adminCommissionRecipientTypeBadgeVariant(
-  type: AdminCommissionDisplayType,
-): AppBadgeProps['variant'] {
-  switch (type) {
-    case 'seller':
-      return 'primary';
-    case 'affiliate':
-      return 'warning';
-    case 'referral':
-      return 'neutral';
-    default:
-      return 'neutral';
-  }
-}
-
 export function formatAdminCommissionPayoutStatus(status?: string): string {
   const normalized = status?.trim();
   if (!normalized) {
@@ -61,6 +46,10 @@ export function adminCommissionPayoutStatusBadgeVariant(status?: string): AppBad
 
   if (normalized === 'pending' || normalized === 'inprocess' || normalized === 'in process') {
     return 'warning';
+  }
+
+  if (normalized === 'canceled' || normalized === 'cancelled') {
+    return 'danger';
   }
 
   return 'neutral';

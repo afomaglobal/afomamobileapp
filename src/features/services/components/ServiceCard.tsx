@@ -47,7 +47,7 @@ export function ServiceCard({ service, onPress }: ServiceCardProps) {
         <AppText variant="bodySmall" color="textMuted" numberOfLines={1}>
           {service.seller?.storeTitle || 'Independent provider'}
         </AppText>
-        <AppText variant="bodyMedium" style={styles.price}>
+        <AppText variant="bodyMedium" style={[styles.price, pricing.compareAtPrice ? styles.onSale : null]}>
           {formatServicePriceLabel(pricing.currencyLabel, pricing.displayPrice, {
             prefix: pricing.pricePrefix,
             suffix: pricing.priceSuffix,
@@ -109,6 +109,9 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     gap: spacing.xs,
+  },
+  onSale: {
+    color: colors.priceSale,
   },
   price: {
     marginTop: spacing.xs,

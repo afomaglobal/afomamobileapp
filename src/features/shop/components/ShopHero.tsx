@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HeaderBackButton } from '../../../components/ui/HeaderBackButton';
 import { ShareIcon } from '../../../components/ui/ShareIcon';
@@ -17,6 +17,7 @@ import {
 import { getSellerSocialLinks } from '../utils/sellerSocialLinks';
 import { SellerSocialLinksRow } from './SellerSocialLinksRow';
 import { formatPlainMultilineText } from '../utils/formatPlainMultilineText';
+import { Text } from '../../../components/ui/nativeText';
 
 export interface ShopHeroProps {
   seller: Seller;
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.xs,
   },
   starGlyph: {
-    color: colors.warning,
+    color: colors.star,
     fontWeight: '700',
   },
   descriptionBlock: {

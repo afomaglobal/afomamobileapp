@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { colors, layout, radius, spacing } from '../../../design-system';
+import { TextInput } from '../../../components/ui/nativeText';
 
 export interface OrderListSearchBarProps {
   value: string;

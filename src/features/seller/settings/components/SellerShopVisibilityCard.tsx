@@ -40,7 +40,7 @@ export function SellerShopVisibilityCard({
             onValueChange={onVisibilityChange}
             disabled={isUpdating}
             trackColor={{ false: colors.borderStrong, true: colors.primarySoft }}
-            thumbColor={isVisible ? colors.primary : colors.surface}
+            thumbColor={isVisible ? colors.primary : colors.surfaceWhite}
           />
         </View>
       }

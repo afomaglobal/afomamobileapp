@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { ProductPrice } from '../../../components/ecommerce/ProductPrice';
 import { colors, radius, shadows } from '../../../design-system';
@@ -12,6 +12,7 @@ import {
   getProductImageUrl,
   getProductPrice,
 } from '../utils/productDisplay';
+import { Text } from '../../../components/ui/nativeText';
 
 interface ProductCardProps {
   product: Product;

@@ -408,7 +408,7 @@ const styles = StyleSheet.create({
   },
   sheetBackdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(28, 27, 46, 0.42)',
+    backgroundColor: 'rgba(23, 37, 84, 0.42)',
   },
   sheetHost: {
     flex: 1,

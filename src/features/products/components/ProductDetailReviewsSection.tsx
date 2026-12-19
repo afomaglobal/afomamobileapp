@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Skeleton } from '../../../components/ecommerce';
 import { ChevronExpandIcon } from '../../../components/ui/ChevronExpandIcon';
@@ -9,6 +9,7 @@ import type { PdpTheme } from '../../../design-system/pdpTheme';
 import type { ProductReviewAverages } from '../hooks/useProductReviews';
 import type { Review } from '../../../services/types/review';
 import { ProductDetailReviewsContent } from './ProductDetailReviewsContent';
+import { Text } from '../../../components/ui/nativeText';
 
 export interface ProductDetailReviewsSectionProps {
   averageRating?: number;

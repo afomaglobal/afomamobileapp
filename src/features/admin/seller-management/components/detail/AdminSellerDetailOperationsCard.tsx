@@ -51,7 +51,7 @@ export function AdminSellerDetailOperationsCard({
           onValueChange={handleVisibilityToggle}
           disabled={isUpdatingVisibility}
           trackColor={{ false: colors.borderStrong, true: colors.primarySoft }}
-          thumbColor={isVisible ? colors.primary : colors.surface}
+          thumbColor={isVisible ? colors.primary : colors.surfaceWhite}
         />
       </View>
     </AdminProductDetailCardShell>

@@ -8,7 +8,6 @@ import { AppText } from '../../../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../../../design-system';
 import type { AdminUserListItem } from '../../types/adminUserManagement';
 import {
-  adminUserRoleBadgeVariant,
   getAdminUserHeaderEmail,
   getAdminUserInitials,
   getAdminUserRoleLabel,
@@ -83,7 +82,7 @@ export function AdminUserDetailHeader({
       <View style={styles.badgeRow}>
         <AppBadge
           label={getAdminUserRoleLabel(user)}
-          variant={adminUserRoleBadgeVariant(user.userRole)}
+          variant="neutral"
         />
         {fullAccessBadge ? (
           <AppBadge

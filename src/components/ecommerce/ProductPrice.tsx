@@ -1,11 +1,12 @@
 import { type ReactNode } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useDisplayCurrency, usePricing } from '../../app/providers/PricingProvider';
 import { colors, spacing, typography } from '../../design-system';
 import {
   formatProductPrice,
 } from '../../features/products/utils/productDisplay';
+import { Text } from '../ui/nativeText';
 
 type ProductPriceSize = 'sm' | 'md' | 'lg';
 type ProductPriceLayout = 'inline' | 'marketplace';
@@ -65,7 +66,7 @@ export function ProductPrice({
       <View style={[styles.marketplaceBlock, style]}>
         <View style={styles.marketplaceSaleRow}>
           <Text
-            style={[styles.price, styles[`price_${size}`], styles.marketplaceSalePrice]}
+            style={[styles.price, styles[`price_${size}`], styles.marketplacePrice, hasDiscount && styles.onSale]}
             numberOfLines={1}
           >
             {formatProductPrice(price, currency)}
@@ -109,7 +110,7 @@ export function ProductPrice({
 
   return (
     <View style={[styles.row, style]}>
-      <Text style={[styles.price, styles[`price_${size}`]]}>
+      <Text style={[styles.price, styles[`price_${size}`], hasDiscount && styles.onSale]}>
         {formatProductPrice(price, currency)}
       </Text>
       {hasDiscount ? (
@@ -144,6 +145,9 @@ const styles = StyleSheet.create({
   price: {
     ...typography.price,
   },
+  onSale: {
+    color: colors.priceSale,
+  },
   price_sm: {
     fontSize: 13,
     lineHeight: 18,
@@ -172,7 +176,7 @@ const styles = StyleSheet.create({
   },
   discount: {
     ...typography.bodySmall,
-    color: colors.warningText,
+    color: colors.priceSale,
   },
   discount_sm: {
     fontSize: 11,
@@ -199,9 +203,8 @@ const styles = StyleSheet.create({
     flexWrap: 'nowrap',
     columnGap: 4,
   },
-  marketplaceSalePrice: {
+  marketplacePrice: {
     flexShrink: 0,
-    color: colors.price,
   },
   marketplaceTrailing: {
     flexShrink: 0,

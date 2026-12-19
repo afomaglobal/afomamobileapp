@@ -938,7 +938,7 @@ const styles = StyleSheet.create({
     opacity: 0.55,
   },
   total: {
-    color: colors.primary,
+    color: colors.textPrimary,
     fontWeight: '700',
   },
   quoteBox: {

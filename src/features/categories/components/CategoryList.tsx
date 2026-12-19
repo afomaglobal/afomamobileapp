@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import {
   homeColors,
@@ -13,6 +13,7 @@ import {
   getCategoryRouteId,
   getNavigableCategories,
 } from '../utils/categoryNavigation';
+import { Text } from '../../../components/ui/nativeText';
 
 interface CategoryListProps {
   categories: Category[];

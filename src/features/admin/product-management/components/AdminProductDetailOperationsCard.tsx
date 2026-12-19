@@ -108,7 +108,7 @@ export function AdminProductDetailOperationsCard({
           onValueChange={handleVisibilityToggle}
           disabled={isBusy}
           trackColor={{ false: colors.borderStrong, true: colors.primarySoft }}
-          thumbColor={isActive ? colors.primary : colors.surface}
+          thumbColor={isActive ? colors.primary : colors.surfaceWhite}
         />
       </View>
 

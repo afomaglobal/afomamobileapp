@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { homeColors, homeRadii, homeShadows, homeSpacing } from '../theme/homeTheme';
+import { Text } from '../../../components/ui/nativeText';
 
 type HomeStatePanelProps = {
   message: string;

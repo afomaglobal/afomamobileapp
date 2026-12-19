@@ -126,9 +126,13 @@ export function canUpdateLineFulfillmentStatus(
 
 export function orderStatusBadgeVariant(
   status?: string,
-): 'success' | 'warning' | 'neutral' {
+): 'success' | 'warning' | 'danger' | 'neutral' {
   if (status === 'Delivered') {
     return 'success';
+  }
+
+  if (status === 'Cancelled' || status === 'Cancel order') {
+    return 'danger';
   }
 
   if (

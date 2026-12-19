@@ -1,4 +1,3 @@
-import { colors } from '../../../../design-system';
 import type { AdminUserListItem, AdminUserRoleFilter } from '../types/adminUserManagement';
 import { resolveUserProfileImageUrl } from '../../../../utils/resolveUserProfileImageUrl';
 import { getAdminUserInitials } from './adminUserDetailDisplay';
@@ -22,19 +21,6 @@ export interface AdminUserListStatusChip {
   label: string;
   icon: string;
   tone: 'success' | 'info' | 'warning' | 'danger' | 'neutral';
-}
-
-export function resolveAdminUserAccentColor(role?: string): string {
-  switch (role) {
-    case 'admin':
-      return colors.warning;
-    case 'seller':
-      return colors.success;
-    case 'affiliate':
-      return colors.secondary;
-    default:
-      return colors.primary;
-  }
 }
 
 export function getAdminUserListSubtitle(user: AdminUserListItem): string {

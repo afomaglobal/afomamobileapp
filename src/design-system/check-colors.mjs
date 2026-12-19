@@ -1,6 +1,7 @@
 /**
  * `npm run check:colors`: fails when a colour code is written outside src/design-system/colors.ts.
  * Use `colors.<role>` from the design system instead.
+ * Also fails when a screen takes Text or TextInput from 'react-native', which would miss the app's font.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -30,8 +31,14 @@ const files = execFileSync('git', ['ls-files', '-co', '--exclude-standard', '-z'
   .filter((f) => /\.tsx?$/.test(f) && !ALLOWED.has(f) && existsSync(f));
 
 const problems = [];
+const OWN_TEXT = new Set(['src/components/ui/nativeText.tsx', 'src/components/ui/AppText.tsx']);
 for (const file of files) {
-  readFileSync(file, 'utf8').split(/\r?\n/).forEach((line, i) => {
+  const source = readFileSync(file, 'utf8');
+  const native = source.match(/import \{([^}]*)\} from 'react-native';/)?.[1] ?? '';
+  if (!OWN_TEXT.has(file) && native.split(',').some((name) => /^\s*(Text|TextInput)\s*$/.test(name))) {
+    problems.push(`${file}  Text/TextInput from 'react-native': use components/ui/nativeText`);
+  }
+  source.split(/\r?\n/).forEach((line, i) => {
     for (const [code] of line.matchAll(/(?<![&\w])#(?:[0-9a-f]{8}|[0-9a-f]{6})\b/gi)) {
       if (!(ALLOWED_CODES[file] ?? []).includes(code.toLowerCase())) problems.push(`${file}:${i + 1}  ${code}`);
     }
@@ -42,7 +49,7 @@ for (const file of files) {
 }
 
 if (problems.length) {
-  console.error(`Colour codes outside ${SOURCE} (${problems.length}):\n  ${problems.join('\n  ')}\nUse colors.<role> instead.`);
+  console.error(`Outside the design system (${problems.length}):\n  ${problems.join('\n  ')}\nUse colors.<role> instead.`);
   process.exit(1);
 }
-console.log(`Colours OK: ${files.length} files use the shared colours.`);
+console.log(`Design OK: ${files.length} files use the shared colours and fonts.`);

@@ -19,10 +19,10 @@ import {
 type Props = NativeStackScreenProps<SellerStackParamList, 'SellerMembership'>;
 
 const STATUS_BADGE_STYLE: Record<SubscriptionStatusTone, { bg: string; text: string }> = {
-  success: { bg: colors.success, text: colors.textInverse },
-  warning: { bg: colors.warning, text: colors.textInverse },
-  danger: { bg: colors.error, text: colors.textInverse },
-  muted: { bg: colors.textSecondary, text: colors.textInverse },
+  success: { bg: colors.successBg, text: colors.success },
+  warning: { bg: colors.warningBg, text: colors.warningText },
+  danger: { bg: colors.errorBg, text: colors.error },
+  muted: { bg: colors.background, text: colors.textSecondary },
 };
 
 function formatDate(value?: string | null, withTime = false): string {

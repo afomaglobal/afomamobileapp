@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { OtpInput } from '../../auth/components/AuthForm';
 import { isCompleteOtp } from '../../auth/utils/otp';
 import { colors } from '../../../design-system';
+import { Text } from '../../../components/ui/nativeText';
 
 export interface GuestCheckoutOtpModalProps {
   visible: boolean;

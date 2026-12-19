@@ -139,7 +139,7 @@ export function ProductImageViewerModal({
                     {
                       width: thumbnailSize,
                       height: thumbnailSize,
-                      borderColor: isSelected ? colors.surface : 'transparent',
+                      borderColor: isSelected ? colors.surfaceWhite : 'transparent',
                     },
                   ]}
                 >

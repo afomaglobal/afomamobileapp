@@ -1,7 +1,8 @@
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import type { SellerShippingOptionsGroup } from '../hooks/useCheckoutShippingRates';
 import { colors } from '../../../design-system';
+import { Text } from '../../../components/ui/nativeText';
 
 interface ShippingOptionsSectionProps {
   groups: SellerShippingOptionsGroup[];

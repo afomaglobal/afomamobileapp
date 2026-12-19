@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { ProductPrice } from '../../../components/ecommerce/ProductPrice';
 import { AppText } from '../../../components/ui/AppText';
@@ -7,6 +7,7 @@ import type { PdpTheme } from '../../../design-system/pdpTheme';
 import type { Product } from '../../../services/types/product';
 import { ProductTypeTags } from './ProductTypeInfo';
 import { ProductDetailCompactStepper } from './ProductDetailCompactStepper';
+import { Text } from '../../../components/ui/nativeText';
 
 export interface ProductDetailHeaderProps {
   productName: string;
@@ -91,7 +92,7 @@ export function ProductDetailHeader({
 
       {priceLabel ? (
         <View>
-          <AppText variant="bodyMedium" style={{ color: theme.textPrimary, fontWeight: '700' }}>
+          <AppText variant="bodyMedium" style={{ color: compareAtLabel ? colors.priceSale : theme.textPrimary, fontWeight: '700' }}>
             {priceLabel}
           </AppText>
           {compareAtLabel ? (

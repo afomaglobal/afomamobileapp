@@ -24,11 +24,11 @@ export function adminReviewStatusBadgeVariant(
   }
 
   if (normalized === 'Disapproved') {
-    return 'warning';
+    return 'danger';
   }
 
   if (normalized === 'Pending') {
-    return 'neutral';
+    return 'warning';
   }
 
   return 'neutral';

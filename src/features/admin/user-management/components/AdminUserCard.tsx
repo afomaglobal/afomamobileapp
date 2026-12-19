@@ -9,7 +9,6 @@ import {
   formatAdminUserDisplayName,
   getAdminUserInitials,
   getAdminUserListSubtitle,
-  resolveAdminUserAccentColor,
   resolveAdminUserAvatarUrl,
   resolveAdminUserListStatusChips,
 } from '../utils/adminUserDisplay';
@@ -24,7 +23,7 @@ export interface AdminUserCardProps {
 export function AdminUserCard({ user, onPress, onMenuPress, isBusy = false }: AdminUserCardProps) {
   const userId = user._id;
   const avatarUrl = resolveAdminUserAvatarUrl(user);
-  const accentColor = resolveAdminUserAccentColor(user.userRole);
+  const accentColor = colors.textSecondary;
   const subtitle = getAdminUserListSubtitle(user);
   const statusChips = resolveAdminUserListStatusChips(user);
   const displayName = formatAdminUserDisplayName(user);

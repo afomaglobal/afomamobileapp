@@ -201,7 +201,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: {
-    color: colors.surface,
+    color: colors.textInverse,
     fontSize: 10,
     fontWeight: '700',
     lineHeight: 12,

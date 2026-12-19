@@ -170,7 +170,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   amountValue: {
-    color: colors.primary,
+    color: colors.textPrimary,
     fontWeight: '800',
   },
 });

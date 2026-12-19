@@ -1,6 +1,7 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { homeColors, homeSpacing, homeTypography } from '../theme/homeTheme';
+import { Text } from '../../../components/ui/nativeText';
 
 interface HomeSectionHeaderProps {
   title: string;

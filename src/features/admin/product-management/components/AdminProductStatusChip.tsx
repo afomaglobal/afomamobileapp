@@ -21,8 +21,8 @@ const TONE_STYLES: Record<
     color: colors.success,
   },
   info: {
-    backgroundColor: colors.primarySoft,
-    color: colors.primary,
+    backgroundColor: colors.background,
+    color: colors.textSecondary,
   },
   warning: {
     backgroundColor: colors.warningBg,
@@ -33,7 +33,7 @@ const TONE_STYLES: Record<
     color: colors.error,
   },
   neutral: {
-    backgroundColor: colors.surfaceMuted,
+    backgroundColor: colors.background,
     color: colors.textSecondary,
   },
 };

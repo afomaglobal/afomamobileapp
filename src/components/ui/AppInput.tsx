@@ -1,7 +1,5 @@
 import {
   StyleSheet,
-  Text,
-  TextInput,
   View,
   type TextInputProps,
   type StyleProp,
@@ -9,6 +7,7 @@ import {
 } from 'react-native';
 
 import { colors, radius, spacing, typography } from '../../design-system';
+import { Text, TextInput } from './nativeText';
 
 export interface AppInputProps extends TextInputProps {
   label?: string;
@@ -63,7 +62,7 @@ const styles = StyleSheet.create({
   input: {
     ...typography.body,
     color: colors.textPrimary,
-    backgroundColor: colors.background,
+    backgroundColor: colors.surfaceWhite,
     borderWidth: 1,
     borderColor: colors.borderForm,
     borderRadius: radius.small,
@@ -72,7 +71,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   inputSurface: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.surfaceWhite,
     borderColor: colors.borderForm,
     color: colors.textPrimary,
     fontWeight: '500',

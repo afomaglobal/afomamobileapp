@@ -46,7 +46,7 @@ const styles = StyleSheet.create({
   card: {
     flex: 1,
     minWidth: '46%',
-    backgroundColor: colors.secondaryMuted,
+    backgroundColor: colors.surface,
     borderRadius: radius.large,
     padding: spacing.lg,
     gap: spacing.xs,
@@ -57,7 +57,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   value: {
-    color: colors.primary,
+    color: colors.textPrimary,
     fontWeight: '700',
   },
   pressed: {

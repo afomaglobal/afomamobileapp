@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '../../../components/ui/AppText';
 import { ChevronForwardIcon } from '../../../components/ui/ChevronForwardIcon';
 import { colors, layout, radius, spacing } from '../../../design-system';
 import { COUPON_CODE_MAX_LEN } from '../../../utils/couponCodeRules';
+import { TextInput } from '../../../components/ui/nativeText';
 
 export interface CartPromoCodeSectionProps {
   onApply: (code: string) => Promise<void>;

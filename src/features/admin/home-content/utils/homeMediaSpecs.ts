@@ -29,9 +29,9 @@ export const HOME_TEXT_LIMITS = { title: 80, body: 200, alt: 150, href: 300 } as
 
 /** Text panel colours: three presets (same keys as the backend) or a custom "#RRGGBB". */
 export const HERO_PANELS = [
-  { key: 'blue', label: 'AFOMA indigo', hex: colors.primary },
-  { key: 'navy', label: 'Charcoal', hex: colors.textPrimary },
-  { key: 'orange', label: 'Terracotta', hex: colors.sale },
+  { key: 'blue', label: 'AFOMA blue', hex: colors.primary },
+  { key: 'navy', label: 'Navy', hex: colors.textPrimary },
+  { key: 'orange', label: 'Burnt orange', hex: colors.sale },
 ] as const;
 
 export const DEFAULT_CUSTOM_PANEL = '#0F766E';
