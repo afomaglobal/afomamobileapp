@@ -77,6 +77,8 @@ export const authReturnTo = {
   notificationPreferences: (): AuthReturnTo => ({ kind: 'screen', name: 'NotificationPreferences' }),
   bellNotifications: (): AuthReturnTo => ({ kind: 'screen', name: 'BellNotifications' }),
   wishlist: (): AuthReturnTo => ({ kind: 'screen', name: 'Wishlist' }),
+  following: (): AuthReturnTo => ({ kind: 'screen', name: 'Following' }),
+  shop: (slug: string): AuthReturnTo => ({ kind: 'screen', name: 'SellerShop', params: { slug } }),
   adminDashboard: (): AuthReturnTo => ({ kind: 'root', name: 'Admin', screen: 'AdminDashboard' }),
   adminListingManagement: (): AuthReturnTo => ({
     kind: 'root',

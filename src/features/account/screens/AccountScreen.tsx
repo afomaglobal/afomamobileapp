@@ -179,6 +179,12 @@ export function AccountScreen(_props: Props) {
       onPress: () => stackNavigation.navigate('ChatList'),
     },
     {
+      key: 'following',
+      icon: 'following',
+      label: 'Following',
+      onPress: () => stackNavigation.navigate('Following'),
+    },
+    {
       key: 'addresses',
       icon: 'addresses',
       label: 'Addresses',

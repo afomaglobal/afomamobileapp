@@ -72,6 +72,7 @@ export function NotificationPreferencesScreen(_props: Props) {
     setChatMessagesEnabled,
     setMarketplaceOffersEnabled,
     setOrderUpdatesEnabled,
+    setFollowedShopsEnabled,
     openSystemSettings,
     requestSystemPermission,
   } = useNotificationPreferences({
@@ -184,6 +185,15 @@ export function NotificationPreferencesScreen(_props: Props) {
             value={preferences.marketplaceOffers && permissionStatus === 'granted'}
             disabled={toggleDisabled}
             onToggle={(enabled) => void setMarketplaceOffersEnabled(enabled)}
+          />
+          <NotificationPreferenceRow
+            icon="storefront-outline"
+            title="Shops you follow"
+            description="Get notified when a shop you follow adds new products or services."
+            mode="toggle"
+            value={preferences.followedShops && permissionStatus === 'granted'}
+            disabled={toggleDisabled}
+            onToggle={(enabled) => void setFollowedShopsEnabled(enabled)}
             showDivider={false}
           />
         </AppCard>

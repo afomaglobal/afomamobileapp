@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { HeaderBackButton } from '../../../components/ui/HeaderBackButton';
@@ -28,6 +28,9 @@ export interface ShopHeroProps {
   isProductsLoading?: boolean;
   onBack?: () => void;
   onSharePress?: () => void;
+  /** Null until the shop has enough followers to show. */
+  followerCount?: number | null;
+  followButton?: ReactNode;
   onReadMoreAbout?: () => void;
   /** Short teaser under stats; hidden on About tab where full copy lives. */
   showDescriptionPreview?: boolean;
@@ -43,6 +46,8 @@ export function ShopHero({
   isProductsLoading = false,
   onBack,
   onSharePress,
+  followerCount,
+  followButton,
   onReadMoreAbout,
   showDescriptionPreview = true,
 }: ShopHeroProps) {
@@ -132,9 +137,12 @@ export function ShopHero({
               {serviceCount > 0
                 ? ` · ${serviceCount} service${serviceCount === 1 ? '' : 's'}`
                 : ''}
+              {followerCount ? ` · ${followerCount} followers` : ''}
             </AppText>
           )}
         </View>
+
+        {followButton}
 
         {showDescriptionPreview && seller.storeDesc ? (
           <View style={styles.descriptionBlock}>

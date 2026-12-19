@@ -781,6 +781,8 @@ export function ProductDetailScreen({ route, navigation }: Props) {
 
           {sellerName ? (
             <ProductMeetSellerSection
+              sellerId={product?.seller?._id}
+              followReturnTo={{ kind: 'screen', name: 'ProductDetail', params: route.params }}
               sellerName={sellerName}
               sellerLogoUrl={sellerLogoUrl}
               theme={theme}

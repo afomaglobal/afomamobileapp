@@ -10,6 +10,13 @@ type PendingOrderNavigation = {
   audience?: string;
 };
 
+/** From a followed shop: one listing, or the shop when there are several. */
+type PendingNewListings = {
+  productId?: string;
+  shopSlug?: string;
+};
+
+let pendingNewListings: PendingNewListings | null = null;
 let pendingChatNavigation: PendingChatNavigation | null = null;
 let pendingBellNavigation = false;
 let pendingOrderNavigation: PendingOrderNavigation | null = null;
@@ -39,6 +46,7 @@ function attemptChatNavigation(target: PendingChatNavigation): boolean {
   pendingChatNavigation = null;
   pendingBellNavigation = false;
   pendingOrderNavigation = null;
+  pendingNewListings = null;
   clearRetryTimer();
   return true;
 }
@@ -47,6 +55,7 @@ function scheduleChatNavigation(target: PendingChatNavigation) {
   pendingChatNavigation = target;
   pendingBellNavigation = false;
   pendingOrderNavigation = null;
+  pendingNewListings = null;
 
   if (attemptChatNavigation(target)) {
     return;
@@ -74,6 +83,7 @@ function attemptBellNavigation(): boolean {
   pendingBellNavigation = false;
   pendingChatNavigation = null;
   pendingOrderNavigation = null;
+  pendingNewListings = null;
   clearRetryTimer();
   return true;
 }
@@ -82,6 +92,7 @@ function scheduleBellNavigation() {
   pendingBellNavigation = true;
   pendingChatNavigation = null;
   pendingOrderNavigation = null;
+  pendingNewListings = null;
 
   if (attemptBellNavigation()) {
     return;
@@ -134,6 +145,7 @@ function attemptOrderNavigation(target: PendingOrderNavigation): boolean {
   }
 
   pendingOrderNavigation = null;
+  pendingNewListings = null;
   pendingChatNavigation = null;
   pendingBellNavigation = false;
   clearRetryTimer();
@@ -142,6 +154,7 @@ function attemptOrderNavigation(target: PendingOrderNavigation): boolean {
 
 function scheduleOrderNavigation(target: PendingOrderNavigation): void {
   pendingOrderNavigation = target;
+  pendingNewListings = null;
   pendingChatNavigation = null;
   pendingBellNavigation = false;
 
@@ -183,10 +196,58 @@ export function navigateToOrderFromPush(orderId?: string, audience?: string): vo
   scheduleOrderNavigation({ orderId: orderId.trim(), audience });
 }
 
+function attemptNewListingsNavigation(target: PendingNewListings): boolean {
+  if (!marketplaceNavigationRef.isReady()) {
+    return false;
+  }
+
+  if (target.productId) {
+    // Services too: the product screen hands them over to the service screen.
+    marketplaceNavigationRef.navigate('Shopping', {
+      screen: 'ProductDetail',
+      params: { productId: target.productId },
+    });
+  } else if (target.shopSlug) {
+    marketplaceNavigationRef.navigate('Shopping', {
+      screen: 'SellerShop',
+      params: { slug: target.shopSlug },
+    });
+  }
+
+  pendingChatNavigation = null;
+  pendingBellNavigation = false;
+  pendingOrderNavigation = null;
+  pendingNewListings = null;
+  clearRetryTimer();
+  return true;
+}
+
+export function navigateToNewListingsFromPush({ productId, shopSlug }: PendingNewListings): void {
+  const target = { productId, shopSlug };
+  pendingChatNavigation = null;
+  pendingBellNavigation = false;
+  pendingOrderNavigation = null;
+  pendingNewListings = target;
+
+  if (attemptNewListingsNavigation(target)) {
+    return;
+  }
+
+  clearRetryTimer();
+  let attempts = 0;
+  retryTimer = setInterval(() => {
+    attempts += 1;
+    if (attemptNewListingsNavigation(target) || attempts >= 30) {
+      clearRetryTimer();
+    }
+  }, 100);
+}
+
 export function navigateToChatListFromPush(): void {
   pendingChatNavigation = null;
   pendingBellNavigation = false;
   pendingOrderNavigation = null;
+  pendingNewListings = null;
   clearRetryTimer();
 
   if (!marketplaceNavigationRef.isReady()) {
@@ -199,6 +260,11 @@ export function navigateToChatListFromPush(): void {
 }
 
 export function flushPendingPushNavigation(): void {
+  if (pendingNewListings) {
+    attemptNewListingsNavigation(pendingNewListings);
+    return;
+  }
+
   if (pendingOrderNavigation) {
     attemptOrderNavigation(pendingOrderNavigation);
     return;

@@ -1071,6 +1071,10 @@ export function ServiceDetailScreen({ navigation, route }: Props) {
 
                 <ProductMeetSellerSection
 
+                  sellerId={service?.seller?._id}
+
+                  followReturnTo={{ kind: 'screen', name: 'ServiceDetail', params: route.params }}
+
                   sellerName={sellerName}
 
                   sellerLogoUrl={sellerLogoUrl}

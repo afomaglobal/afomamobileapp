@@ -5,6 +5,7 @@ import {
   getSellerDashboardOrderCounts,
   getSellerDashboardPayoutSummary,
 } from '../../../../services/api/sellerDashboardApi';
+import { getMyFollowerCount } from '../../../../services/api/followsApi';
 import { getErrorMessage } from '../../../../services/api/errors';
 import type {
   SellerDashboardOrder,
@@ -22,6 +23,7 @@ export interface SellerDashboardErrors {
 export function useSellerDashboard(sellerId?: string) {
   const [orderCounts, setOrderCounts] = useState<SellerDashboardOrderCounts | null>(null);
   const [payoutSummary, setPayoutSummary] = useState<SellerDashboardPayoutSummary | null>(null);
+  const [followerCount, setFollowerCount] = useState<number | null>(null);
   const [latestOrders, setLatestOrders] = useState<SellerDashboardOrder[]>([]);
   const [errors, setErrors] = useState<SellerDashboardErrors>({});
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -32,6 +34,7 @@ export function useSellerDashboard(sellerId?: string) {
         setOrderCounts(null);
         setPayoutSummary(null);
         setLatestOrders([]);
+        setFollowerCount(null);
         setErrors({});
         return;
       }
@@ -42,10 +45,11 @@ export function useSellerDashboard(sellerId?: string) {
 
       const nextErrors: SellerDashboardErrors = {};
 
-      const [countsResult, payoutsResult, ordersResult] = await Promise.allSettled([
+      const [countsResult, payoutsResult, ordersResult, followersResult] = await Promise.allSettled([
         getSellerDashboardOrderCounts(sellerId),
         getSellerDashboardPayoutSummary(sellerId),
         getSellerDashboardLatestOrders(sellerId),
+        getMyFollowerCount(),
       ]);
 
       if (countsResult.status === 'fulfilled') {
@@ -69,6 +73,8 @@ export function useSellerDashboard(sellerId?: string) {
         nextErrors.orders = getErrorMessage(ordersResult.reason, 'Failed to load recent orders');
       }
 
+      setFollowerCount(followersResult.status === 'fulfilled' ? followersResult.value : null);
+
       setErrors(nextErrors);
       setIsRefreshing(false);
     },
@@ -83,6 +89,7 @@ export function useSellerDashboard(sellerId?: string) {
     orderCounts,
     payoutSummary,
     latestOrders,
+    followerCount,
     errors,
     isRefreshing,
     reload: () => loadDashboard(true),

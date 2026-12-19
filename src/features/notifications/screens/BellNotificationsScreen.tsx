@@ -1,4 +1,4 @@
-import { FlatList, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useCallback } from 'react';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -20,6 +20,8 @@ import { authReturnTo } from '../../auth/utils/authNavigation';
 import { BellNotificationCard } from '../components/BellNotificationCard';
 import { useBellNotifications } from '../hooks/useBellNotifications';
 import { useNotificationOfferActions } from '../hooks/useNotificationOfferActions';
+import type { BellNotification } from '../types';
+import { openNewListings } from '../utils/openNewListings';
 
 type Props = NativeStackScreenProps<ShoppingStackParamList, 'BellNotifications'>;
 
@@ -57,6 +59,18 @@ export function BellNotificationsScreen({ navigation }: Props) {
     markAsRead,
   });
 
+  const handleOpenNewListings = useCallback(
+    async (notification: BellNotification) => {
+      void markAsRead(notification._id, true);
+      try {
+        await openNewListings(navigation, notification);
+      } catch {
+        Alert.alert('Could not open this', 'It may no longer be available. Please try again.');
+      }
+    },
+    [markAsRead, navigation],
+  );
+
   useFocusEffect(
     useCallback(() => {
       if (isAuthorized) {
@@ -86,7 +100,7 @@ export function BellNotificationsScreen({ navigation }: Props) {
       ListHeaderComponent={
         <View style={styles.header}>
           <AppText variant="bodyMedium" color="textSecondary">
-            Offers, coupons, and seller promotions appear here.
+            Offers, coupons and news from shops you follow appear here.
           </AppText>
           {unreadCount > 0 ? (
             <AppText variant="caption" color="primary" style={styles.unreadBadge}>
@@ -100,7 +114,7 @@ export function BellNotificationsScreen({ navigation }: Props) {
           <View style={styles.emptyState}>
             <AppText variant="h3">No notifications yet</AppText>
             <AppText variant="bodySmall" color="textSecondary" style={styles.emptyCopy}>
-              We&apos;ll notify you when a seller sends an offer or a promotion is available.
+              We&apos;ll notify you when a seller sends an offer or a shop you follow adds something new.
             </AppText>
           </View>
         ) : null
@@ -116,6 +130,7 @@ export function BellNotificationsScreen({ navigation }: Props) {
             navigateToSellerScreen(rootNavigation, 'SellerOffers');
           }}
           onAddToCart={item.product?.id ? (notification) => void addOfferToCart(notification) : undefined}
+          onOpen={item.type === 'new_products' ? (notification) => void handleOpenNewListings(notification) : undefined}
         />
       )}
       ItemSeparatorComponent={() => <View style={styles.separator} />}

@@ -21,10 +21,13 @@ export async function getNotificationsByUserId(userId: string): Promise<BellNoti
 }
 
 /** PUT /notifications/:id — mark as read */
-export async function markNotificationRead(notificationId: string): Promise<{ success?: boolean }> {
+export async function markNotificationRead(
+  notificationId: string,
+  opened = false,
+): Promise<{ success?: boolean }> {
   return apiPut<{ success?: boolean }>(
     `/notifications/${notificationId}`,
-    {},
+    opened ? { opened } : {},
     undefined,
     'Failed to update notification',
   );

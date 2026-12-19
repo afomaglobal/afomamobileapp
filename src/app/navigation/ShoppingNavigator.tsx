@@ -8,6 +8,7 @@ import { AddressBookScreen } from '../../features/account/screens/AddressBookScr
 import { ReferralEarningsScreen } from '../../features/account/screens/ReferralEarningsScreen';
 import { ReferralEarningDetailScreen } from '../../features/account/screens/ReferralEarningDetailScreen';
 import { NotificationPreferencesScreen } from '../../features/account/screens/NotificationPreferencesScreen';
+import { FollowingScreen } from '../../features/follows/screens/FollowingScreen';
 import { BellNotificationsScreen } from '../../features/notifications/screens/BellNotificationsScreen';
 import { TermsConditionsScreen } from '../../features/legal/screens/TermsConditionsScreen';
 import { PrivacyPolicyScreen } from '../../features/legal/screens/PrivacyPolicyScreen';
@@ -129,6 +130,7 @@ export function ShoppingNavigator() {
         options={{ title: 'Notifications' }}
       />
       <Stack.Screen name="Wishlist" component={WishlistScreen} options={{ title: 'Wishlist' }} />
+      <Stack.Screen name="Following" component={FollowingScreen} options={{ title: 'Following' }} />
       <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'Order Details' }} />
     </Stack.Navigator>
   );

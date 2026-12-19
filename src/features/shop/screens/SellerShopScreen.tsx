@@ -1,4 +1,4 @@
-import { useCallback, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   RefreshControl,
@@ -19,6 +19,9 @@ import {
 import { colors, spacing } from '../../../design-system';
 import type { ShoppingStackParamList } from '../../../app/navigation/types';
 import type { Product } from '../../../services/types/product';
+import { getShopFollowerCount } from '../../../services/api/followsApi';
+import { authReturnTo } from '../../auth/utils/authNavigation';
+import { FollowShopButton } from '../../follows/components/FollowShopButton';
 import { ProductGrid } from '../../products/components/ProductGrid';
 import { navigateToCatalogListing } from '../../services/utils/serviceDetailNavigation';
 import { ShopAboutSection } from '../components/ShopAboutSection';
@@ -58,6 +61,21 @@ export function SellerShopScreen({ route, navigation }: Props) {
     retry,
     loadMoreProducts,
   } = useShopScreen(slug);
+
+  const sellerId = seller._id;
+  const [followerCount, setFollowerCount] = useState<number | null>(null);
+  useEffect(() => {
+    let current = true;
+    setFollowerCount(null);
+    if (sellerId) {
+      getShopFollowerCount(sellerId)
+        .then((count) => current && setFollowerCount(count))
+        .catch(() => undefined);
+    }
+    return () => {
+      current = false;
+    };
+  }, [sellerId]);
 
   const handleProductPress = useCallback(
     (product: Product) => {
@@ -148,6 +166,17 @@ export function SellerShopScreen({ route, navigation }: Props) {
           isProductsLoading={isRefreshing && products.length === 0}
           onBack={() => navigation.goBack()}
           onSharePress={handleSharePress}
+          followerCount={followerCount}
+          followButton={
+            isPaused ? null : (
+              <FollowShopButton
+                sellerId={sellerId}
+                shopName={getSellerStoreTitle(seller)}
+                returnTo={authReturnTo.shop(slug)}
+                style={styles.followButton}
+              />
+            )
+          }
           onReadMoreAbout={handleReadMoreAbout}
           showDescriptionPreview={activeTab !== 'about'}
         />
@@ -226,6 +255,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,
+  },
+  followButton: {
+    alignSelf: 'flex-start',
   },
   pausedBanner: {
     paddingHorizontal: spacing.lg,

@@ -6,6 +6,8 @@ export interface NotificationPreferences {
   chatMessages: boolean;
   marketplaceOffers: boolean;
   orderUpdates: boolean;
+  /** New listings from shops the user follows. */
+  followedShops: boolean;
 }
 
 
@@ -18,6 +20,7 @@ const DEFAULT_PREFERENCES: NotificationPreferences = {
   chatMessages: true,
   marketplaceOffers: true,
   orderUpdates: true,
+  followedShops: true,
 };
 
 
@@ -42,6 +45,8 @@ export async function getNotificationPreferences(): Promise<NotificationPreferen
       chatMessages: parsed.chatMessages !== false,
       marketplaceOffers: parsed.marketplaceOffers !== false,
       orderUpdates: parsed.orderUpdates !== false,
+      // Until it is set, follows the offers switch: whoever turned those off wants fewer alerts.
+      followedShops: parsed.followedShops ?? parsed.marketplaceOffers !== false,
     };
 
   } catch {
@@ -99,6 +104,6 @@ export async function areOrderUpdatesEnabled(): Promise<boolean> {
 
 export async function areAnyPushNotificationsEnabled(): Promise<boolean> {
   const preferences = await getNotificationPreferences();
-  return preferences.chatMessages || preferences.marketplaceOffers || preferences.orderUpdates;
+  return Object.values(preferences).some(Boolean);
 }
 
