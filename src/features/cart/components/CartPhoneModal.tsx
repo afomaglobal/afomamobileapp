@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: spacing.lg,
-    backgroundColor: 'rgba(28, 27, 46, 0.35)',
+    backgroundColor: colors.overlay,
   },
   card: {
     gap: spacing.md,
