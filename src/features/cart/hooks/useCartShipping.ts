@@ -380,6 +380,12 @@ export function useCartShipping({
     [authUserId, guestCheckout, requiresPhysicalShipping],
   );
 
+  /** The phone was just saved to the account: use it with the current address. */
+  const applyPhone = useCallback(
+    (phone: string) => setShippingAddress((current) => ({ ...current, phone })),
+    [setShippingAddress],
+  );
+
   const resolvedShippingCad = selectedShippingCost || getCartShippingTotal(ratesCart);
 
   const canProceedToCheckout =
@@ -417,6 +423,8 @@ export function useCartShipping({
     confirmShippingOptions,
     selectSavedAddress,
     submitDeliveryDetails,
+    applyPhone,
+    reloadAuthAddress: authShipping.reload,
     isSavingAddress,
     addressError,
     canProceedToCheckout,

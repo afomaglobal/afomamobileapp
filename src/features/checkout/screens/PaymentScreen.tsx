@@ -31,7 +31,6 @@ import { useAuth } from '../../auth/hooks/useAuth';
 import { authReturnTo } from '../../auth/utils/authNavigation';
 import { useRequireCheckoutAccess } from '../hooks/useRequireCheckoutAccess';
 import { resolveAuthUserId } from '../../auth/utils/resolveAuthUserId';
-import { resolveBackendUserDocumentId } from '../../auth/utils/resolveBackendUserDocumentId';
 import { useCart } from '../../cart/hooks/useCart';
 import { useClearCartOnSuccessfulCheckout } from '../../cart/hooks/useClearCartOnSuccessfulCheckout';
 import { useAppliedCoupon } from '../../cart/hooks/useAppliedCoupon';
@@ -43,7 +42,6 @@ import {
   resolveCartShippingOptions,
 } from '../../cart/utils/resolveCartShipping';
 import { resolveWebParityShippingTotal } from '../utils/buildCheckoutOrderPayload';
-import { CheckoutPhoneCard } from '../components/CheckoutPhoneCard';
 import { CheckoutStepIndicator } from '../components/CheckoutStepIndicator';
 import { CheckoutProcessingLoader } from '../components/CheckoutProcessingLoader';
 import { PaymentEditCartLink } from '../components/PaymentEditCartLink';
@@ -121,9 +119,8 @@ function PaymentScreenBody({ route }: Props) {
   const { cart, entries, isLoading, error, retry, totalShippingRate, fetchedShippingRate } =
     useCart();
   const { appliedCoupon, removeAppliedCoupon } = useAppliedCoupon(authUserId);
-  const { shippingAddress, updateField, isLoadingAuthAddress } = useCheckoutShippingAddress(user);
-  const accountId = resolveBackendUserDocumentId(user);
-  // A service booking asks for no delivery address, so this may be the first time we need a phone.
+  const { shippingAddress, isLoadingAuthAddress } = useCheckoutShippingAddress(user);
+  // The cart asks for a missing phone; signing in on the way here can skip that.
   const needsPhone =
     isAuthenticated && !isLoadingAuthAddress && !isUsablePhone(shippingAddress.phone);
   const { resolveIdentityForAddress, establishGuestCheckout, isEstablishingGuest, guestError } =
@@ -196,6 +193,18 @@ function PaymentScreenBody({ route }: Props) {
 
     void removeAppliedCoupon();
   }, [authUserId, captureResult, removeAppliedCoupon]);
+
+  const sendBackForPhone =
+    needsPhone &&
+    entries.length > 0 &&
+    !hasPayPalReturnParams &&
+    !showProcessingOverlay &&
+    !showOrderSuccess;
+  useEffect(() => {
+    if (sendBackForPhone) {
+      navigateToCartTab(navigation);
+    }
+  }, [navigation, sendBackForPhone]);
 
   useClearCartOnSuccessfulCheckout(captureResult, cart, authUserId);
 
@@ -690,16 +699,6 @@ function PaymentScreenBody({ route }: Props) {
         {...marketplaceScrollProps}
       >
         <PaymentEditCartLink onPress={() => navigateToCartTab(navigation)} />
-
-        {needsPhone && accountId ? (
-          <CheckoutPhoneCard
-            userId={accountId}
-            onSaved={(phone) => {
-              updateField('phone', phone);
-              setFormNotice(null);
-            }}
-          />
-        ) : null}
 
         {showPaymentMethodPicker && paymentMethods.length > 0 ? (
           <PaymentMethodPicker

@@ -39,10 +39,12 @@ import { CartLineItemRow } from '../components/CartLineItemRow';
 import { CartRecommendationsSection } from '../components/CartRecommendationsSection';
 import { CartScreenHeader } from '../components/CartScreenHeader';
 import { CartShippingDetailsCard } from '../components/CartShippingDetailsCard';
+import { CartPhoneModal } from '../components/CartPhoneModal';
 import { CartOrderSummaryCard } from '../components/CartOrderSummaryCard';
 import { CartSummarySheet } from '../components/CartSummarySheet';
 import { CartVariationSheet, buildCartVariationSelections } from '../components/CartVariationSheet';
 import { useCart } from '../hooks/useCart';
+import { useCartContactPrompt } from '../hooks/useCartContactPrompt';
 import { useCartShipping } from '../hooks/useCartShipping';
 import { isProductHiddenInApp } from '../../products/utils/mobileCatalogPolicy';
 import { useCartCoupon } from '../hooks/useCartCoupon';
@@ -237,6 +239,16 @@ export function CartScreen({ route, navigation }: Props) {
     () => cartHasShippableItems(filteredSelectedCart),
     [filteredSelectedCart],
   );
+
+  const contactPrompt = useCartContactPrompt({
+    enabled: Boolean(authUserId && user?.accessToken) && entries.length > 0,
+    shippingAddress: cartShipping.shippingAddress,
+    requiresShipping: selectedRequiresShipping,
+    isLoadingAddress: cartShipping.isLoadingAuthAddress,
+    addressLoadFailed: Boolean(cartShipping.authAddressError),
+    reloadAddress: cartShipping.reloadAuthAddress,
+    openAddress: cartShipping.openDeliveryDetails,
+  });
 
   const shippingCad = useMemo(
     () =>
@@ -505,7 +517,9 @@ export function CartScreen({ route, navigation }: Props) {
         shippingPending={shippingPending}
         shippingCalculating={shippingCalculating}
         checkoutDisabled={
-          !cartShipping.canProceedToCheckout || selectedItemCount === 0 || selectedHasDigitalItem
+          (!cartShipping.canProceedToCheckout && !contactPrompt.needsPhone) ||
+          selectedItemCount === 0 ||
+          selectedHasDigitalItem
         }
         showAuthGate={showCheckoutAuthGate}
         authGateMessage={
@@ -517,6 +531,10 @@ export function CartScreen({ route, navigation }: Props) {
         onContinueAsGuest={cartShipping.openDeliveryDetails}
         hasFooterTabs
         onCheckout={() => {
+          if (contactPrompt.needsPhone) {
+            contactPrompt.openPhoneModal();
+            return;
+          }
           rootNavigation.navigate('Payment');
         }}
       />
@@ -528,6 +546,17 @@ export function CartScreen({ route, navigation }: Props) {
         onClose={() => cartShipping.setDeliveryAddressSheetVisible(false)}
         onSelectAddress={(address) => cartShipping.selectSavedAddress(address)}
       />
+
+      {contactPrompt.phoneModalVisible && authUserId ? (
+        <CartPhoneModal
+          userId={authUserId}
+          onClose={contactPrompt.closePhoneModal}
+          onSaved={(phone) => {
+            contactPrompt.closePhoneModal();
+            cartShipping.applyPhone(phone);
+          }}
+        />
+      ) : null}
 
       <ShippingOptionsSheet
         visible={cartShipping.shippingOptionsSheetVisible}
