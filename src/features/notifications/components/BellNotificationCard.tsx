@@ -9,6 +9,7 @@ import { formatNotificationTimestamp } from '../utils/formatNotificationTimestam
 import {
   getNotificationOfferLabel,
   getNotificationTitle,
+  isSellerAlert,
 } from '../utils/notificationOfferCart';
 
 interface BellNotificationCardProps {
@@ -17,6 +18,7 @@ interface BellNotificationCardProps {
   onMarkAsRead: (notificationId: string) => void;
   onDelete: (notificationId: string) => void;
   onAddToCart?: (notification: BellNotification) => void;
+  onSendOffer: (notification: BellNotification) => void;
 }
 
 export function BellNotificationCard({
@@ -25,6 +27,7 @@ export function BellNotificationCard({
   onMarkAsRead,
   onDelete,
   onAddToCart,
+  onSendOffer,
 }: BellNotificationCardProps) {
   const isUnread = !notification.isRead;
   const imageUri = notification.product?.image?.trim();
@@ -70,6 +73,10 @@ export function BellNotificationCard({
           <Ionicons name="trash-outline" size={18} color={colors.error} />
         </Pressable>
       </View>
+
+      {isSellerAlert(notification) ? (
+        <AppButton label="Send offer" variant="outline" onPress={() => onSendOffer(notification)} />
+      ) : null}
 
       {notification.product?.id && onAddToCart ? (
         <AppButton

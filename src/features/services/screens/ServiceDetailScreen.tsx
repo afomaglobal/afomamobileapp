@@ -875,6 +875,8 @@ export function ServiceDetailScreen({ navigation, route }: Props) {
 
                       onSharePress: handleSharePress,
 
+                      wishlistProductId: service._id,
+
                     }
 
                   : null

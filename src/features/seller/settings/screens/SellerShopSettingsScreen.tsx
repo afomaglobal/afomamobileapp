@@ -1,11 +1,9 @@
-import { useState } from 'react';
 import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorState } from '../../../../components/ecommerce/ErrorState';
 import { AppButton } from '../../../../components/ui/AppButton';
-import { AppCard } from '../../../../components/ui/AppCard';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../design-system';
 import { AdminSettingsDetailHero } from '../../../admin/settings/components/AdminSettingsDetailHero';
@@ -14,10 +12,8 @@ import { AdminSettingsHubSection } from '../../../admin/settings/components/Admi
 import type { SellerStackParamList } from '../../../../app/navigation/sellerTypes';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { useRequireSeller } from '../../hooks/useRequireSeller';
-import { SellerAbandonedCartEmailModal } from '../components/SellerAbandonedCartEmailModal';
-import { SellerAbandonedCartSettingCard } from '../components/SellerAbandonedCartSettingCard';
+import { SellerOffersSettingCard } from '../components/SellerOffersSettingCard';
 import { SellerShopVisibilityCard } from '../components/SellerShopVisibilityCard';
-import { useSellerAbandonedCartEmail } from '../hooks/useSellerAbandonedCartEmail';
 import { useSellerShopVisibility } from '../hooks/useSellerShopVisibility';
 import {
   getSellerShopDisplayName,
@@ -47,9 +43,8 @@ function ActionErrorBanner({
   );
 }
 
-export function SellerShopSettingsScreen(_props: Props) {
+export function SellerShopSettingsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const [emailModalVisible, setEmailModalVisible] = useState(false);
   const { isAuthorized, sellerId } = useRequireSeller(RETURN_TO);
 
   const {
@@ -63,15 +58,6 @@ export function SellerShopSettingsScreen(_props: Props) {
     reload,
     clearUpdateError,
   } = useSellerShopVisibility(isAuthorized ? sellerId : undefined);
-
-  const {
-    isSending,
-    sendError,
-    successMessage,
-    sendAbandonedCartEmail,
-    clearSendError,
-    clearSuccessMessage,
-  } = useSellerAbandonedCartEmail(isAuthorized ? sellerId : undefined);
 
   const handleVisibilityChange = (nextVisible: boolean) => {
     if (isUpdating) {
@@ -99,28 +85,6 @@ export function SellerShopSettingsScreen(_props: Props) {
     }
 
     void setShopVisibility(true);
-  };
-
-  const handleOpenEmailModal = () => {
-    clearSendError();
-    clearSuccessMessage();
-    setEmailModalVisible(true);
-  };
-
-  const handleCloseEmailModal = () => {
-    if (isSending) {
-      return;
-    }
-
-    setEmailModalVisible(false);
-    clearSendError();
-  };
-
-  const handleSendAbandonedCartEmail = async (eventId: string, couponCode: string) => {
-    const didSend = await sendAbandonedCartEmail(eventId, couponCode);
-    if (didSend) {
-      setEmailModalVisible(false);
-    }
   };
 
   if (!isAuthorized) {
@@ -162,16 +126,8 @@ export function SellerShopSettingsScreen(_props: Props) {
         />
 
         <AppText variant="bodySmall" color="textSecondary" style={styles.lead}>
-          Manage shop visibility and send abandoned-cart recovery emails.
+          Manage shop visibility and send offers to interested buyers.
         </AppText>
-
-        {successMessage ? (
-          <AppCard variant="flat" style={styles.successBanner}>
-            <AppText variant="bodySmall" color="success">
-              {successMessage}
-            </AppText>
-          </AppCard>
-        ) : null}
 
         {updateError ? (
           <ActionErrorBanner message={updateError} onDismiss={clearUpdateError} />
@@ -198,21 +154,11 @@ export function SellerShopSettingsScreen(_props: Props) {
             </AdminSettingsHubSection>
 
             <AdminSettingsHubSection title="Customer outreach">
-              <SellerAbandonedCartSettingCard onPress={handleOpenEmailModal} />
+              <SellerOffersSettingCard onPress={() => navigation.navigate('SellerOffers')} />
             </AdminSettingsHubSection>
           </>
         )}
       </ScrollView>
-
-      <SellerAbandonedCartEmailModal
-        visible={emailModalVisible}
-        isSending={isSending}
-        errorMessage={sendError}
-        onClose={handleCloseEmailModal}
-        onSubmit={(eventId, couponCode) => {
-          void handleSendAbandonedCartEmail(eventId, couponCode);
-        }}
-      />
     </>
   );
 }
@@ -236,9 +182,6 @@ const styles = StyleSheet.create({
   },
   lead: {
     marginTop: -spacing.md,
-  },
-  successBanner: {
-    marginTop: -spacing.sm,
   },
   actionErrorBanner: {
     flexDirection: 'row',

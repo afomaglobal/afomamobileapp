@@ -104,6 +104,7 @@ export type ShoppingStackParamList = {
   PrivacyPolicy: undefined;
   NotificationPreferences: undefined;
   BellNotifications: undefined;
+  Wishlist: undefined;
   OrderDetail: {
     orderId: string;
     initialOrder?: OrderSummary;

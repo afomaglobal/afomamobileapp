@@ -19,9 +19,9 @@ import {
   ListingTypeCornerBadge,
   ListingTypeImageCaption,
 } from '../../features/products/components/ListingTypeBadge';
+import { ProductHeart } from '../../features/wishlist/components/ProductHeart';
 import { ProductPrice } from './ProductPrice';
 import { Rating } from './Rating';
-import { WishlistButton } from './WishlistButton';
 
 type ProductCardVariant = 'default' | 'elevated';
 type ProductCardLayout = 'default' | 'marketplace' | 'shop';
@@ -36,9 +36,6 @@ export interface ProductCardProps {
   variant?: ProductCardVariant;
   layout?: ProductCardLayout;
   showSeller?: boolean;
-  showWishlist?: boolean;
-  isWishlisted?: boolean;
-  onWishlistPress?: (product: Product) => void;
   badgeLabel?: string;
   showRating?: boolean;
   rating?: number;
@@ -53,9 +50,6 @@ export function ProductCard({
   variant = 'default',
   layout = 'default',
   showSeller = false,
-  showWishlist = false,
-  isWishlisted = false,
-  onWishlistPress,
   badgeLabel,
   showRating = false,
   rating,
@@ -113,13 +107,9 @@ export function ProductCard({
         <ListingTypeCornerBadge product={product} />
         <ListingTypeImageCaption product={product} />
 
-        {showWishlist && onWishlistPress ? (
+        {product._id ? (
           <View style={styles.wishlistWrap}>
-            <WishlistButton
-              isActive={isWishlisted}
-              onPress={() => onWishlistPress(product)}
-              size="sm"
-            />
+            <ProductHeart productId={product._id} />
           </View>
         ) : null}
       </View>
@@ -307,7 +297,7 @@ const styles = StyleSheet.create({
   },
   wishlistWrap: {
     position: 'absolute',
-    top: spacing.sm,
+    bottom: spacing.sm,
     right: spacing.sm,
   },
   content: {

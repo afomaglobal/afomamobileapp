@@ -28,6 +28,7 @@ import { SellerShopScreen } from '../../features/shop/screens/SellerShopScreen';
 import { ServicesHubScreen } from '../../features/services/screens/ServicesHubScreen';
 import { ServiceSubcategoryScreen } from '../../features/services/screens/ServiceSubcategoryScreen';
 import { ServiceDetailScreen } from '../../features/services/screens/ServiceDetailScreen';
+import { WishlistScreen } from '../../features/wishlist/screens/WishlistScreen';
 import { MainTabNavigator } from './MainTabNavigator';
 import type { ShoppingStackParamList } from './types';
 
@@ -127,6 +128,7 @@ export function ShoppingNavigator() {
         component={BellNotificationsScreen}
         options={{ title: 'Notifications' }}
       />
+      <Stack.Screen name="Wishlist" component={WishlistScreen} options={{ title: 'Wishlist' }} />
       <Stack.Screen name="OrderDetail" component={OrderDetailScreen} options={{ title: 'Order Details' }} />
     </Stack.Navigator>
   );

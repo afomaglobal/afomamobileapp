@@ -4,6 +4,7 @@ import type { ComponentProps } from 'react';
 export type AccountMenuIconName =
   | 'account-details'
   | 'orders'
+  | 'wishlist'
   | 'addresses'
   | 'referral-earnings'
   | 'messages'
@@ -15,6 +16,7 @@ export type AccountMenuIconName =
   | 'shop-settings'
   | 'seller-earnings'
   | 'coupons'
+  | 'offers'
   | 'attributes'
   | 'reviews'
   | 'admin-dashboard'
@@ -38,6 +40,7 @@ export type AccountMenuIconName =
 const ICON_MAP: Record<AccountMenuIconName, ComponentProps<typeof Ionicons>['name']> = {
   'account-details': 'person-outline',
   orders: 'bag-outline',
+  wishlist: 'heart-outline',
   addresses: 'location-outline',
   'referral-earnings': 'gift-outline',
   messages: 'chatbubbles-outline',
@@ -49,6 +52,7 @@ const ICON_MAP: Record<AccountMenuIconName, ComponentProps<typeof Ionicons>['nam
   'shop-settings': 'settings-outline',
   'seller-earnings': 'cash-outline',
   coupons: 'gift-outline',
+  offers: 'pricetag-outline',
   attributes: 'options-outline',
   reviews: 'star-outline',
   'admin-dashboard': 'grid-outline',

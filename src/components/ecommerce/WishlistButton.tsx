@@ -26,6 +26,7 @@ export function WishlistButton({
       accessibilityLabel={isActive ? 'Remove from wishlist' : 'Add to wishlist'}
       accessibilityState={{ selected: isActive, disabled }}
       disabled={disabled}
+      hitSlop={6}
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,

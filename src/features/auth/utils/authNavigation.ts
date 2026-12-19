@@ -76,6 +76,7 @@ export const authReturnTo = {
   termsConditions: (): AuthReturnTo => ({ kind: 'screen', name: 'TermsConditions' }),
   notificationPreferences: (): AuthReturnTo => ({ kind: 'screen', name: 'NotificationPreferences' }),
   bellNotifications: (): AuthReturnTo => ({ kind: 'screen', name: 'BellNotifications' }),
+  wishlist: (): AuthReturnTo => ({ kind: 'screen', name: 'Wishlist' }),
   adminDashboard: (): AuthReturnTo => ({ kind: 'root', name: 'Admin', screen: 'AdminDashboard' }),
   adminListingManagement: (): AuthReturnTo => ({
     kind: 'root',
@@ -343,6 +344,7 @@ export const authReturnTo = {
   }),
   sellerOrders: (): AuthReturnTo => ({ kind: 'root', name: 'Seller', screen: 'SellerOrders' }),
   sellerShippingConfig: (): AuthReturnTo => ({ kind: 'root', name: 'Seller', screen: 'SellerShippingConfig' }),
+  sellerOffers: (): AuthReturnTo => ({ kind: 'root', name: 'Seller', screen: 'SellerOffers' }),
   sellerCoupons: (): AuthReturnTo => ({ kind: 'root', name: 'Seller', screen: 'SellerCoupons' }),
   sellerCouponDetail: (couponId: string, initialCoupon?: SellerCoupon): AuthReturnTo => ({
     kind: 'root',

@@ -171,7 +171,6 @@ export function SellerShopScreen({ route, navigation }: Props) {
           emptyMessage="No products listed in this shop yet."
           cardLayout="shop"
           showSeller={false}
-          showWishlist={false}
           scrollEnabled={false}
           nestedInList
           ListFooterComponent={
@@ -199,7 +198,6 @@ export function SellerShopScreen({ route, navigation }: Props) {
           emptyMessage="This shop has no bookable services yet."
           cardLayout="shop"
           showSeller={false}
-          showWishlist={false}
           scrollEnabled={false}
           nestedInList
         />

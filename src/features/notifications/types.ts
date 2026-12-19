@@ -20,6 +20,8 @@ export interface BellNotificationCoupon extends AppliedCoupon {
 export interface BellNotification {
   _id: string;
   userId?: string;
+  /** Sellers: 'wishlist_saved' | 'cart_waiting'. Buyers: 'seller_offer'. Missing on older ones. */
+  type?: string;
   product?: BellNotificationProduct;
   couponId?: BellNotificationCoupon | string;
   isRead?: boolean;

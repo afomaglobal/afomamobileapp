@@ -40,6 +40,7 @@ export type SellerStackParamList = {
     couponId?: string;
     initialCoupon?: SellerCoupon;
   };
+  SellerOffers: undefined;
   SellerAttributes: undefined;
   SellerEarnings: { payoutStatus?: 'Pending' | 'Paid' } | undefined;
   SellerEarningDetail: {

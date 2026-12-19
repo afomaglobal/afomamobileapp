@@ -645,6 +645,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
                   onBackPress: () => navigation.goBack(),
                   onMessagePress: showSellerMessage ? handleMessageSeller : undefined,
                   onSharePress: handleSharePress,
+                  wishlistProductId: product._id,
                 }
               : null
           }

@@ -5,6 +5,7 @@ import { getErrorMessage } from '../../../services/api/errors';
 import { navigateToCartTab } from '../../../app/navigation/shoppingNavigation';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { ShoppingStackParamList } from '../../../app/navigation/types';
+import { navigateToCatalogListing } from '../../services/utils/serviceDetailNavigation';
 import type { BellNotification } from '../types';
 import { addNotificationOfferToCart } from '../utils/notificationOfferCart';
 
@@ -40,8 +41,12 @@ export function useNotificationOfferActions({
         await markAsRead(notification._id);
 
         const userInfo = (await getStoredUserPricingInfo()) ?? { country: 'CA' };
-        await addNotificationOfferToCart(notification, userId, userInfo);
-        navigateToCartTab(navigation);
+        const toChoose = await addNotificationOfferToCart(notification, userId, userInfo);
+        if (toChoose) {
+          navigateToCatalogListing(navigation, toChoose);
+        } else {
+          navigateToCartTab(navigation);
+        }
       } catch (caught) {
         setActionError(getErrorMessage(caught, 'Could not add this offer to your cart'));
       } finally {

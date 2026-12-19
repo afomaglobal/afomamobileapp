@@ -23,6 +23,7 @@ import { SellerShippingConfigScreen } from '../../features/seller/shipping/scree
 import { SellerCouponsScreen } from '../../features/seller/coupons/screens/SellerCouponsScreen';
 import { SellerCouponDetailScreen } from '../../features/seller/coupons/screens/SellerCouponDetailScreen';
 import { SellerCouponFormScreen } from '../../features/seller/coupons/screens/SellerCouponFormScreen';
+import { SellerOffersScreen } from '../../features/seller/offers/screens/SellerOffersScreen';
 import { SellerAttributesScreen } from '../../features/seller/attributes/screens/SellerAttributesScreen';
 import { SellerEarningDetailScreen } from '../../features/seller/earnings/screens/SellerEarningDetailScreen';
 import { SellerEarningsScreen } from '../../features/seller/earnings/screens/SellerEarningsScreen';
@@ -188,6 +189,7 @@ export function SellerNavigator() {
           title: route.params?.couponId ? 'Edit Coupon' : 'Add Coupon',
         })}
       />
+      <Stack.Screen name="SellerOffers" component={SellerOffersScreen} options={{ title: 'Offers' }} />
       <Stack.Screen
         name="SellerAttributes"
         component={SellerAttributesScreen}

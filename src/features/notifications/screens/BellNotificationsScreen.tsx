@@ -1,7 +1,7 @@
 import { FlatList, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useCallback } from 'react';
-import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorState } from '../../../components/ecommerce/ErrorState';
@@ -10,7 +10,8 @@ import {
   marketplaceScrollProps,
   useMarketplaceScrollHandler,
 } from '../../../app/navigation/marketplaceChrome';
-import type { ShoppingStackParamList } from '../../../app/navigation/types';
+import { navigateToSellerScreen } from '../../../app/navigation/sellerNavigation';
+import type { RootStackParamList, ShoppingStackParamList } from '../../../app/navigation/types';
 import { colors, spacing } from '../../../design-system';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { resolveAuthUserId } from '../../auth/utils/resolveAuthUserId';
@@ -26,6 +27,7 @@ const RETURN_TO = authReturnTo.bellNotifications();
 
 export function BellNotificationsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const onMarketplaceScroll = useMarketplaceScrollHandler();
   const { isAuthorized } = useRequireAuth(RETURN_TO);
   const { user } = useAuth();
@@ -109,6 +111,10 @@ export function BellNotificationsScreen({ navigation }: Props) {
           isAddingToCart={addingNotificationId === item._id}
           onMarkAsRead={(notificationId) => void markAsRead(notificationId)}
           onDelete={(notificationId) => void removeNotification(notificationId)}
+          onSendOffer={(notification) => {
+            void markAsRead(notification._id);
+            navigateToSellerScreen(rootNavigation, 'SellerOffers');
+          }}
           onAddToCart={item.product?.id ? (notification) => void addOfferToCart(notification) : undefined}
         />
       )}

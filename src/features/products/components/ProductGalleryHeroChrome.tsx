@@ -8,9 +8,11 @@ import { MessageIcon } from '../../../components/ui/MessageIcon';
 
 import { ShareIcon } from '../../../components/ui/ShareIcon';
 
-import { layout, shadows, spacing } from '../../../design-system';
+import { colors, layout, shadows, spacing } from '../../../design-system';
 
 import type { PdpTheme } from '../../../design-system/pdpTheme';
+
+import { useWishlist } from '../../wishlist/useWishlist';
 
 
 
@@ -23,6 +25,9 @@ export interface ProductGalleryHeroChromeProps {
   onSharePress?: () => void;
 
   onMessagePress?: () => void;
+
+  /** Shows a heart that saves this product to the wishlist. */
+  wishlistProductId?: string;
 
   /** When the gallery already applies safe-area padding, pass a small offset only. */
   overlayTop?: number;
@@ -75,6 +80,8 @@ export function ProductGalleryHeroChrome({
 
   onMessagePress,
 
+  wishlistProductId,
+
   overlayTop,
 
 }: ProductGalleryHeroChromeProps) {
@@ -82,6 +89,10 @@ export function ProductGalleryHeroChrome({
   const insets = useSafeAreaInsets();
 
   const iconColor = theme.textPrimary;
+
+  const { isSaved, toggle } = useWishlist();
+
+  const saved = isSaved(wishlistProductId);
 
   const top = overlayTop ?? insets.top + spacing.xs;
 
@@ -96,6 +107,19 @@ export function ProductGalleryHeroChrome({
       </OverlayIconButton>
 
       <View style={styles.topActions}>
+        {wishlistProductId ? (
+          <OverlayIconButton
+            theme={theme}
+            onPress={() => void toggle(wishlistProductId)}
+            accessibilityLabel={saved ? 'Remove from wishlist' : 'Add to wishlist'}
+          >
+            <Ionicons
+              name={saved ? 'heart' : 'heart-outline'}
+              size={20}
+              color={saved ? colors.error : iconColor}
+            />
+          </OverlayIconButton>
+        ) : null}
         {onMessagePress ? (
           <OverlayIconButton theme={theme} onPress={onMessagePress} accessibilityLabel="Message seller">
             <MessageIcon color={iconColor} size={18} />
