@@ -31,7 +31,11 @@ import {
   deliveryAddressToFormValues,
   emptySavedAddressFormValues,
 } from '../types/deliveryAddress';
-import { validateSavedAddressForm, formatDeliveryAddressLine } from '../utils/deliveryAddressDisplay';
+import {
+  formatDeliveryAddressLine,
+  isUsablePhone,
+  validateSavedAddressForm,
+} from '../utils/deliveryAddressDisplay';
 
 export interface DeliveryAddressSheetProps {
   visible: boolean;
@@ -192,8 +196,8 @@ export function DeliveryAddressSheet({
     user?.moNumber ||
     ''
   ).trim();
-  const needsPhone = Boolean(selectedAddress) && knownPhone.replace(/D/g, '').length < 7;
-  const phoneIsValid = phoneInput.replace(/D/g, '').length >= 7;
+  const needsPhone = Boolean(selectedAddress) && !isUsablePhone(knownPhone);
+  const phoneIsValid = isUsablePhone(phoneInput);
 
   const handleUseAddress = async () => {
     if (!selectedAddress || (needsPhone && !phoneIsValid)) {

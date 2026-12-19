@@ -31,6 +31,7 @@ import { useAuth } from '../../auth/hooks/useAuth';
 import { authReturnTo } from '../../auth/utils/authNavigation';
 import { useRequireCheckoutAccess } from '../hooks/useRequireCheckoutAccess';
 import { resolveAuthUserId } from '../../auth/utils/resolveAuthUserId';
+import { resolveBackendUserDocumentId } from '../../auth/utils/resolveBackendUserDocumentId';
 import { useCart } from '../../cart/hooks/useCart';
 import { useClearCartOnSuccessfulCheckout } from '../../cart/hooks/useClearCartOnSuccessfulCheckout';
 import { useAppliedCoupon } from '../../cart/hooks/useAppliedCoupon';
@@ -42,6 +43,7 @@ import {
   resolveCartShippingOptions,
 } from '../../cart/utils/resolveCartShipping';
 import { resolveWebParityShippingTotal } from '../utils/buildCheckoutOrderPayload';
+import { CheckoutPhoneCard } from '../components/CheckoutPhoneCard';
 import { CheckoutStepIndicator } from '../components/CheckoutStepIndicator';
 import { CheckoutProcessingLoader } from '../components/CheckoutProcessingLoader';
 import { PaymentEditCartLink } from '../components/PaymentEditCartLink';
@@ -68,6 +70,7 @@ import {
 import { useGuestCheckoutIdentity } from '../hooks/useGuestCheckoutIdentity';
 import type { CheckoutOrderParams } from '../utils/buildCheckoutOrderPayload';
 import { useCheckoutQuote } from '../hooks/useCheckoutQuote';
+import { isUsablePhone } from '../utils/deliveryAddressDisplay';
 import { maskEmail } from '../utils/maskEmail';
 import { resolveCapturedOrderId } from '../utils/resolveCapturedOrderId';
 import {
@@ -118,7 +121,11 @@ function PaymentScreenBody({ route }: Props) {
   const { cart, entries, isLoading, error, retry, totalShippingRate, fetchedShippingRate } =
     useCart();
   const { appliedCoupon, removeAppliedCoupon } = useAppliedCoupon(authUserId);
-  const { shippingAddress } = useCheckoutShippingAddress(user);
+  const { shippingAddress, updateField, isLoadingAuthAddress } = useCheckoutShippingAddress(user);
+  const accountId = resolveBackendUserDocumentId(user);
+  // A service booking asks for no delivery address, so this may be the first time we need a phone.
+  const needsPhone =
+    isAuthenticated && !isLoadingAuthAddress && !isUsablePhone(shippingAddress.phone);
   const { resolveIdentityForAddress, establishGuestCheckout, isEstablishingGuest, guestError } =
     useGuestCheckoutIdentity(user);
   const checkoutPayment = useCheckoutPayment();
@@ -684,6 +691,16 @@ function PaymentScreenBody({ route }: Props) {
       >
         <PaymentEditCartLink onPress={() => navigateToCartTab(navigation)} />
 
+        {needsPhone && accountId ? (
+          <CheckoutPhoneCard
+            userId={accountId}
+            onSaved={(phone) => {
+              updateField('phone', phone);
+              setFormNotice(null);
+            }}
+          />
+        ) : null}
+
         {showPaymentMethodPicker && paymentMethods.length > 0 ? (
           <PaymentMethodPicker
             methods={paymentMethods}
@@ -755,7 +772,8 @@ function PaymentScreenBody({ route }: Props) {
             totals.displayTotal == null ||
             paymentFlowActive ||
             isProcessing ||
-            isEstablishingGuest
+            isEstablishingGuest ||
+            needsPhone
           }
           continueLoading={isPrePaymentProcessing && !isPayPalBrowserPending}
           continueLoadingLabel="Processing…"

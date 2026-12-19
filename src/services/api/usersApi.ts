@@ -98,6 +98,15 @@ export async function updateUserAddresses(
   );
 }
 
+export async function updateUserPhone(userId: string, phone: string): Promise<UserProfileResponse> {
+  return apiPut<UserProfileResponse>(
+    `/users/${encodeURIComponent(userId)}`,
+    { phone },
+    await privateAuthConfig(),
+    'Failed to save your phone number',
+  );
+}
+
 export async function updateUserProfile(
   userId: string,
   body: UpdateUserProfileRequest,
