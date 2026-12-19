@@ -561,7 +561,7 @@ const styles = StyleSheet.create({
   more: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   flex: { flex: 1 },
   notice: { gap: spacing.xs, padding: spacing.md, borderRadius: radius.medium, borderWidth: 1 },
-  noticeWarning: { borderColor: '#FBBF24', backgroundColor: '#FFFBEB' },
+  noticeWarning: { borderColor: colors.warning, backgroundColor: colors.warningBg },
   noticeError: { borderColor: colors.errorBorder, backgroundColor: colors.errorBg },
   noticeInfo: { borderColor: colors.border, backgroundColor: colors.primarySoft },
   reviewRow: { flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.xs },

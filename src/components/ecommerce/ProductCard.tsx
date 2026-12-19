@@ -99,7 +99,7 @@ export function ProductCard({
           <View style={styles.badgeWrap}>
             <AppBadge
               label={resolvedBadge}
-              variant={outOfStock ? 'neutral' : isShop ? 'warning' : 'success'}
+              variant={outOfStock ? 'neutral' : resolvedBadge === 'Sale' ? 'sale' : isShop ? 'warning' : 'success'}
             />
           </View>
         ) : null}

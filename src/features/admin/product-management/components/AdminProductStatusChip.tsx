@@ -25,7 +25,7 @@ const TONE_STYLES: Record<
     color: colors.primary,
   },
   warning: {
-    backgroundColor: '#FEF3C7',
+    backgroundColor: colors.warningBg,
     color: colors.warningText,
   },
   danger: {

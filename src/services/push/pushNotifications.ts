@@ -11,6 +11,7 @@ import {
 import { ApiError } from '../api/errors';
 import { registerExpoPushToken, unregisterExpoPushToken } from './pushApi';
 import { isPhysicalDevice, isPushNativeAvailable, getPushUnsupportedReason } from './pushNativeSupport';
+import { colors } from '../../design-system';
 
 const GATEWAY_RETRY_STATUSES = new Set([502, 503, 504]);
 
@@ -198,7 +199,7 @@ async function ensureAndroidNotificationChannels(Notifications: NotificationsMod
     name: 'Chat messages',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
-    lightColor: '#EA580C',
+    lightColor: colors.primary,
     sound: 'default',
   });
 
@@ -206,7 +207,7 @@ async function ensureAndroidNotificationChannels(Notifications: NotificationsMod
     name: 'Offers & promotions',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
-    lightColor: '#EA580C',
+    lightColor: colors.primary,
     sound: 'default',
   });
 
@@ -214,7 +215,7 @@ async function ensureAndroidNotificationChannels(Notifications: NotificationsMod
     name: 'Order updates',
     importance: Notifications.AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
-    lightColor: '#EA580C',
+    lightColor: colors.primary,
     sound: 'default',
   });
 }

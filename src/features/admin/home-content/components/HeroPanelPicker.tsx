@@ -21,7 +21,7 @@ export interface HeroPanelPickerProps {
 function Swatch({ hex, checked }: { hex: string; checked: boolean }) {
   return (
     <View style={[styles.swatch, { backgroundColor: hex }]}>
-      {checked ? <Ionicons name="checkmark" size={12} color="#FFFFFF" /> : null}
+      {checked ? <Ionicons name="checkmark" size={12} color={colors.surfaceWhite} /> : null}
     </View>
   );
 }

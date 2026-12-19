@@ -1,3 +1,5 @@
+import { colors } from '../../../design-system';
+
 const PAYPAL_DISABLE_FUNDING = 'paylater,card,venmo,credit,ideal,sepa';
 
 function escapeHtml(value: string): string {
@@ -33,10 +35,10 @@ export function buildPayPalCheckoutHtml(params: {
         margin: 0;
         padding: 16px;
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-        background: #fff7ed;
+        background: ${colors.background};
       }
       #status {
-        color: #64748b;
+        color: ${colors.textMuted};
         font-size: 14px;
         margin-bottom: 12px;
         text-align: center;

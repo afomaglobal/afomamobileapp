@@ -3,6 +3,7 @@ import { ActivityIndicator, Modal, Pressable, StyleSheet, Text, View } from 'rea
 
 import { OtpInput } from '../../auth/components/AuthForm';
 import { isCompleteOtp } from '../../auth/utils/otp';
+import { colors } from '../../../design-system';
 
 export interface GuestCheckoutOtpModalProps {
   visible: boolean;
@@ -57,7 +58,7 @@ export function GuestCheckoutOtpModal({
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
           {isSubmitting ? (
-            <ActivityIndicator color="#EA580C" style={styles.loader} />
+            <ActivityIndicator color={colors.primary} style={styles.loader} />
           ) : null}
 
           <Pressable style={styles.secondaryButton} onPress={onClose} disabled={isSubmitting}>
@@ -76,7 +77,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: colors.background,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 24,
@@ -85,17 +86,17 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#172554',
+    color: colors.textPrimary,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 14,
-    color: '#475569',
+    color: colors.textSecondary,
     textAlign: 'center',
     lineHeight: 20,
   },
   errorText: {
-    color: '#B91C1C',
+    color: colors.error,
     fontSize: 14,
     textAlign: 'center',
   },
@@ -107,7 +108,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   secondaryButtonText: {
-    color: '#475569',
+    color: colors.textSecondary,
     fontSize: 15,
     fontWeight: '600',
   },

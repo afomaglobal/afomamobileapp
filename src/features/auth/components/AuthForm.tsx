@@ -188,12 +188,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   buttonPrimary: {
-    backgroundColor: '#EA580C',
+    backgroundColor: colors.primary,
   },
   buttonSecondary: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: '#EA580C',
+    borderColor: colors.primary,
   },
   buttonDisabled: {
     opacity: 0.6,
@@ -202,15 +202,15 @@ const styles = StyleSheet.create({
     opacity: 0.85,
   },
   buttonText: {
-    color: '#FFFFFF',
+    color: colors.surfaceWhite,
     fontSize: 16,
     fontWeight: '600',
   },
   buttonTextSecondary: {
-    color: '#EA580C',
+    color: colors.primary,
   },
   errorText: {
-    color: '#DC2626',
+    color: colors.error,
     fontSize: 14,
     textAlign: 'center',
     marginTop: 8,

@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   imageWrap: {
     width: '100%',
     aspectRatio: 16 / 10,
-    backgroundColor: '#FFEDD5',
+    backgroundColor: colors.surfaceSecondary,
   },
   noImage: {
     flex: 1,
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   title: {
-    color: '#FFFFFF',
+    color: colors.surfaceWhite,
   },
   faded: {
     opacity: 0.5,
@@ -91,7 +91,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: radius.medium,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surfaceWhite,
   },
   ctaSecondary: {
     paddingHorizontal: spacing.sm,
@@ -104,6 +104,6 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   white: {
-    color: '#FFFFFF',
+    color: colors.surfaceWhite,
   },
 });

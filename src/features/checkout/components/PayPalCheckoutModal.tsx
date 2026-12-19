@@ -237,7 +237,7 @@ export function PayPalCheckoutModal({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: colors.background,
   },
   header: {
     flexDirection: 'row',
@@ -246,10 +246,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: '#FED7AA',
+    borderBottomColor: colors.border,
   },
   title: {
-    color: '#172554',
+    color: colors.textPrimary,
     fontWeight: '700',
   },
   close: {
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
   },
   webview: {
     flex: 1,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: colors.background,
   },
   loadingOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -265,7 +265,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: colors.background,
     zIndex: 2,
   },
   processingOverlay: {
@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.xl,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: colors.background,
   },
   processingTitle: {
     color: colors.textPrimary,

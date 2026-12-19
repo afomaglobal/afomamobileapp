@@ -413,7 +413,7 @@ const styles = StyleSheet.create({
   overlay: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(15, 23, 42, 0.35)',
+    backgroundColor: 'rgba(28, 27, 46, 0.35)',
   },
   backdrop: {
     flex: 1,

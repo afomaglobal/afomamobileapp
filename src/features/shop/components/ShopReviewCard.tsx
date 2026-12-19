@@ -41,7 +41,7 @@ export function ShopReviewCard({ review }: ShopReviewCardProps) {
             <Rating
               value={getReviewRating(review)}
               size="sm"
-              starFilledColor="#EAB308"
+              starFilledColor={colors.star}
               starEmptyColor={colors.borderStrong}
             />
           </View>

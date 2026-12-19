@@ -51,7 +51,8 @@ export function AppButton({
         styles[`variant_${variant}`],
         fullWidth && styles.fullWidth,
         pressed && !isDisabled && styles.pressed,
-        isDisabled && styles.disabled,
+        loading && styles.loading,
+        disabled && !loading && styles.disabled,
         style,
       ]}
       {...pressableProps}
@@ -61,7 +62,7 @@ export function AppButton({
           color={variant === 'primary' || variant === 'secondary' ? colors.textInverse : colors.primary}
         />
       ) : (
-        <Text style={[styles.label, styles[`label_${variant}`], labelStyle]}>{label}</Text>
+        <Text style={[styles.label, styles[`label_${variant}`], labelStyle, disabled && styles.label_disabled]}>{label}</Text>
       )}
     </Pressable>
   );
@@ -86,8 +87,12 @@ const styles = StyleSheet.create({
   pressed: {
     opacity: 0.92,
   },
-  disabled: {
+  loading: {
     opacity: 0.55,
+  },
+  disabled: {
+    backgroundColor: colors.disabledBg,
+    borderColor: colors.disabledBg,
   },
   size_md: {
     minHeight: 44,
@@ -118,6 +123,9 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.button,
+  },
+  label_disabled: {
+    color: colors.disabledText,
   },
   label_primary: {
     color: colors.textInverse,

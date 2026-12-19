@@ -280,7 +280,7 @@ function CheckoutScreenBody(_props: Props) {
   if (!isAuthorized) {
     return (
       <View style={styles.centeredState}>
-        <ActivityIndicator size="large" color="#EA580C" />
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -288,7 +288,7 @@ function CheckoutScreenBody(_props: Props) {
   if (isLoading) {
     return (
       <View style={styles.centeredState}>
-        <ActivityIndicator size="large" color="#EA580C" />
+        <ActivityIndicator size="large" color={colors.primary} />
         <Text style={styles.stateText}>Loading checkout...</Text>
       </View>
     );
@@ -371,7 +371,7 @@ function CheckoutScreenBody(_props: Props) {
           onPress={() => void handlePayWithPayPalPress()}
         >
           {isCapturing ? (
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={colors.surfaceWhite} />
           ) : (
             <Text style={styles.payPalButtonText}>Pay with PayPal</Text>
           )}
@@ -494,7 +494,7 @@ function CheckoutScreenBody(_props: Props) {
               onPress={() => void handlePlaceOrderPress()}
             >
               {isPlacingOrder || isEstablishingGuest ? (
-                <ActivityIndicator color="#FFFFFF" />
+                <ActivityIndicator color={colors.surfaceWhite} />
               ) : (
                 <Text style={styles.placeOrderButtonText}>Place Order</Text>
               )}
@@ -511,7 +511,7 @@ function CheckoutScreenBody(_props: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: colors.background,
   },
   listContent: {
     padding: 16,
@@ -529,15 +529,15 @@ const styles = StyleSheet.create({
   guestBanner: {
     padding: 12,
     borderRadius: 10,
-    backgroundColor: '#FFFBEB',
+    backgroundColor: colors.warningBg,
     borderWidth: 1,
-    borderColor: '#FDE68A',
+    borderColor: colors.border,
     gap: 8,
   },
   guestBannerText: {
     fontSize: 14,
     lineHeight: 20,
-    color: '#92400E',
+    color: colors.warningText,
   },
   signInLink: {
     alignSelf: 'flex-start',
@@ -550,22 +550,22 @@ const styles = StyleSheet.create({
   sectionBox: {
     padding: 16,
     borderRadius: 12,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: colors.surfaceWhite,
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: colors.border,
     gap: 12,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#172554',
+    color: colors.textPrimary,
   },
   summaryBox: {
     padding: 16,
     borderRadius: 12,
-    backgroundColor: '#FFEDD5',
+    backgroundColor: colors.surfaceSecondary,
     borderWidth: 1,
-    borderColor: '#FED7AA',
+    borderColor: colors.border,
     gap: 10,
   },
   summaryRow: {
@@ -575,33 +575,33 @@ const styles = StyleSheet.create({
   },
   summaryLabel: {
     fontSize: 15,
-    color: '#475569',
+    color: colors.textSecondary,
   },
   summaryValue: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#172554',
+    color: colors.textPrimary,
   },
   selectedShippingText: {
     fontSize: 13,
-    color: '#64748B',
+    color: colors.textMuted,
     lineHeight: 18,
   },
   totalRow: {
     marginTop: 4,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#FED7AA',
+    borderTopColor: colors.border,
   },
   totalLabel: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#172554',
+    color: colors.textPrimary,
   },
   totalValue: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#EA580C',
+    color: colors.primary,
   },
   noticeBox: {
     padding: 12,
@@ -609,25 +609,25 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   noticeInfo: {
-    backgroundColor: '#FFFBEB',
-    borderColor: '#FDE68A',
+    backgroundColor: colors.warningBg,
+    borderColor: colors.border,
   },
   noticeError: {
-    backgroundColor: '#FEF2F2',
-    borderColor: '#FECACA',
+    backgroundColor: colors.errorBg,
+    borderColor: colors.errorBorder,
   },
   noticeText: {
     fontSize: 14,
     lineHeight: 20,
   },
   noticeTextInfo: {
-    color: '#92400E',
+    color: colors.warningText,
   },
   noticeTextError: {
-    color: '#B91C1C',
+    color: colors.error,
   },
   placeOrderButton: {
-    backgroundColor: '#EA580C',
+    backgroundColor: colors.primary,
     borderRadius: 10,
     minHeight: 50,
     alignItems: 'center',
@@ -637,13 +637,13 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   placeOrderButtonText: {
-    color: '#FFFFFF',
+    color: colors.surfaceWhite,
     fontSize: 16,
     fontWeight: '700',
   },
   disabledNote: {
     fontSize: 13,
-    color: '#64748B',
+    color: colors.textMuted,
     textAlign: 'center',
   },
   successBox: {
@@ -651,9 +651,9 @@ const styles = StyleSheet.create({
     maxWidth: 360,
     padding: 16,
     borderRadius: 12,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: colors.successBg,
     borderWidth: 1,
-    borderColor: '#A7F3D0',
+    borderColor: colors.success,
     gap: 10,
   },
   successDetailRow: {
@@ -666,7 +666,7 @@ const styles = StyleSheet.create({
   paymentSuccessTitle: {
     fontSize: 24,
     fontWeight: '700',
-    color: '#047857',
+    color: colors.success,
     textAlign: 'center',
   },
   payPalButton: {
@@ -682,7 +682,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   payPalButtonText: {
-    color: '#FFFFFF',
+    color: colors.surfaceWhite,
     fontSize: 16,
     fontWeight: '700',
   },
@@ -693,57 +693,57 @@ const styles = StyleSheet.create({
     minWidth: 180,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
-    backgroundColor: '#FFFFFF',
+    borderColor: colors.borderForm,
+    backgroundColor: colors.surfaceWhite,
   },
   secondaryButtonText: {
-    color: '#475569',
+    color: colors.textSecondary,
     fontSize: 15,
     fontWeight: '600',
   },
   successLabel: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#047857',
+    color: colors.success,
     textTransform: 'uppercase',
   },
   successValue: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#172554',
+    color: colors.textPrimary,
   },
   centeredState: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     padding: 24,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: colors.background,
     gap: 12,
   },
   title: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#172554',
+    color: colors.textPrimary,
     textAlign: 'center',
   },
   subtitle: {
     fontSize: 15,
-    color: '#475569',
+    color: colors.textSecondary,
     textAlign: 'center',
     lineHeight: 22,
   },
   stateText: {
     fontSize: 14,
-    color: '#64748B',
+    color: colors.textMuted,
   },
   errorText: {
     fontSize: 14,
-    color: '#B91C1C',
+    color: colors.error,
     textAlign: 'center',
     lineHeight: 20,
   },
   primaryButton: {
-    backgroundColor: '#EA580C',
+    backgroundColor: colors.primary,
     borderRadius: 8,
     paddingVertical: 12,
     paddingHorizontal: 18,
@@ -751,7 +751,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   primaryButtonText: {
-    color: '#FFFFFF',
+    color: colors.surfaceWhite,
     fontSize: 15,
     fontWeight: '600',
   },
