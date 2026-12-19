@@ -1,0 +1,186 @@
+import type { CartLineItem } from '../../../services/types/cart';
+import type { OrderDetail } from '../../../services/types/order';
+import { formatCodeMoney } from '../../../utils/currencyFormat';
+import {
+  calculateOrderItemLineTotal,
+  calculateOrderItemUnitPrice,
+  calculateOrderServiceFees,
+  calculateOrderShippingTotal,
+} from '../../orders/utils/orderPricing';
+import type { SellerOrderDetail } from '../../seller/orders/types/sellerOrder';
+import {
+  calculateSellerOrderLineTotal,
+  getSellerOrderDisplayCurrency,
+} from '../../seller/orders/utils/sellerOrderPricing';
+
+/**
+ * Money on the admin order and commission screens: the seller's own price next to CAD.
+ * Same rules as web (lib/adminOrderMoney.js).
+ */
+
+const cents = (n: unknown) => Math.round((Number(n) || 0) * 100);
+const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
+/** Converted amounts: whole naira, cents elsewhere. */
+const WHOLE_UNIT_CURRENCIES = new Set(['NGN', 'UGX', 'RWF', 'XOF', 'XAF', 'JPY', 'KRW']);
+const roundFor = (n: number, currency: string) =>
+  WHOLE_UNIT_CURRENCIES.has(currency) ? Math.round(n) : round2(n);
+const code = (c: unknown) => String(c || 'CAD').trim().toUpperCase();
+const quantityOf = (line: CartLineItem) => Math.max(1, Number(line.orderQuantiy) || 1);
+
+/**
+ * An order line in CAD: { unit, total }. When the buyer paid in another currency, CAD is only a
+ * conversion, so the total is the rounded unit × quantity (a coupon still shows its real total).
+ * When the buyer paid in CAD, it is exactly what was charged.
+ */
+export function adminOrderLineCad(line: CartLineItem, order: OrderDetail) {
+  const unit = cents(calculateOrderItemUnitPrice(line, order, false));
+  let total = cents(calculateOrderItemLineTotal(line, order, false));
+  const qty = quantityOf(line);
+  if (code(order.currency) !== 'CAD' && Math.abs(unit * qty - total) <= qty) {
+    total = unit * qty;
+  }
+  return { unit: unit / 100, total: total / 100 };
+}
+
+/** CAD summary of an order. Every row is in cents, so the rows always add up to the total. */
+export function adminOrderCadTotals(order: OrderDetail) {
+  const items = (order.cart ?? []).reduce(
+    (sum, line) => sum + cents(adminOrderLineCad(line, order).total),
+    0,
+  );
+  const fees = cents(calculateOrderServiceFees(order, false));
+  const shipping = cents(calculateOrderShippingTotal(order, false));
+  return {
+    items: items / 100,
+    fees: fees / 100,
+    shipping: shipping / 100,
+    total: (items + fees + shipping) / 100,
+  };
+}
+
+interface LinePricing {
+  lineAmount?: number;
+  netAmount?: number;
+}
+
+/** An order line total in the seller's currency, after discounts; null when they list in CAD. */
+export function adminOrderLineSeller(line: CartLineItem, order: OrderDetail) {
+  // One line at a time: an order can hold sellers with different currencies.
+  const single = { ...order, cart: [line] } as unknown as SellerOrderDetail;
+  const currency = code(getSellerOrderDisplayCurrency(single));
+  if (currency === 'CAD') {
+    return null;
+  }
+  let total = calculateSellerOrderLineTotal(line, single);
+  const { pricing } = line as CartLineItem & { pricing?: LinePricing };
+  const priced = order as OrderDetail & { pricingVersion?: number; orderCurrency?: string };
+  if (Number(priced.pricingVersion) === 2 && pricing?.netAmount != null) {
+    const net = Number(pricing.netAmount);
+    const lineAmount = Number(pricing.lineAmount);
+    if (code(priced.orderCurrency) === currency) {
+      total = net;
+    } else if (lineAmount > 0) {
+      total *= net / lineAmount;
+    }
+  }
+  return total > 0 ? { total: roundFor(total, currency), currency } : null;
+}
+
+/** Items of the order in the sellers' currencies, e.g. "NGN 70,000"; "" when all list in CAD. */
+export function adminOrderSellerItemsText(order: OrderDetail): string {
+  const byCurrency: Record<string, number> = {};
+  (order.cart ?? []).forEach((line) => {
+    const local = adminOrderLineSeller(line, order);
+    if (local) {
+      byCurrency[local.currency] = (byCurrency[local.currency] ?? 0) + local.total;
+    }
+  });
+  return Object.entries(byCurrency)
+    .map(([currency, amount]) => formatCodeMoney(amount, currency))
+    .join(' + ');
+}
+
+/** Money fields of a seller commission record. */
+export interface CommissionMoneyRecord {
+  orderId?: { [key: string]: unknown } | string;
+  commissionAmount?: number | string;
+  payoutAmount?: number | string;
+  payoutAmountLocal?: number | null;
+  payoutCurrency?: string;
+  orderCurrency?: string;
+  payoutAmountOrder?: number;
+  commissionAmountOrder?: number;
+}
+
+export interface CommissionLocalAmounts {
+  currency: string;
+  payout: number;
+  commission: number | null;
+}
+
+/**
+ * One seller commission record in the seller's currency. `payout` is the exact amount saved at the
+ * sale; `commission` is what AFOMA keeps, after any affiliate or referral pay.
+ */
+export function commissionLocal(record: CommissionMoneyRecord): CommissionLocalAmounts | null {
+  const currency = code(record.payoutCurrency);
+  const payout = Number(record.payoutAmountLocal);
+  if (record.payoutAmountLocal == null || !Number.isFinite(payout) || currency === 'CAD') {
+    return null;
+  }
+
+  const commissionCad = Number(record.commissionAmount) || 0;
+  const order = record.orderId && typeof record.orderId === 'object' ? record.orderId : undefined;
+  const orderRate = Number(order?.rateCadToOrder);
+  const commissionOrder = Number(record.commissionAmountOrder);
+  const payoutOrder = Number(record.payoutAmountOrder);
+  // Order currency -> seller's currency.
+  const factor =
+    code(record.orderCurrency) === currency
+      ? 1
+      : payoutOrder > 0 && payout > 0
+        ? payout / payoutOrder
+        : null;
+
+  if (record.orderCurrency && factor && orderRate > 0 && Number.isFinite(commissionOrder)) {
+    const fullCad = commissionOrder / orderRate;
+    // Affiliate or referral pay came out of the commission: keep the share AFOMA has left.
+    const partnerPaid = fullCad - commissionCad > 0.01;
+    return {
+      currency,
+      payout,
+      commission: roundFor(
+        commissionOrder * factor * (partnerPaid ? commissionCad / fullCad : 1),
+        currency,
+      ),
+    };
+  }
+
+  const payoutCad = Number(record.payoutAmount);
+  return {
+    currency,
+    payout,
+    commission: payoutCad > 0 ? roundFor((commissionCad * payout) / payoutCad, currency) : null,
+  };
+}
+
+/** Sum of a seller's commission records on one order; null when any has no local amount. */
+export function sumCommissionLocal(records: CommissionMoneyRecord[]): CommissionLocalAmounts | null {
+  const rows = records.map(commissionLocal);
+  const first = rows[0];
+  if (!first) {
+    return null;
+  }
+  const result: CommissionLocalAmounts = { currency: first.currency, payout: 0, commission: 0 };
+  for (const row of rows) {
+    if (!row || row.currency !== first.currency) {
+      return null;
+    }
+    result.payout = round2(result.payout + row.payout);
+    result.commission =
+      result.commission == null || row.commission == null
+        ? null
+        : round2(result.commission + row.commission);
+  }
+  return result;
+}

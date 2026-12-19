@@ -1,3 +1,5 @@
+import type { CommissionLocalAmounts } from '../../utils/adminMoney';
+
 /** Server-side payout status filter — web admin commission parity. */
 export type AdminCommissionPayoutStatusFilter = '' | 'Pending' | 'Paid';
 
@@ -53,6 +55,12 @@ export interface AdminCommissionRecord {
   userId?: AdminCommissionPartyRef;
   commissionAmount?: number | string;
   payoutAmount?: number | string;
+  /** Exact amount owed in the seller's currency, saved at the sale. */
+  payoutAmountLocal?: number | null;
+  payoutCurrency?: string;
+  orderCurrency?: string;
+  payoutAmountOrder?: number;
+  commissionAmountOrder?: number;
   affiliateAmount?: number | string;
   referralAmount?: number | string;
   payoutStatus?: string;
@@ -116,6 +124,8 @@ export interface AdminCommissionDisplayRow {
   isPayout: boolean;
   commissionAmount: number;
   payoutAmount?: number;
+  /** Seller rows: the same amounts in the seller's currency, when it is not CAD. */
+  local?: CommissionLocalAmounts;
   affiliateAmount?: number;
   referralAmount?: number;
   recipientName: string;

@@ -5,6 +5,7 @@ import type {
   AdminCommissionRecipientRoleFilter,
   AdminCommissionRecord,
 } from '../types/adminCommission';
+import { sumCommissionLocal, type CommissionLocalAmounts } from '../../utils/adminMoney';
 import { formatAdminCommissionOrderDisplayId } from './adminCommissionFormatters';
 import { getRawOrderId } from './adminCommissionRecordMerge';
 
@@ -53,6 +54,7 @@ function buildDisplayRow(
     productNames: string;
     commissionAmount: number;
     payoutAmount?: number;
+    local?: CommissionLocalAmounts;
     affiliateAmount?: number;
     referralAmount?: number;
   },
@@ -66,6 +68,7 @@ function buildDisplayRow(
     isPayout: Boolean(source.isPayout),
     commissionAmount: options.commissionAmount,
     payoutAmount: options.payoutAmount,
+    local: options.local,
     affiliateAmount: options.affiliateAmount,
     referralAmount: options.referralAmount,
     recipientName: options.recipientName,
@@ -156,6 +159,9 @@ export function mapAdminCommissionRecordsToDisplayRows(
             productNames: formatProductNames(sellerCart),
             commissionAmount: totalCommission,
             payoutAmount: totalPayout,
+            local:
+              sumCommissionLocal(orderGroup.filter((record) => record.seller?._id === sellerId)) ??
+              undefined,
           }),
         );
       });

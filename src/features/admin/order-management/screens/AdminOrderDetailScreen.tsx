@@ -17,13 +17,8 @@ import {
   getOrderShippingMethodLabel,
   getOrderTrackingNumber,
 } from '../../../orders/utils/orderDetailDisplay';
-import { formatOrderMoney } from '../../../orders/utils/orderPricing';
-import {
-  calculateOrderGrandTotal,
-  calculateOrderItemsSubTotal,
-  calculateOrderServiceFees,
-  calculateOrderShippingTotal,
-} from '../../../orders/utils/orderPricing';
+import { formatCodeMoney } from '../../../../utils/currencyFormat';
+import { adminOrderCadTotals } from '../../utils/adminMoney';
 import { AdminOrderBuyerInfoSection } from '../components/AdminOrderBuyerInfoSection';
 import { AdminOrderDetailHero } from '../components/AdminOrderDetailHero';
 import { AdminOrderDetailLineRow } from '../components/AdminOrderDetailLineRow';
@@ -154,10 +149,7 @@ export function AdminOrderDetailScreen({ route, navigation }: Props) {
     );
   }
 
-  const subtotal = calculateOrderItemsSubTotal(displayOrder);
-  const serviceFees = calculateOrderServiceFees(displayOrder);
-  const shipping = calculateOrderShippingTotal(displayOrder);
-  const total = calculateOrderGrandTotal(displayOrder);
+  const totals = adminOrderCadTotals(displayOrder);
   const lineItems = displayOrder.cart ?? [];
   const itemCount = lineItems.reduce((sum, line) => sum + (line.orderQuantiy ?? 0), 0);
   const shippingMethod = getOrderShippingMethodLabel(displayOrder);
@@ -288,7 +280,7 @@ export function AdminOrderDetailScreen({ route, navigation }: Props) {
         icon="cube-outline"
         collapsedPreview={
           <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-            {formatOrderMoney(displayOrder, subtotal)}
+            {formatCodeMoney(totals.items)}
           </AppText>
         }
       >
@@ -318,10 +310,11 @@ export function AdminOrderDetailScreen({ route, navigation }: Props) {
       <AdminOrderPaymentSummaryCard
         order={displayOrder}
         itemCount={itemCount}
-        subtotal={subtotal}
-        shipping={shipping}
-        serviceFees={serviceFees}
-        total={total}
+        subtotal={totals.items}
+        shipping={totals.shipping}
+        serviceFees={totals.fees}
+        total={totals.total}
+        adminView
         footer={
           showShippingQuickActions ? (
             <AdminOrderQuickActionsSection

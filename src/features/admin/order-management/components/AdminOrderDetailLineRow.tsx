@@ -7,10 +7,8 @@ import type { CartLineItem } from '../../../../services/types/cart';
 import { getProductDisplayName, getProductImageUrl } from '../../../products/utils/productDisplay';
 import { formatLineVariations } from '../../../orders/utils/orderDisplay';
 import { formatOrderLineVariantLabel } from '../../../orders/utils/orderDetailDisplay';
-import {
-  calculateOrderItemLineTotal,
-  formatOrderMoney,
-} from '../../../orders/utils/orderPricing';
+import { formatCodeMoney } from '../../../../utils/currencyFormat';
+import { adminOrderLineCad, adminOrderLineSeller } from '../../utils/adminMoney';
 import type { AdminOrderDetail } from '../types/adminOrderManagement';
 import { ServiceAppointmentDetails } from '../../../services/components/ServiceAppointmentDetails';
 import { cartLineIsServiceOrderLine } from '../../../services/utils/servicePaymentOptions';
@@ -50,7 +48,8 @@ export function AdminOrderDetailLineRow({ order, line }: AdminOrderDetailLineRow
   const product = line.productData;
   const imageUrl = getLineImageUrl(line);
   const quantity = line.orderQuantiy ?? 0;
-  const lineTotal = calculateOrderItemLineTotal(line, order);
+  const cadTotal = adminOrderLineCad(line, order).total;
+  const seller = adminOrderLineSeller(line, order);
   const variantLabel =
     formatOrderLineVariantLabel(line) ?? formatLineVariations(line).join(' · ') ?? undefined;
   const sku = product?.sku?.trim();
@@ -95,9 +94,16 @@ export function AdminOrderDetailLineRow({ order, line }: AdminOrderDetailLineRow
         </AppText>
       </View>
 
-      <AppText variant="bodyMedium" style={styles.price}>
-        {formatOrderMoney(order, lineTotal)}
-      </AppText>
+      <View style={styles.priceColumn}>
+        <AppText variant="bodyMedium" style={styles.price}>
+          {seller ? formatCodeMoney(seller.total, seller.currency) : formatCodeMoney(cadTotal)}
+        </AppText>
+        {seller ? (
+          <AppText variant="caption" color="textSecondary" style={styles.cadPrice}>
+            {formatCodeMoney(cadTotal)}
+          </AppText>
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -144,9 +150,14 @@ const styles = StyleSheet.create({
   price: {
     color: colors.textPrimary,
     fontWeight: '700',
+    textAlign: 'right',
+  },
+  priceColumn: {
     flexShrink: 0,
     paddingTop: 2,
-    maxWidth: 88,
+    maxWidth: 112,
+  },
+  cadPrice: {
     textAlign: 'right',
   },
 });
