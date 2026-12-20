@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
   },
   section: {
     borderRadius: radius.large,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.borderStrong,
     overflow: 'hidden',

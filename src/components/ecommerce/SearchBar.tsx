@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     borderWidth: 1,
     borderColor: colors.borderStrong,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.inputBackground,
     color: colors.textPrimary,
     fontSize: 15,
   },

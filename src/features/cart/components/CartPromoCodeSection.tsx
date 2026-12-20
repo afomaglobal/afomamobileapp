@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minHeight: layout.minTouchTarget,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.inputBackground,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
     paddingHorizontal: spacing.md,

@@ -133,7 +133,7 @@ function buildStripePaymentSheetOptions(clientSecret: string, params: CheckoutOr
       colors: {
         primary: colors.primary,
         background: colors.surfaceWhite,
-        componentBackground: colors.surfaceWhite,
+        componentBackground: colors.inputBackground,
         componentBorder: colors.borderStrong,
         componentDivider: colors.border,
         primaryText: colors.textPrimary,

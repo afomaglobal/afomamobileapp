@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderForm,
     borderRadius: radius.small,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.inputBackground,
     paddingHorizontal: spacing.lg,
     paddingVertical: 14,
     flexDirection: 'row',
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   triggerSurface: {
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.inputBackground,
     borderColor: colors.borderForm,
   },
   triggerText: {

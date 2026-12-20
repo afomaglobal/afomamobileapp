@@ -121,7 +121,7 @@ const styles = StyleSheet.create({
   },
   optionCardSelected: {
     borderColor: colors.primary,
-    backgroundColor: colors.surfaceSecondary,
+    backgroundColor: colors.primarySoft,
   },
   optionHeader: {
     flexDirection: 'row',

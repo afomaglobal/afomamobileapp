@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.small,
     borderWidth: 1,
     borderColor: colors.borderForm,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.inputBackground,
   },
   requirementCopy: {
     lineHeight: 18,

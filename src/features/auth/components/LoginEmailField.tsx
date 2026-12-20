@@ -72,7 +72,7 @@ const styles = StyleSheet.create({
     minHeight: layout.minTouchTarget,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.large,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.inputBackground,
     borderWidth: 1,
     borderColor: colors.border,
   },

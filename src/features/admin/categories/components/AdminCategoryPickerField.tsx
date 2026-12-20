@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderForm,
     borderRadius: radius.small,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.inputBackground,
   },
   fieldError: {
     borderColor: colors.error,

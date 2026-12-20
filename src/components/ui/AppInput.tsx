@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   input: {
     ...typography.body,
     color: colors.textPrimary,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.inputBackground,
     borderWidth: 1,
     borderColor: colors.borderForm,
     borderRadius: radius.small,
@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   inputSurface: {
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.inputBackground,
     borderColor: colors.borderForm,
     color: colors.textPrimary,
     fontWeight: '500',

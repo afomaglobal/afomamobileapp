@@ -550,7 +550,7 @@ const styles = StyleSheet.create({
   sectionBox: {
     padding: 16,
     borderRadius: 12,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     gap: 12,

@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     borderWidth: 1,
     borderColor: colors.borderForm,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.surface,
   },
   cardSelected: { borderColor: colors.success, backgroundColor: colors.successBg },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.small,
     borderWidth: 1,
     borderColor: colors.borderForm,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.inputBackground,
   },
   fieldInput: { flex: 1, paddingVertical: spacing.sm, fontSize: 15, color: colors.textPrimary },
   band: {

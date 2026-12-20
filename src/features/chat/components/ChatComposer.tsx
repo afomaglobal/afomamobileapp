@@ -200,7 +200,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     color: colors.textPrimary,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.inputBackground,
   },
   attachButton: {
     width: 40,

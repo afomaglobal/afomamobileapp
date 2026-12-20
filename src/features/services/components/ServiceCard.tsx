@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: 'row',
     gap: spacing.md,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.surface,
     borderRadius: radius.large,
     borderWidth: 1,
     borderColor: colors.border,

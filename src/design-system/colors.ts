@@ -17,8 +17,10 @@ const palette = {
   page: '#FFF7ED',
   /** Cards, panels and order totals. */
   card: '#FFEDD5',
-  /** Inputs, pop-ups, and text on a blue button. */
-  input: '#FFFFFF',
+  /** Inputs, dropdowns and search boxes. Chosen by the client in December 2026; was white. */
+  input: '#EBF4FA',
+  /** Pop-ups, and text on a blue button. */
+  white: '#FFFFFF',
   highlight: '#FFEDD5',
   line: '#FED7AA',
   /** Outline of inputs. */
@@ -56,14 +58,16 @@ export const colors = {
   surfaceMuted: palette.page,
   /** Image placeholders, totals; the same peach as a card. */
   surfaceSecondary: palette.highlight,
-  surfaceWhite: palette.input,
+  surfaceWhite: palette.white,
+  /** Inputs, dropdowns and search boxes. */
+  inputBackground: palette.input,
   surfaceGrey: palette.highlight,
 
   textPrimary: palette.ink,
   textSecondary: palette.inkSoft,
   textMuted: palette.inkSoft,
   textSubtle: palette.inkSoft,
-  textInverse: palette.input,
+  textInverse: palette.white,
   textLink: palette.primary,
 
   border: palette.line,
