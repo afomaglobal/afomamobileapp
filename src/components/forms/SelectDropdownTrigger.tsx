@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.errorBg,
   },
   triggerDisabled: {
-    backgroundColor: colors.disabledBg,
+    backgroundColor: colors.inputBackground,
   },
   pressed: {
     opacity: 0.9,

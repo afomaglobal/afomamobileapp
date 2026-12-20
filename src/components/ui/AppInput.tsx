@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.errorBg,
   },
   inputDisabled: {
-    backgroundColor: colors.disabledBg,
+    backgroundColor: colors.inputBackground,
     color: colors.disabledText,
   },
   errorText: {
