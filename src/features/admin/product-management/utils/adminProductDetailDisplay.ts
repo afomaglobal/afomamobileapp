@@ -8,6 +8,10 @@ import {
   getVariationAttributeNames,
   getVariationImageUrl,
 } from '../../../products/utils/productVariations';
+import {
+  isPackageSpecSameForAll,
+  packageSummaryForVariation,
+} from '../../../products/utils/variationPackageSpecs';
 import { mapDownloadFileFromProduct } from '../../../seller/products/utils/productFormMappers';
 import { SELLER_INVENTORY_OPTIONS } from '../../../seller/products/utils/standardProductConstants';
 import {
@@ -333,6 +337,15 @@ export function buildAdminVariationDisplayRows(product: Product): AdminVariation
       };
     });
 
+    fields.push({
+      label: 'Package',
+      value:
+        packageSummaryForVariation(
+          product,
+          Object.fromEntries(attributeNames.map((name) => [name, variation[name]])),
+        ) || '—',
+    });
+
     const attributeSummary = attributes
       .map((attribute) => attribute.value !== '—' ? attribute.value : null)
       .filter(Boolean)
@@ -407,8 +420,12 @@ export function getAdminProductShippingFields(product: Product): Array<{ label: 
 
   return [
     { label: 'Harmonized code', value: product.commodityCode?.trim() || '—' },
-    { label: 'Weight', value: formatAdminProductDimension(product.weight, 'kg') },
-    { label: 'Dimensions', value: formatAdminProductShippingDimensions(product) },
+    ...(product.productType === 'Customizable' && !isPackageSpecSameForAll(product)
+      ? [{ label: 'Package', value: 'Each variation has its own (see Variations)' }]
+      : [
+          { label: 'Weight', value: formatAdminProductDimension(product.weight, 'kg') },
+          { label: 'Dimensions', value: formatAdminProductShippingDimensions(product) },
+        ]),
     { label: 'Dispatch time', value: formatAdminProductDimension(product.dispatchDays, 'days') },
     { label: 'Custom shipping', value: formatAdminProductBoolean(customShipping) },
     { label: 'Free domestic', value: formatAdminProductBoolean(product.freeDelivery) },

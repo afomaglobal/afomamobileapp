@@ -28,7 +28,6 @@ import { authReturnTo } from '../../auth/utils/authNavigation';
 import { useRequireSeller } from '../hooks/useRequireSeller';
 import { useSellerProfile } from '../hooks/useSellerProfile';
 import { ProductMediaPicker } from '../products/components/ProductMediaPicker';
-import { ProductShippingEstimateTrigger } from '../products/components/ProductShippingEstimateTrigger';
 import { useCustomizableProductWizard } from '../products/hooks/useCustomizableProductWizard';
 import { consumeAdminProductAiPrefill } from '../../admin/product-management/state/adminProductAiPrefill';
 import { navigateToSellerProductAiListing } from '../products/utils/sellerProductAiListingNavigation';
@@ -176,26 +175,13 @@ export function SellerCustomizableProductScreen({ navigation, route }: Props) {
       case 'shipping':
         return (
           <View style={styles.stepContent}>
-            {(['weight', 'length', 'width', 'height', 'dispatchDays'] as const).map((field) => (
-              <AppInput tone="surface"
-                key={field}
-                label={`${field === 'dispatchDays' ? 'Dispatch days' : field.charAt(0).toUpperCase() + field.slice(1)} *`}
-                value={wizard.values[field]}
-                onChangeText={(text) => wizard.updateField(field, text)}
-                keyboardType="decimal-pad"
-                error={wizard.fieldErrors[field]}
-              />
-            ))}
-            <ProductShippingEstimateTrigger
-              sellerId={sellerId}
-              prefill={{
-                weight: wizard.values.weight,
-                length: wizard.values.length,
-                width: wizard.values.width,
-                height: wizard.values.height,
-                dispatchDays: wizard.values.dispatchDays,
-              }}
-              price={wizard.values.currencyPrice}
+            {/* Package specifications are set on the variations step. */}
+            <AppInput tone="surface"
+              label="Dispatch days *"
+              value={wizard.values.dispatchDays}
+              onChangeText={(text) => wizard.updateField('dispatchDays', text)}
+              keyboardType="decimal-pad"
+              error={wizard.fieldErrors.dispatchDays}
             />
             <View style={styles.switchRow}>
               <AppText variant="bodyMedium">Custom shipping options</AppText>

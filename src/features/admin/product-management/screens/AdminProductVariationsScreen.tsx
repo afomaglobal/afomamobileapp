@@ -1,7 +1,7 @@
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '../../../../components/ecommerce/EmptyState';
@@ -10,6 +10,13 @@ import { ExpandableProductNameText, SelectField } from '../../../../components/f
 import { AppButton } from '../../../../components/ui/AppButton';
 import { AppCard } from '../../../../components/ui/AppCard';
 import { AppInput } from '../../../../components/ui/AppInput';
+import {
+  VariationPackageSpecField,
+  VariationPackageSpecSheet,
+} from '../../../seller/products/components/VariationPackageSpecSheet';
+import { VariationPackageSpecChoice } from '../../../seller/products/components/VariationPackageSpecChoice';
+import { variationRowLabel } from '../../../seller/products/hooks/useVariationPackageSpecs';
+import { formatPackageSpec } from '../../../products/utils/variationPackageSpecs';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../../design-system';
 import type { AdminStackParamList } from '../../navigation/adminTypes';
@@ -37,6 +44,7 @@ export function AdminProductVariationsScreen({ navigation, route }: Props) {
     productName: initialProductName,
     images: initialImages,
   });
+  const [packageSpecRowId, setPackageSpecRowId] = useState<string | null>(null);
   const { planToggleAttribute, applyAttributeSelection, refreshAttributes } = wizard;
 
   useFocusEffect(
@@ -168,7 +176,17 @@ export function AdminProductVariationsScreen({ navigation, route }: Props) {
 
       {hasAvailableAttributes ? (
         <>
-          <AppButton label="Add variation row" variant="outline" onPress={wizard.addRow} />
+          <AppButton label="Add Variation" variant="outline" onPress={wizard.addRow} />
+
+          <VariationPackageSpecChoice
+            sameForAll={wizard.packageSpecs.sameForAll}
+            onChangeSameForAll={(value) => wizard.packageSpecs.setSameForAll(value, wizard.rows)}
+            spec={wizard.packageSpecs.sharedSpec}
+            errors={wizard.packageSpecs.sharedErrors}
+            onChangeField={wizard.packageSpecs.setSharedField}
+            sellerId={wizard.resolvedSellerId}
+            dispatchDays={wizard.packageSpecs.dispatchDays}
+          />
 
           {wizard.rows.map((row, index) => (
             <AppCard key={row.id} variant="flat" style={styles.rowCard}>
@@ -236,7 +254,15 @@ export function AdminProductVariationsScreen({ navigation, route }: Props) {
                 />
               ) : null}
 
-              <AppButton label="Remove row" variant="outline" onPress={() => wizard.removeRow(row.id)} />
+              {!wizard.packageSpecs.sameForAll ? (
+                <VariationPackageSpecField
+                  summary={formatPackageSpec(wizard.packageSpecs.specFor(row.id))}
+                  error={wizard.rowErrors[index]?.packageSpec}
+                  onPress={() => setPackageSpecRowId(row.id)}
+                />
+              ) : null}
+
+              <AppButton label="Remove Variation" variant="outline" onPress={() => wizard.removeRow(row.id)} />
             </AppCard>
           ))}
 
@@ -268,6 +294,21 @@ export function AdminProductVariationsScreen({ navigation, route }: Props) {
           />
         </>
       ) : null}
+      <VariationPackageSpecSheet
+        visible={packageSpecRowId !== null && wizard.rows.some((row) => row.id === packageSpecRowId)}
+        variationLabel={variationRowLabel(
+          wizard.rows.find((row) => row.id === packageSpecRowId),
+          wizard.selectedAttributes,
+        )}
+        spec={packageSpecRowId ? wizard.packageSpecs.specFor(packageSpecRowId) : undefined}
+        onClose={() => setPackageSpecRowId(null)}
+        onSave={(spec) => {
+          if (packageSpecRowId) {
+            wizard.packageSpecs.setRowSpec(packageSpecRowId, spec);
+          }
+          setPackageSpecRowId(null);
+        }}
+      />
     </ScrollView>
   );
 }

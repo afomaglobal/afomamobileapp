@@ -18,7 +18,7 @@ import { useRequireAdmin } from '../../hooks/useRequireAdmin';
 import type { AdminStackParamList } from '../../navigation/adminTypes';
 import { AdminSettingsDetailHero } from '../../settings/components/AdminSettingsDetailHero';
 import { loadHomeSetting, saveHomeSetting, type HomeSettingRecord } from '../api/adminHomeContentApi';
-import { HeroPanelPicker } from '../components/HeroPanelPicker';
+import { HeroButtonSettings } from '../components/HeroButtonSettings';
 import { HeroSlidePreview } from '../components/HeroSlidePreview';
 import { HomeImageField } from '../components/HomeImageField';
 import { HomeSaveBar } from '../components/HomeSaveBar';
@@ -28,7 +28,7 @@ import {
   HOME_TEXT_LIMITS,
   MAX_HERO_SLIDES,
   heroSlideProblems,
-  newHeroSlideId,
+  newHeroSlide,
   normalizeHeroSlides,
   type HeroSlide,
 } from '../utils/homeMediaSpecs';
@@ -118,15 +118,12 @@ export function AdminHomeHeroScreen(_props: Props) {
     });
 
   const addSlide = () =>
-    setSlides((list) => [
-      ...list,
-      { id: newHeroSlideId(), title: '', body: '', image: '', imageAlt: '', panel: 'blue', enabled: true },
-    ]);
+    setSlides((list) => [...list, newHeroSlide()]);
 
   const confirmDelete = (slide: HeroSlide) =>
     Alert.alert(
       'Delete slide',
-      `Delete "${slide.title.trim() || 'Untitled slide'}"? It leaves the homepage when you save. To keep it for later, hide it instead.`,
+      `Delete "${slide.imageAlt.trim() || 'this slide'}"? It leaves the homepage when you save. To keep it for later, hide it instead.`,
       [
         { text: 'Keep slide', style: 'cancel' },
         { text: 'Delete', style: 'destructive', onPress: () => setSlides((l) => l.filter((s) => s.id !== slide.id)) },
@@ -136,12 +133,7 @@ export function AdminHomeHeroScreen(_props: Props) {
   const onSave = async () => {
     if (problemCount) {
       setShowErrors(true);
-      Alert.alert(
-        'Check the slides',
-        slides.some((s) => heroSlideProblems(s).includes('panel'))
-          ? 'A text background is too light for the white text. Pick a darker colour.'
-          : 'Fill in the highlighted fields, or hide those slides.',
-      );
+      Alert.alert('Check the slides', 'Fill in the highlighted fields, or hide those slides.');
       return;
     }
     if (!createdBy) {
@@ -152,9 +144,8 @@ export function AdminHomeHeroScreen(_props: Props) {
     try {
       const cleaned = slides.map((s) => ({
         ...s,
-        title: s.title.trim(),
-        body: s.body.trim(),
         imageAlt: s.imageAlt.trim(),
+        button: { ...s.button, label: s.button.label.trim(), href: s.button.href.trim() },
       }));
       const saved = await saveHomeSetting(SETTING_TYPE, record, { slides: cleaned }, createdBy);
       if (saved?._id) setRecord(saved);
@@ -187,7 +178,7 @@ export function AdminHomeHeroScreen(_props: Props) {
       >
         <AdminSettingsDetailHero
           title="Hero carousel"
-          subtitle="The large slides at the top of the homepage. Up to 5 slides. The text sits on a coloured panel beside the image, so keep words out of the picture."
+          subtitle="The large pictures at the top of the website homepage. Up to 5 slides. The banner shows no text of its own, so put any words in the picture, or add a button."
           icon="images-outline"
           statusLabel={loading ? undefined : `${liveCount} of ${slides.length} live`}
         />
@@ -229,7 +220,7 @@ export function AdminHomeHeroScreen(_props: Props) {
                       </AppText>
                     </View>
                     <AppText variant="label" numberOfLines={1} style={styles.flex}>
-                      {slide.title.trim() || 'Untitled slide'}
+                      {slide.imageAlt.trim() || `Slide ${index + 1}`}
                     </AppText>
                     <View style={[styles.badge, slide.enabled ? styles.badgeLive : styles.badgeHidden]}>
                       <AppText variant="caption" color={slide.enabled ? 'success' : 'textSecondary'}>
@@ -257,49 +248,45 @@ export function AdminHomeHeroScreen(_props: Props) {
                   <View style={[styles.slideBody, !slide.enabled && styles.hiddenBody]}>
                     <HomeImageField
                       kind="hero"
-                      label="Image"
+                      label="Desktop picture"
                       value={slide.image}
                       invalid={problems.includes('image')}
                       onChange={(url) => update(slide.id, { image: url })}
                       imageSheet={imageSheet}
                       disabled={saving}
                     />
+                    <View style={styles.mobilePicture}>
+                      <HomeImageField
+                        kind="hero-mobile"
+                        label="Mobile picture"
+                        optional
+                        value={slide.imageMobile}
+                        onChange={(url) => update(slide.id, { imageMobile: url })}
+                        imageSheet={imageSheet}
+                        disabled={saving}
+                      />
+                      <AppText variant="caption" color="textMuted">
+                        Shown on phones (3:2). Without one, phones show the desktop picture, cropped to that shape.
+                      </AppText>
+                    </View>
                     <HomeTextField
-                      label="Title"
-                      value={slide.title}
-                      max={HOME_TEXT_LIMITS.title}
-                      placeholder="e.g. Find something special"
-                      invalid={problems.includes('title')}
-                      hint={problems.includes('title') ? 'Add a title.' : null}
-                      onChange={(v) => update(slide.id, { title: v })}
-                      disabled={saving}
-                    />
-                    <HomeTextField
-                      label="Text"
-                      multiline
-                      value={slide.body}
-                      max={HOME_TEXT_LIMITS.body}
-                      placeholder="One or two short sentences."
-                      onChange={(v) => update(slide.id, { body: v })}
-                      disabled={saving}
-                    />
-                    <HomeTextField
-                      label="Image description"
+                      label="Picture description"
                       value={slide.imageAlt}
                       max={HOME_TEXT_LIMITS.alt}
-                      placeholder="What the picture shows, for screen readers"
+                      placeholder="e.g. Ankara dresses on a rail"
                       invalid={problems.includes('imageAlt')}
                       hint={
                         problems.includes('imageAlt')
-                          ? 'Describe the image.'
-                          : "Read aloud to people who can't see the image."
+                          ? 'Describe the picture.'
+                          : "Not shown on the page. Read aloud to people who can't see the picture, and used by Google."
                       }
                       onChange={(v) => update(slide.id, { imageAlt: v })}
                       disabled={saving}
                     />
-                    <HeroPanelPicker
-                      value={slide.panel}
-                      onChange={(panel) => update(slide.id, { panel })}
+                    <HeroButtonSettings
+                      button={slide.button}
+                      problems={problems}
+                      onChange={(button) => update(slide.id, { button })}
                       disabled={saving}
                     />
                     <HeroSlidePreview slide={slide} />
@@ -425,6 +412,9 @@ const styles = StyleSheet.create({
   slideBody: {
     gap: spacing.lg,
     padding: spacing.md,
+  },
+  mobilePicture: {
+    gap: spacing.xs,
   },
   hiddenBody: {
     opacity: 0.6,

@@ -9,10 +9,13 @@
     "web": "expo start --web",
     "generate:icons": "npm install --no-save sharp@0.34.5 && node scripts/generate-app-icons.mjs",
     "typecheck": "tsc --noEmit",
+    "test": "node tools/run-tests.mjs",
+    "eas-build-post-install": "npm run typecheck && npm test",
     "check:colors": "node src/design-system/check-colors.mjs",
     "test:env": "tsx --test src/app/config/validateEnv.test.ts",
     "test:cart": "tsx --test src/features/cart/utils/missingContact.test.ts",
     "test:follows": "tsx --test src/features/follows/follows.test.ts",
+    "test:products": "tsx --test src/features/products/utils/variationPackageSpecs.test.ts",
     "test:pricing": "tsx --test src/features/admin/utils/adminMoney.test.ts src/features/cart/utils/cartTotals.test.ts",
     "scan:export-stg": "node scripts/scan-export-for-stg-hosts.mjs",
     "eas:sync-production-secrets": "node scripts/sync-production-eas-secrets-from-env.mjs",
@@ -26,7 +29,7 @@
     "submit:live": "eas submit --profile production --platform all",
     "update:preview": "eas update --channel preview --environment preview",
     "update:test": "eas update --channel test --environment preview",
-    "update:live": "eas env:exec production \"npx expo export --platform all --clear\" && node scripts/scan-export-for-stg-hosts.mjs dist && eas update --channel production --environment production --skip-bundler"
+    "update:live": "npm run typecheck && npm test && eas env:exec production \"npx expo export --platform all --clear\" && node scripts/scan-export-for-stg-hosts.mjs dist && eas update --channel production --environment production --skip-bundler"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",

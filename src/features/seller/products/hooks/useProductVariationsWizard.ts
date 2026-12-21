@@ -29,6 +29,7 @@ import {
   VARIATION_META_KEYS,
   type AttributeTogglePlan,
 } from '../utils/variationAttributes';
+import { mergeRowErrors, useVariationPackageSpecs } from './useVariationPackageSpecs';
 
 function mapVariationsToRows(
   variations: ProductVariation[],
@@ -103,6 +104,8 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
   const [saveError, setSaveError] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
+  const packageSpecs = useVariationPackageSpecs();
+  const { loadFromProduct: loadPackageSpecs } = packageSpecs;
 
   const imageOptions = useMemo(
     () =>
@@ -168,6 +171,7 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
           ]),
         );
         setRows(loadedRows);
+        loadPackageSpecs(product, loadedRows, inferredAttributes);
       } catch (err) {
         if (!cancelled) {
           setLoadError(getErrorMessage(err, 'Failed to load product variations'));
@@ -184,7 +188,7 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
     return () => {
       cancelled = true;
     };
-  }, [productId, sellerId]);
+  }, [loadPackageSpecs, productId, sellerId]);
 
   const planToggleAttribute = useCallback(
     (attribute: string): AttributeTogglePlan =>
@@ -254,9 +258,13 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
     const rowsToCheck = hasCurrency
       ? rows.map((row) => ({ ...row, price: row.currencyPrice }))
       : rows;
-    const errors = validateVariationRows(rowsToCheck, selectedAttributes, hasCurrency, hasImages);
+    const errors = mergeRowErrors(
+      validateVariationRows(rowsToCheck, selectedAttributes, hasCurrency, hasImages),
+      packageSpecs.rowErrors(rows),
+    );
     setRowErrors(errors);
-    if (Object.keys(errors).length > 0) {
+    const sharedSpecOk = packageSpecs.validateShared();
+    if (Object.keys(errors).length > 0 || !sharedSpecOk) {
       setSaveError('Please fix the highlighted variation fields.');
       return false;
     }
@@ -275,7 +283,11 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
           savedPricesRef.current[row.id],
         ).price,
       }));
-      await updateProductVariations(productId, mapRowsToPayload(pricedRows, selectedAttributes));
+      await updateProductVariations(
+        productId,
+        packageSpecs.withSpecs(mapRowsToPayload(pricedRows, selectedAttributes), pricedRows),
+        packageSpecs.saveFields(),
+      );
       setSaveSuccessMessage('Variations saved.');
       return true;
     } catch (err) {
@@ -284,7 +296,7 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
     } finally {
       setIsSaving(false);
     }
-  }, [hasCurrency, hasImages, productCurrency, productId, rows, selectedAttributes]);
+  }, [hasCurrency, hasImages, packageSpecs, productCurrency, productId, rows, selectedAttributes]);
 
   const submitForReview = useCallback(async () => {
     if (!productId) {
@@ -352,6 +364,7 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
     saveVariations,
     submitForReview,
     refreshAttributes,
+    packageSpecs,
     setSaveError,
     setSubmitError,
   };

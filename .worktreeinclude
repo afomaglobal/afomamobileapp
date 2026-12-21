@@ -1,0 +1,3 @@
+# Gitignored files copied from the main checkout into every new Claude Code worktree.
+# Keep the one real .env in the main checkout; each new session starts with its latest copy.
+.env
