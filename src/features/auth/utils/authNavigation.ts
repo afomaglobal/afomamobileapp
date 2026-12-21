@@ -268,7 +268,7 @@ export const authReturnTo = {
     name: 'Admin',
     screen: 'AdminHomeBanner',
   }),
-  adminHomeCollection: (type: 'home-trending' | 'home-team-picks'): AuthReturnTo => ({
+  adminHomeCollection: (type: 'home-trending' | 'home-team-picks' | 'home-banner-picks'): AuthReturnTo => ({
     kind: 'root',
     name: 'Admin',
     screen: 'AdminHomeCollection',

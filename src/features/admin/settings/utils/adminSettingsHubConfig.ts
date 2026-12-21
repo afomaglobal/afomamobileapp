@@ -66,6 +66,14 @@ export const ADMIN_SETTINGS_HUB_SECTIONS: AdminSettingsHubSection[] = [
         screen: 'AdminHomeHero',
       },
       {
+        id: 'banner-picks',
+        title: 'Beside the banner',
+        description: 'Two featured products next to the homepage banner',
+        icon: 'star-outline',
+        screen: 'AdminHomeCollection',
+        params: { type: 'home-banner-picks' },
+      },
+      {
         id: 'promo-banner',
         title: 'Promo banner',
         description: 'A wide image strip for a sale, event or campaign',

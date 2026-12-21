@@ -18,49 +18,31 @@ export interface HomeImageSpec {
 }
 
 export const HOME_IMAGE_SPECS: Record<HomeImageKind, HomeImageSpec> = {
-  hero: { width: 1600, height: 1000, minWidth: 1200, minHeight: 750, ratio: '16:10', aspect: [16, 10] },
-  'hero-mobile': { width: 1200, height: 750, minWidth: 800, minHeight: 500, ratio: '16:10', aspect: [16, 10] },
+  hero: { width: 1600, height: 800, minWidth: 1200, minHeight: 600, ratio: '2:1', aspect: [2, 1] },
+  'hero-mobile': { width: 1200, height: 800, minWidth: 900, minHeight: 600, ratio: '3:2', aspect: [3, 2] },
   'banner-desktop': { width: 1600, height: 400, minWidth: 1200, minHeight: 300, ratio: '4:1', aspect: [4, 1] },
   'banner-mobile': { width: 800, height: 500, minWidth: 640, minHeight: 400, ratio: '16:10', aspect: [16, 10] },
 };
 
 export const HOME_IMAGE_MAX_MB = 5;
 export const MAX_HERO_SLIDES = 5;
-export const HOME_TEXT_LIMITS = { title: 80, body: 200, alt: 150, href: 300 } as const;
+export const HOME_TEXT_LIMITS = { alt: 150, href: 300, buttonLabel: 30 } as const;
 
-/** Text panel colours: three presets (same keys as the backend) or a custom "#RRGGBB". */
-export const HERO_PANELS = [
-  { key: 'blue', label: 'AFOMA indigo', hex: colors.primary },
-  { key: 'navy', label: 'Charcoal', hex: colors.textPrimary },
-  { key: 'orange', label: 'Terracotta', hex: colors.sale },
+/**
+ * Colours an admin can give a slide's button (same keys as the backend's HERO_BUTTON_COLORS and the
+ * website). Each keeps its text readable; an unknown key shows as AFOMA blue.
+ */
+export const HERO_BUTTON_COLORS = [
+  { key: 'blue', label: 'AFOMA blue', background: colors.primary, text: colors.textInverse },
+  { key: 'navy', label: 'Navy', background: colors.textPrimary, text: colors.textInverse },
+  { key: 'orange', label: 'Orange', background: colors.sale, text: colors.textInverse },
+  { key: 'white', label: 'White', background: colors.surfaceWhite, text: colors.textPrimary },
 ] as const;
 
-export const DEFAULT_CUSTOM_PANEL = '#0F766E';
-export const MIN_PANEL_CONTRAST = 4.5;
+export type HeroButtonColor = (typeof HERO_BUTTON_COLORS)[number]['key'];
 
-export function isHexColor(value: unknown): value is string {
-  return /^#[0-9a-f]{6}$/i.test(String(value ?? '').trim());
-}
-
-/** Contrast ratio of white text on this colour (1 to 21). */
-export function contrastWithWhite(hex: string): number {
-  const n = parseInt(hex.trim().slice(1), 16);
-  const lin = (c: number) => {
-    const s = c / 255;
-    return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-  };
-  const lum = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
-  return 1.05 / (lum + 0.05);
-}
-
-export function isReadablePanel(hex: string): boolean {
-  return isHexColor(hex) && contrastWithWhite(hex) >= MIN_PANEL_CONTRAST;
-}
-
-/** The colour to paint while editing: a custom colour as typed, else the preset. */
-export function editingPanelHex(value: string): string {
-  if (isHexColor(value)) return value;
-  return HERO_PANELS.find((p) => p.key === value)?.hex ?? HERO_PANELS[0].hex;
+export function heroButtonColors(key: string) {
+  return HERO_BUTTON_COLORS.find((c) => c.key === key) ?? HERO_BUTTON_COLORS[0];
 }
 
 /** Banner link: a page on the site (/…), an anchor (#…) or an https:// address. */
@@ -72,64 +54,76 @@ export function isValidBannerHref(value: string): boolean {
   return /^https:\/\/[^\s]+\.[^\s]+/i.test(v);
 }
 
+export interface HeroSlideButton {
+  enabled: boolean;
+  label: string;
+  /** A page on the site (/…) or an https:// address. */
+  href: string;
+  color: HeroButtonColor;
+}
+
+/** A homepage slide: a picture only, plus an optional button (no words on the banner). */
 export interface HeroSlide {
   id: string;
-  title: string;
-  body: string;
   image: string;
   /** Picture for phones; empty = the desktop one. Always sent, so the server knows it was removed. */
   imageMobile: string;
   imageAlt: string;
-  /** Preset key or custom "#RRGGBB". */
-  panel: string;
+  /** Always sent, so the server knows it was switched off or changed. */
+  button: HeroSlideButton;
   enabled: boolean;
 }
 
+export const EMPTY_HERO_BUTTON: HeroSlideButton = { enabled: false, label: '', href: '', color: 'blue' };
+
 export function newHeroSlideId(): string {
   return `slide-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+}
+
+export function newHeroSlide(): HeroSlide {
+  return { id: newHeroSlideId(), image: '', imageMobile: '', imageAlt: '', button: { ...EMPTY_HERO_BUTTON }, enabled: true };
 }
 
 /** The slides the website homepage shows while nothing is saved (its built-in set). */
 export const BUILT_IN_HERO_SLIDES: HeroSlide[] = [
   {
     id: 'discover',
-    title: 'Discover. Shop. Support Small Businesses.',
-    body: 'Discover unique products and services from small businesses across Nigeria.',
     image: '/assets/homepage/IMG_6600.JPG.jpeg',
     imageMobile: '',
     imageAlt: 'Smiling woman shopping online on her phone with shopping bags beside her',
-    panel: 'blue',
+    button: { ...EMPTY_HERO_BUTTON },
     enabled: true,
   },
   {
     id: 'gifts',
-    title: 'Find Something Special. Support Small Businesses.',
-    body: 'Explore unique gifts, handmade products and beautiful finds from small businesses across Nigeria.',
     image: '/assets/homepage/IMG_6599.JPG.jpeg',
     imageMobile: '',
     imageAlt:
       'Gifts from Nigerian small businesses: jewelry, Ankara bags and fashion, candles, soap, food and beauty services',
-    panel: 'blue',
+    button: { ...EMPTY_HERO_BUTTON },
     enabled: true,
   },
   {
     id: 'sell',
-    title: 'Your Business Deserves to Be Seen.',
-    body: 'Bring your products and services online with AFOMA. Reach more customers and grow your business.',
     image: '/assets/homepage/IMG_6598.JPG.jpeg',
     imageMobile: '',
     imageAlt: 'Three Nigerian small business owners: a fashion designer, a caterer and a beauty professional',
-    panel: 'blue',
+    button: { ...EMPTY_HERO_BUTTON },
     enabled: true,
   },
 ];
 
-function panelKey(value: unknown): string {
-  if (HERO_PANELS.some((p) => p.key === value)) return value as string;
-  if (isHexColor(value)) return value.toUpperCase();
-  return HERO_PANELS[0].key;
+function normalizeButton(raw: unknown): HeroSlideButton {
+  const b = (raw ?? {}) as Record<string, unknown>;
+  return {
+    enabled: b.enabled === true,
+    label: typeof b.label === 'string' ? b.label : '',
+    href: typeof b.href === 'string' ? b.href : '',
+    color: HERO_BUTTON_COLORS.some((c) => c.key === b.color) ? (b.color as HeroButtonColor) : 'blue',
+  };
 }
 
+/** Saved slides as this screen edits them. Older slides' title, text and panel colour are dropped. */
 export function normalizeHeroSlides(content: unknown): HeroSlide[] {
   const slides = (content as { slides?: unknown })?.slides;
   if (!Array.isArray(slides)) return [];
@@ -137,27 +131,27 @@ export function normalizeHeroSlides(content: unknown): HeroSlide[] {
     const s = (raw ?? {}) as Record<string, unknown>;
     return {
       id: typeof s.id === 'string' && s.id ? s.id : newHeroSlideId(),
-      title: typeof s.title === 'string' ? s.title : '',
-      body: typeof s.body === 'string' ? s.body : '',
       image: typeof s.image === 'string' ? s.image : '',
       imageMobile: typeof s.imageMobile === 'string' ? s.imageMobile : '',
       imageAlt: typeof s.imageAlt === 'string' ? s.imageAlt : '',
-      panel: panelKey(s.panel),
+      button: normalizeButton(s.button),
       enabled: s.enabled !== false,
     };
   });
 }
 
-export type HeroSlideProblem = 'panel' | 'title' | 'image' | 'imageAlt';
+export type HeroSlideProblem = 'image' | 'imageAlt' | 'buttonLabel' | 'buttonHref';
 
-/** What still needs fixing before save; hidden slides only need a readable colour. */
+/** What still needs fixing before save; hidden slides need nothing. */
 export function heroSlideProblems(slide: HeroSlide): HeroSlideProblem[] {
   const problems: HeroSlideProblem[] = [];
-  if (isHexColor(slide.panel) && !isReadablePanel(slide.panel)) problems.push('panel');
   if (!slide.enabled) return problems;
-  if (!slide.title.trim()) problems.push('title');
   if (!slide.image) problems.push('image');
   if (!slide.imageAlt.trim()) problems.push('imageAlt');
+  if (slide.button.enabled) {
+    if (!slide.button.label.trim()) problems.push('buttonLabel');
+    if (!slide.button.href.trim() || !isValidBannerHref(slide.button.href)) problems.push('buttonHref');
+  }
   return problems;
 }
 
@@ -201,11 +195,11 @@ export function promoBannerProblems(banner: PromoBanner): PromoBannerProblem[] {
   return problems;
 }
 
-export type HomeCollectionType = 'home-trending' | 'home-team-picks';
+export type HomeCollectionType = 'home-trending' | 'home-team-picks' | 'home-banner-picks';
 
 export const HOME_COLLECTION_CONFIG: Record<
   HomeCollectionType,
-  { title: string; description: string; max: number }
+  { title: string; description: string; max: number; emptyNote?: string }
 > = {
   'home-trending': {
     title: 'Trending Now',
@@ -216,6 +210,13 @@ export const HOME_COLLECTION_CONFIG: Record<
     title: 'AFOMA Team Picks',
     description: 'Hand-selected products shown in the homepage "AFOMA Team Picks" band, in this order.',
     max: 8,
+  },
+  'home-banner-picks': {
+    title: 'Beside the banner',
+    description:
+      'Two products shown next to the website homepage banner on computers, and just under it on phones, with a "Featured" label. Pick products that aren\'t in Trending Now, so buyers see something new.',
+    max: 2,
+    emptyNote: 'with none, the banner uses the full width.',
   },
 };
 

@@ -235,8 +235,8 @@ export function AdminHomeCollectionScreen({ route }: Props) {
     >
       <AdminSettingsDetailHero
         title={config.title}
-        subtitle={`${config.description} Up to ${config.max} products; the section is hidden when the list is empty.`}
-        icon={type === 'home-trending' ? 'trending-up-outline' : 'ribbon-outline'}
+        subtitle={`${config.description} Up to ${config.max} products; ${config.emptyNote ?? 'the section is hidden when the list is empty.'}`}
+        icon={type === 'home-trending' ? 'trending-up-outline' : type === 'home-banner-picks' ? 'star-outline' : 'ribbon-outline'}
         statusLabel={loading ? undefined : `${ids.length} of ${config.max}`}
       />
 
