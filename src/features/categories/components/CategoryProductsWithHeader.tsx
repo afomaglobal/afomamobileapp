@@ -1,8 +1,9 @@
-import { useCallback, useMemo, type ReactElement } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useCallback, useMemo, useRef, type ReactElement } from 'react';
+import { FlatList, Pressable, StyleSheet, View } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { AppButton } from '../../../components/ui/AppButton';
+import { BackToTopButton } from '../../../components/ui/BackToTopButton';
 import { AppText } from '../../../components/ui/AppText';
 import { ErrorState, SectionHeader } from '../../../components/ecommerce';
 import { FadeInContent } from '../../../components/motion';
@@ -69,6 +70,13 @@ export function CategoryProductsWithHeader({
     loadMore,
   } = useCategoryListing(filters, listingKind);
 
+  const listRef = useRef<FlatList<Product>>(null);
+  const scrollToTop = useCallback(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: true });
+  }, []);
+  // Only worth offering once the list is longer than a screen or two.
+  const showBackToTop = !isLoading && products.length >= BACK_TO_TOP_MIN_ITEMS;
+
   const handleProductPress = useCallback(
     (product: Product) => {
       navigateToCatalogListing(navigation, product);
@@ -131,6 +139,7 @@ export function CategoryProductsWithHeader({
     <View style={styles.screen}>
       <FadeInContent style={styles.content}>
         <ProductGrid
+          listRef={listRef}
           products={products}
           onProductPress={handleProductPress}
           isLoading={isLoading}
@@ -143,8 +152,9 @@ export function CategoryProductsWithHeader({
           scrollEventThrottle={marketplaceScrollProps.scrollEventThrottle}
           contentInsetBottom={footerInset}
           ListFooterComponent={
-            hasMore ? (
+            hasMore || showBackToTop ? (
               <View style={styles.loadMoreWrap}>
+                {hasMore ? (
                 <AppButton
                   label={
                     isLoadingMore
@@ -159,6 +169,8 @@ export function CategoryProductsWithHeader({
                   disabled={isLoadingMore}
                   onPress={() => void loadMore()}
                 />
+                ) : null}
+                {showBackToTop ? <BackToTopButton onPress={scrollToTop} /> : null}
               </View>
             ) : null
           }
@@ -167,6 +179,8 @@ export function CategoryProductsWithHeader({
     </View>
   );
 }
+
+const BACK_TO_TOP_MIN_ITEMS = 6;
 
 const styles = StyleSheet.create({
   screen: {
@@ -206,6 +220,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   loadMoreWrap: {
+    gap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xl,
   },

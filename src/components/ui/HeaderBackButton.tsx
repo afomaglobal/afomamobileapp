@@ -24,12 +24,14 @@ export function HeaderBackButton({
   accessibilityLabel = 'Go back',
   title,
 }: HeaderBackButtonProps) {
-  const label = title?.trim();
+  // Shoppers asked for the word, not just the arrow: "‹ Back" unless the screen names where it goes.
+  const customLabel = title?.trim();
+  const label = customLabel || 'Back';
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label ? `Back to ${label}` : accessibilityLabel}
+      accessibilityLabel={customLabel ? `Back to ${customLabel}` : accessibilityLabel}
       onPress={onPress}
       hitSlop={8}
       style={({ pressed }) => [
