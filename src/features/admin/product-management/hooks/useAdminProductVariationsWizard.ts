@@ -18,6 +18,10 @@ import {
   VARIATION_META_KEYS,
   type AttributeTogglePlan,
 } from '../../../seller/products/utils/variationAttributes';
+import {
+  mergeRowErrors,
+  useVariationPackageSpecs,
+} from '../../../seller/products/hooks/useVariationPackageSpecs';
 import { requestAdminProductListRefresh } from '../state/adminProductListRefresh';
 import { setAdminProductSessionPatch } from '../state/adminProductSessionPatch';
 import { resolveAdminProductSellerId } from '../utils/adminProductWritePayload';
@@ -100,6 +104,8 @@ export function useAdminProductVariationsWizard(
   const [rowErrors, setRowErrors] = useState<Record<number, Record<string, string>>>({});
   const [isLoading, setIsLoading] = useState(Boolean(productId));
   const [isHydrated, setIsHydrated] = useState(false);
+  const packageSpecs = useVariationPackageSpecs();
+  const { loadFromProduct: loadPackageSpecs } = packageSpecs;
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -150,11 +156,13 @@ export function useAdminProductVariationsWizard(
       const existingVariations = product.variations ?? [];
       const inferredAttributes = inferAttributesFromVariations(existingVariations);
       setSelectedAttributes(inferredAttributes);
-      setRows(mapVariationsToRows(existingVariations, inferredAttributes));
+      const loadedRows = mapVariationsToRows(existingVariations, inferredAttributes);
+      setRows(loadedRows);
+      loadPackageSpecs(product, loadedRows, inferredAttributes);
       hasCachedContextRef.current = true;
       setIsHydrated(true);
     },
-    [sellerId],
+    [loadPackageSpecs, sellerId],
   );
 
   const loadVariations = useCallback(
@@ -257,9 +265,13 @@ export function useAdminProductVariationsWizard(
       return false;
     }
 
-    const errors = validateVariationRows(rows, selectedAttributes, hasCurrency, hasImages);
+    const errors = mergeRowErrors(
+      validateVariationRows(rows, selectedAttributes, hasCurrency, hasImages),
+      packageSpecs.rowErrors(rows),
+    );
     setRowErrors(errors);
-    if (Object.keys(errors).length > 0) {
+    const sharedSpecOk = packageSpecs.validateShared();
+    if (Object.keys(errors).length > 0 || !sharedSpecOk) {
       setSaveError('Please fix the highlighted variation fields.');
       return false;
     }
@@ -270,7 +282,8 @@ export function useAdminProductVariationsWizard(
     try {
       const product = await updateProductVariations(
         productId,
-        mapRowsToPayload(rows, selectedAttributes),
+        packageSpecs.withSpecs(mapRowsToPayload(rows, selectedAttributes), rows),
+        packageSpecs.saveFields(),
       );
       setAdminProductSessionPatch(productId, toAdminProductListPatch(product));
       requestAdminProductListRefresh();
@@ -282,7 +295,7 @@ export function useAdminProductVariationsWizard(
     } finally {
       setIsSaving(false);
     }
-  }, [hasCurrency, hasImages, isSaving, productId, rows, selectedAttributes]);
+  }, [hasCurrency, hasImages, isSaving, packageSpecs, productId, rows, selectedAttributes]);
 
   const refreshAttributes = useCallback(async () => {
     if (!effectiveSellerId) {
@@ -320,6 +333,7 @@ export function useAdminProductVariationsWizard(
     saveVariations,
     reloadVariations: () => loadVariations('initial'),
     refreshAttributes,
+    packageSpecs,
     setSaveError,
   };
 }

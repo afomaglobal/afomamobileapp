@@ -102,13 +102,8 @@ export function validateCustomizableProductStep(
     }
 
     case 'shipping': {
-      for (const [field, label] of [
-        ['weight', 'Weight'],
-        ['length', 'Length'],
-        ['width', 'Width'],
-        ['height', 'Height'],
-        ['dispatchDays', 'Days'],
-      ] as const) {
+      // Package specifications are checked on the variations step.
+      for (const [field, label] of [['dispatchDays', 'Days']] as const) {
         const fieldError = positiveNumber(values[field], label);
         if (fieldError) {
           errors[field] = fieldError;

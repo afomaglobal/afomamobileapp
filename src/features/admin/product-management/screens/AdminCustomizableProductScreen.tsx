@@ -26,7 +26,6 @@ import type { AdminStackParamList } from '../../navigation/adminTypes';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { useRequireAdmin } from '../../hooks/useRequireAdmin';
 import { ProductMediaPicker } from '../../../seller/products/components/ProductMediaPicker';
-import { ProductShippingEstimateTrigger } from '../../../seller/products/components/ProductShippingEstimateTrigger';
 import { useSellerProductCategories } from '../../../seller/products/hooks/useSellerProductCategories';
 import {
   CUSTOMIZABLE_PRODUCT_MIN_IMAGES,
@@ -226,26 +225,13 @@ export function AdminCustomizableProductScreen({ navigation, route }: Props) {
       case 'shipping':
         return (
           <View style={styles.stepContent}>
-            {(['weight', 'length', 'width', 'height', 'dispatchDays'] as const).map((field) => (
-              <AppInput tone="surface"
-                key={field}
-                label={`${field === 'dispatchDays' ? 'Dispatch days' : field.charAt(0).toUpperCase() + field.slice(1)} *`}
-                value={wizard.values[field]}
-                onChangeText={(text) => wizard.updateField(field, text)}
-                keyboardType="decimal-pad"
-                error={wizard.fieldErrors[field]}
-              />
-            ))}
-            <ProductShippingEstimateTrigger
-              sellerId={sellerId}
-              prefill={{
-                weight: wizard.values.weight,
-                length: wizard.values.length,
-                width: wizard.values.width,
-                height: wizard.values.height,
-                dispatchDays: wizard.values.dispatchDays,
-              }}
-              price={wizard.values.currencyPrice}
+            {/* Package specifications are set on the variations step. */}
+            <AppInput tone="surface"
+              label="Dispatch days *"
+              value={wizard.values.dispatchDays}
+              onChangeText={(text) => wizard.updateField('dispatchDays', text)}
+              keyboardType="decimal-pad"
+              error={wizard.fieldErrors.dispatchDays}
             />
             <View style={styles.switchRow}>
               <AppText variant="bodyMedium">Custom shipping options</AppText>

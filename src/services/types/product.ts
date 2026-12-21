@@ -33,6 +33,8 @@ export interface ProductSellerRef {
   storePolicy?: ProductStorePolicy;
 }
 
+import type { VariationPackageSpec } from '../../features/products/utils/variationPackageSpecs';
+
 export interface ProductVariation {
   finalPrice?: number;
   price?: number;
@@ -138,6 +140,9 @@ export interface Product {
   length?: number;
   width?: number;
   height?: number;
+  /** Customizable: one package specification for every variation (default), or one each. */
+  packageSpecSameForAll?: boolean;
+  variationPackageSpecs?: VariationPackageSpec[];
   metaTitle?: string;
   metaKeywords?: string;
   metaDesc?: string;

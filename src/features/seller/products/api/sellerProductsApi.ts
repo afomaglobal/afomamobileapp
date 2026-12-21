@@ -146,14 +146,24 @@ export async function updateProduct(
   return product;
 }
 
+/** Customizable listings: one package specification for every variation, or one each (on the rows). */
+export interface VariationsPackageSpecBody {
+  packageSpecSameForAll: boolean;
+  weight?: string;
+  height?: string;
+  length?: string;
+  width?: string;
+}
+
 /** PUT /products/variations/{productId} */
 export async function updateProductVariations(
   productId: string,
   variations: ProductVariation[],
+  packageSpec?: VariationsPackageSpecBody,
 ): Promise<Product> {
   const response = await apiPut<UpdateVariationsResponse>(
     `/products/variations/${encodeURIComponent(productId)}`,
-    { variations },
+    { variations, ...packageSpec },
     undefined,
     'Failed to save product variations',
   );
