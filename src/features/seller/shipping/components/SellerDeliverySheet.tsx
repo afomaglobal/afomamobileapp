@@ -10,16 +10,17 @@ import type {
   CoverageType,
   DistanceBand,
   DomesticPricingMethod,
-  OtherStatesMode,
-  OtherStatesPricing,
   SellerDeliveryOptions,
   SellerDeliveryRatePlan,
 } from '../types/sellerShipping';
 import {
   DEFAULT_INCLUDED_WEIGHT_KG,
+  COVERAGE_NAMES,
   INCLUDED_WEIGHT_OPTIONS_KG,
-  afomaZoneFee,
-  describeZone,
+  afomaBandLabel,
+  afomaFee,
+  describeAfomaBands,
+  describeAfomaWeight,
   defaultDomesticOptions,
   domesticSteps,
   extraWeightSteps,
@@ -27,6 +28,7 @@ import {
   formatAmount,
   hasPickupPoint,
   includedWeightKg,
+  methodsFor,
   naira,
   needsDistance,
   pickupFromProfile,
@@ -48,42 +50,48 @@ import {
   partStyles,
 } from './SellerDeliveryParts';
 
+/**
+ * "Only in my state" is by distance and never leaves the seller's state; "My state + states I
+ * choose" always includes the seller's state; "All of Nigeria" can leave states out. Price per km
+ * only for "Only in my state" (methodsFor). One price applies wherever the seller delivers.
+ */
 const COVERAGE: { value: CoverageType; title: string; body: string; hint: string }[] = [
   {
     value: 'local',
-    title: 'Local delivery',
-    body: 'Deliver within a set distance from your pickup location.',
-    hint: 'Example: within 5 km, 20 km or 50 km.',
-  },
-  {
-    value: 'nationwide',
-    title: 'Nationwide delivery',
-    body: 'Deliver to customers anywhere in the country, subject to route availability.',
-    hint: 'No maximum delivery radius needed.',
+    title: COVERAGE_NAMES.local,
+    body: 'Deliver within a distance you choose from your pickup address, inside your own state.',
+    hint: "Example: within 20 km. Buyers in other states can't choose your delivery.",
   },
   {
     value: 'selected',
-    title: 'Selected states',
-    body: 'Choose only the states you serve.',
-    hint: "Buyers outside these states will be told you don't deliver to them.",
+    title: COVERAGE_NAMES.selected,
+    body: 'Deliver anywhere in your own state, plus the other states you tick.',
+    hint: 'Example: a Lagos seller ticks Ogun and Oyo, and delivers to Lagos, Ogun and Oyo.',
+  },
+  {
+    value: 'nationwide',
+    title: COVERAGE_NAMES.nationwide,
+    body: 'Deliver anywhere in the country.',
+    hint: "You can leave out states you can't reach.",
   },
 ];
 
 const METHODS: { value: DomesticPricingMethod; title: string; body: string; badge?: string }[] = [
   {
     value: 'distance_bands',
-    title: 'Distance bands',
+    title: 'Band rates',
     badge: 'Best for most sellers',
-    body: 'A different price for each distance range.',
+    body: 'A different price for each distance range. The last range has no limit, so long trips stay affordable.',
   },
-  { value: 'per_km', title: 'Price per kilometre', body: 'One price for every kilometre travelled.' },
+  { value: 'per_km', title: 'Price per km', body: 'One price for every kilometre travelled.' },
   {
     value: 'base_plus_km',
-    title: 'Base fee + price per kilometre',
+    title: 'Base fee + price per km',
     body: 'A starting fee plus an amount per kilometre.',
   },
-  { value: 'flat', title: 'Flat-rate delivery', body: 'The same amount for every delivery within your coverage.' },
+  { value: 'flat', title: 'Flat rate', body: 'The same price for every delivery, whatever the distance.' },
 ];
+const METHOD_TITLE: Record<string, string> = Object.fromEntries(METHODS.map((m) => [m.value, m.title]));
 
 /** Older weight-only methods: still priced for sellers who saved them, no longer offered. */
 const LEGACY_METHOD_LABEL: Partial<Record<DomesticPricingMethod, string>> = {
@@ -96,39 +104,34 @@ const ratePlans = (
 ): { value: SellerDeliveryRatePlan; title: string; body: string; hint?: string; badge?: string }[] => [
   {
     value: 'own',
-    title: 'Set my own rates',
+    title: 'Set my own prices',
     badge: 'Recommended',
-    body: 'Choose where you deliver and your own prices: distance bands, per km, base fee + per km or a flat rate.',
+    body: 'Choose where you deliver and your prices: band rates, a flat rate, or a price per km for delivery in your area.',
   },
   {
     value: 'afoma_standard',
-    title: 'AFOMA Standard',
-    body: 'AFOMA sets your delivery prices, so there is nothing to enter. You still deliver the orders yourself.',
-    hint: `Your state: ${naira(std.same_state.per_km)} per km. Other states: ${naira(std.other_states.per_km)} per km. Plus extra weight.`,
+    title: 'Use AFOMA prices',
+    body: 'AFOMA sets your delivery prices, so there is nothing to enter. You deliver anywhere in Nigeria yourself.',
+    hint: `${describeAfomaBands(std)}. ${describeAfomaWeight(std)}.`,
   },
 ];
 
-const otherStatesChoices = (std: AfomaStandardRates): { value: OtherStatesMode; title: string; body: string }[] => [
-  { value: 'own', title: 'My own price by weight', body: 'You set the price for the first 1 kg and for each extra kg, whatever the distance.' },
-  { value: 'afoma', title: "Use AFOMA's other-state rate", body: `${describeZone(std.other_states)}.` },
-  { value: 'none', title: "I don't deliver to other states", body: "Buyers outside your state can't choose Seller Delivery." },
+/** Example trips shown with AFOMA prices: [km, kg]. */
+const AFOMA_EXAMPLES: [number, number][] = [
+  [8, 0.5],
+  [25, 1.5],
+  [760, 1],
+  [760, 3],
 ];
-const EXAMPLE_OTHER_KM = 760;
-const OTHER_STATES_LABEL: Record<string, string> = {
-  own: 'Your price by weight',
-  afoma: "AFOMA's other-state rate",
-  none: 'Not delivering',
-};
 
 const WEIGHT_CHOICES = INCLUDED_WEIGHT_OPTIONS_KG.map((kg) => ({ value: String(kg), label: `${kg} kg` }));
 
 const STEP_TITLE: Record<DomesticStep, string> = {
   plan: 'How do you want to charge for delivery?',
-  standard: 'AFOMA Standard rates',
-  other: 'Buyers in other states',
+  standard: 'AFOMA prices',
   coverage: 'Where do you deliver?',
   pickup: 'Confirm your pickup location',
-  method: 'How do you charge for delivery?',
+  method: 'How do you calculate delivery prices?',
   rates: 'Set your delivery rates',
   review: 'Review Seller Delivery',
 };
@@ -138,7 +141,7 @@ export interface SellerDeliverySheetProps {
   currency: string;
   profile: SellerProfile | null;
   initialOptions: SellerDeliveryOptions | null;
-  /** AFOMA Shipping is on: buyers a Seller Delivery setup doesn't reach can still order. */
+  /** AFOMA Shipping is on: buyers a Seller Delivery setup doesn't reach can still order. Not used here any more. */
   afomaShipping?: boolean;
   onClose: () => void;
   onSave: (options: SellerDeliveryOptions) => void;
@@ -149,14 +152,13 @@ export function SellerDeliverySheet({
   currency,
   profile,
   initialOptions,
-  afomaShipping = false,
   onClose,
   onSave,
 }: SellerDeliverySheetProps) {
   const [o, setO] = useState<SellerDeliveryOptions>(() => defaultDomesticOptions(profile));
   const [stepIdx, setStepIdx] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  // Set when the saved config uses an older weight-only method: the seller picks a new one.
+  // Set when the saved price is no longer offered (older weight-only, or per km beyond local): the seller picks a new one.
   const [legacyMethod, setLegacyMethod] = useState<string | null>(null);
   // Web parity: the seller can search for a different pickup address right in this step.
   const [changingPickup, setChangingPickup] = useState(false);
@@ -174,16 +176,17 @@ export function SellerDeliverySheet({
     }
     merged.charge_basis = 'per_order';
     merged.included_weight_kg = includedWeightKg(merged);
-    const legacy = LEGACY_METHOD_LABEL[merged.pricing_method as DomesticPricingMethod] ?? null;
+    const saved = merged.pricing_method as DomesticPricingMethod | undefined;
+    const legacy =
+      merged.rate_plan !== 'afoma_standard' && saved && !methodsFor(merged.coverage_type).includes(saved)
+        ? LEGACY_METHOD_LABEL[saved] ?? METHOD_TITLE[saved] ?? saved
+        : null;
     if (legacy) merged.pricing_method = undefined;
+    // "Other states" pricing was removed: one price applies wherever the seller delivers.
+    delete merged.other_states;
     // Own rates are recommended and preselected; sellers already on AFOMA Standard keep it selected.
     if (merged.rate_plan !== 'afoma_standard') merged.rate_plan = 'own';
     if (merged.rate_plan === 'afoma_standard' && !merged.pricing_method) merged.pricing_method = 'distance_bands';
-    merged.other_states = {
-      mode: merged.other_states?.mode ?? '',
-      first_kg: merged.other_states?.first_kg ?? { currencyPrice: '' },
-      per_extra_kg: merged.other_states?.per_extra_kg ?? { currencyPrice: '' },
-    };
     setLegacyMethod(legacy);
     setO(merged);
     setStepIdx(0);
@@ -213,13 +216,21 @@ export function SellerDeliverySheet({
   const step = steps[Math.min(stepIdx, steps.length - 1)];
   const standard = o.rate_plan === 'afoma_standard';
   const std = useAfomaStandardRates(visible && offerStandard);
-  const otherMode = o.other_states?.mode ?? '';
-  const setOther = (patch: Partial<OtherStatesPricing>) =>
-    set({ other_states: { mode: otherMode, ...o.other_states, ...patch } });
+  // The seller's own state: always covered by "My state + states I choose", so it isn't listed.
+  const ownState = o.pickup?.stateCode || profile?.stateCode || '';
+  const otherStates = states.filter((s) => s.value !== ownState);
   const set = (patch: Partial<SellerDeliveryOptions>) => {
     setError(null);
     setO((prev) => ({ ...prev, ...patch }));
   };
+  const chooseCoverage = (coverage: CoverageType) =>
+    set({
+      coverage_type: coverage,
+      // Price per km is only for "Only in my state": switch to band rates elsewhere.
+      ...(!o.pricing_method || methodsFor(coverage).includes(o.pricing_method as DomesticPricingMethod)
+        ? {}
+        : { pricing_method: 'distance_bands' as const }),
+    });
   const toggleIn = (key: 'selected_states' | 'excluded_states', code: string) => {
     const list = o[key] ?? [];
     set({ [key]: list.includes(code) ? list.filter((c) => c !== code) : [...list, code] });
@@ -232,7 +243,7 @@ export function SellerDeliverySheet({
       return;
     }
     if (step === 'review') {
-      onSave(finalizeDomesticOptions(o));
+      onSave(finalizeDomesticOptions(o, ownState));
       onClose();
       return;
     }
@@ -259,9 +270,7 @@ export function SellerDeliverySheet({
   return (
     <StepSheet
       visible={visible}
-      title={
-        step === 'method' && o.coverage_type !== 'local' ? 'How do you price delivery within your state?' : STEP_TITLE[step]
-      }
+      title={STEP_TITLE[step]}
       stepLabel={`Domestic Seller Delivery · Step ${stepIdx + 1} of ${steps.length}`}
       error={error}
       backLabel={stepIdx === 0 ? 'Cancel' : 'Back'}
@@ -293,34 +302,19 @@ export function SellerDeliverySheet({
       {step === 'standard' ? (
         <View style={partStyles.stack}>
           <AppText variant="bodySmall">
-            AFOMA sets these prices, so there is nothing to enter. You deliver nationwide; buyers see the fee at checkout.
+            AFOMA sets these prices, so there is nothing to enter. You deliver anywhere in Nigeria; buyers see the fee at
+            checkout.
           </AppText>
-          {(
-            [
-              ['Buyers in your state', std.same_state],
-              ['Buyers in other states', std.other_states],
-            ] as const
-          ).map(([label, z]) => (
-            <Notice key={label} tone="info" title={label}>
-              <ReviewRow label="Price per km of road distance" value={naira(z.per_km)} />
-              <ReviewRow label="Price covers orders up to" value={`${z.included_weight_kg} kg`} />
-              <ReviewRow
-                label="Each extra 0.1 kg"
-                value={`${naira(z.extra_weight_fee)}${z.extra_weight_per_km > 0 ? ` per ${z.extra_weight_per_km} km` : ''}`}
-              />
-            </Notice>
-          ))}
+          <Notice tone="info" title="Price by road distance">
+            {std.bands.map((b, i) => (
+              <ReviewRow key={i} label={afomaBandLabel(std.bands, i)} value={naira(b.price)} />
+            ))}
+            <AppText variant="caption">{`${describeAfomaWeight(std)}.`}</AppText>
+          </Notice>
           <Notice tone="info" title="Examples">
-            <ReviewRow label="0.5 kg, 12 km, same state" value={naira(afomaZoneFee(std.same_state, 12, 0.5))} />
-            <ReviewRow label="3 kg, 25 km, same state" value={naira(afomaZoneFee(std.same_state, 25, 3))} />
-            <ReviewRow
-              label={`1 kg, ${EXAMPLE_OTHER_KM} km, another state`}
-              value={naira(afomaZoneFee(std.other_states, EXAMPLE_OTHER_KM, 1))}
-            />
-            <ReviewRow
-              label={`3 kg, ${EXAMPLE_OTHER_KM} km, another state`}
-              value={naira(afomaZoneFee(std.other_states, EXAMPLE_OTHER_KM, 3))}
-            />
+            {AFOMA_EXAMPLES.map(([km, kg]) => (
+              <ReviewRow key={`${km}-${kg}`} label={`${kg} kg, ${km} km`} value={naira(afomaFee(std, km, kg))} />
+            ))}
           </Notice>
           <AppText variant="caption">
             {`Order weight is every product's weight × quantity. A product without a weight counts as 0.5 kg, so keep your product weights up to date.${
@@ -329,51 +323,6 @@ export function SellerDeliverySheet({
                 : ''
             }`}
           </AppText>
-        </View>
-      ) : null}
-
-      {step === 'other' ? (
-        <View style={partStyles.stack}>
-          <AppText variant="bodySmall">
-            Your distance price is for buyers in your own state. Choose what buyers in other states pay.
-          </AppText>
-          {otherStatesChoices(std).filter((x) => x.value !== 'afoma' || offerStandard).map((x) => (
-            <ChoiceCard
-              key={x.value}
-              selected={otherMode === x.value}
-              title={x.title}
-              body={x.body}
-              onPress={() => setOther({ mode: x.value })}
-            />
-          ))}
-          {otherMode === 'own' ? (
-            <>
-              <MoneyField
-                label="First 1 kg"
-                currency={currency}
-                value={o.other_states?.first_kg}
-                onChange={(first_kg) => setOther({ first_kg })}
-              />
-              <MoneyField
-                label="Each extra kg"
-                currency={currency}
-                value={o.other_states?.per_extra_kg}
-                onChange={(per_extra_kg) => setOther({ per_extra_kg })}
-              />
-              <AppText variant="caption">
-                {`Example: a 3 kg order = ${formatAmount(
-                  (Number(o.other_states?.first_kg?.currencyPrice) || 0) + 2 * (Number(o.other_states?.per_extra_kg?.currencyPrice) || 0),
-                  currency,
-                )}`}
-              </AppText>
-            </>
-          ) : null}
-          {otherMode === 'none' && !afomaShipping ? (
-            <Notice tone="warning">
-              AFOMA Shipping is off, so buyers in other states won't be able to order from you. Turn on AFOMA Shipping to
-              reach them.
-            </Notice>
-          ) : null}
         </View>
       ) : null}
 
@@ -386,24 +335,32 @@ export function SellerDeliverySheet({
               title={c.title}
               body={c.body}
               hint={c.hint}
-              onPress={() => set({ coverage_type: c.value })}
+              onPress={() => chooseCoverage(c.value)}
             />
           ))}
           {o.coverage_type === 'local' ? (
-            <NumberField
-              label="Delivery radius"
-              value={o.local_radius_km == null ? '' : String(o.local_radius_km)}
-              suffix="km"
-              placeholder="20"
-              onChange={(text) => set({ local_radius_km: text })}
-            />
+            <>
+              <NumberField
+                label="How far do you deliver from your pickup address?"
+                value={o.local_radius_km == null ? '' : String(o.local_radius_km)}
+                suffix="km"
+                placeholder="20"
+                onChange={(text) => set({ local_radius_km: text })}
+              />
+              <AppText variant="caption">Only buyers in your own state, even if the distance reaches further.</AppText>
+            </>
           ) : null}
           {o.coverage_type === 'selected' ? (
             states.length ? (
               <>
-                <AppText variant="label">States you deliver to ({o.selected_states?.length ?? 0})</AppText>
+                <AppText variant="bodySmall">
+                  {ownState ? `${stateName(ownState)} (your state) is always included.` : 'Your own state is always included.'}
+                </AppText>
+                <AppText variant="label">
+                  {`Other states you deliver to (${(o.selected_states ?? []).filter((c) => c !== ownState).length})`}
+                </AppText>
                 <CheckList
-                  options={states}
+                  options={otherStates}
                   selected={o.selected_states ?? []}
                   onToggle={(code) => toggleIn('selected_states', code)}
                   placeholder="Search states"
@@ -415,7 +372,7 @@ export function SellerDeliverySheet({
           ) : null}
           {o.coverage_type === 'nationwide' && states.length ? (
             <>
-              <AppText variant="label">States you don't deliver to (optional)</AppText>
+              <AppText variant="label">Leave out states you can't reach (optional)</AppText>
               <CheckList
                 options={states}
                 selected={o.excluded_states ?? []}
@@ -501,11 +458,10 @@ export function SellerDeliverySheet({
         <View style={partStyles.stack}>
           {legacyMethod ? (
             <Notice tone="warning">
-              "{legacyMethod}" is no longer offered. Choose a price below; on the next step you set how much weight it
-              covers and what each extra 0.1 kg costs.
+              {`"${legacyMethod}" is no longer offered for this delivery area. Choose a price below; on the next step you set how much weight it covers and what each extra 0.1 kg costs.`}
             </Notice>
           ) : null}
-          {METHODS.map((m) => (
+          {METHODS.filter((m) => methodsFor(o.coverage_type).includes(m.value)).map((m) => (
             <ChoiceCard
               key={m.value}
               selected={o.pricing_method === m.value}
@@ -539,33 +495,33 @@ export function SellerDeliverySheet({
             </>
           ) : null}
           {o.pricing_method === 'per_km' ? (
-            <MoneyField label="Price per kilometre" currency={currency} value={o.per_km} onChange={(per_km) => set({ per_km })} />
+            <MoneyField label="Price per km" currency={currency} value={o.per_km} onChange={(per_km) => set({ per_km })} />
           ) : null}
           {o.pricing_method === 'base_plus_km' ? (
             <>
               <MoneyField label="Base fee" currency={currency} value={o.base_fee} onChange={(base_fee) => set({ base_fee })} />
-              <MoneyField label="Price per kilometre" currency={currency} value={o.per_km} onChange={(per_km) => set({ per_km })} />
+              <MoneyField label="Price per km" currency={currency} value={o.per_km} onChange={(per_km) => set({ per_km })} />
             </>
           ) : null}
           {o.pricing_method === 'flat' ? (
             <MoneyField label="Delivery charge" currency={currency} value={o.flat} onChange={(flat) => set({ flat })} />
           ) : null}
           <View style={partStyles.stack}>
-            <AppText variant="label">Your price covers orders up to</AppText>
+            <AppText variant="label">Your delivery price covers orders up to</AppText>
             <SegmentedChoice
               value={String(includedKg)}
               options={WEIGHT_CHOICES}
               onChange={(kg) => set({ included_weight_kg: Number(kg) || DEFAULT_INCLUDED_WEIGHT_KG })}
             />
             <MoneyField
-              label={`Each extra 0.1 kg above ${includedKg} kg costs`}
+              label={`For heavier orders, add this for every extra 0.1 kg above ${includedKg} kg`}
               currency={currency}
               value={o.extra_weight_fee}
               onChange={(extra_weight_fee) => set({ extra_weight_fee })}
             />
             <AppText variant="caption">
               {extraFee > 0
-                ? `Example: a ${exampleWeight} kg order adds ${exampleSteps} × ${formatAmount(extraFee, currency)} = ${formatAmount(exampleSteps * extraFee, currency)} to the price above.`
+                ? `Example: a ${exampleWeight} kg order is ${exampleSteps} × 0.1 kg over, so it adds ${exampleSteps} × ${formatAmount(extraFee, currency)} = ${formatAmount(exampleSteps * extraFee, currency)} to your delivery price.`
                 : 'Leave it at 0 to charge the same price whatever the order weighs.'}
             </AppText>
             <AppText variant="caption">
@@ -581,10 +537,12 @@ export function SellerDeliverySheet({
 
       {step === 'review' && standard ? (
         <View style={partStyles.stack}>
-          <ReviewRow label="Pricing" value="AFOMA Standard" />
-          <ReviewRow label="Coverage" value="Nationwide" />
-          <ReviewRow label="Your state" value={describeZone(std.same_state)} />
-          <ReviewRow label="Other states" value={describeZone(std.other_states)} />
+          <ReviewRow label="Prices" value="AFOMA prices" />
+          <ReviewRow label="Where you deliver" value={COVERAGE_NAMES.nationwide} />
+          {std.bands.map((b, i) => (
+            <ReviewRow key={i} label={afomaBandLabel(std.bands, i)} value={naira(b.price)} />
+          ))}
+          <ReviewRow label="Heavier orders" value={describeAfomaWeight(std)} />
           <ReviewRow label="Charged" value="Once per order" />
           <Notice tone="info">
             You deliver these orders yourself. Remember to save your shipping settings after this step.
@@ -594,14 +552,20 @@ export function SellerDeliverySheet({
 
       {step === 'review' && !standard ? (
         <View style={partStyles.stack}>
-          {offerStandard ? <ReviewRow label="Pricing plan" value="My own rates" /> : null}
-          <ReviewRow label="Coverage" value={COVERAGE.find((c) => c.value === o.coverage_type)?.title ?? ''} />
-          {o.coverage_type === 'local' ? <ReviewRow label="Radius" value={`${o.local_radius_km} km`} /> : null}
+          {offerStandard ? <ReviewRow label="Prices" value="My own prices" /> : null}
+          <ReviewRow label="Where you deliver" value={COVERAGE.find((c) => c.value === o.coverage_type)?.title ?? ''} />
+          {o.coverage_type === 'local' ? <ReviewRow label="Distance" value={`Within ${o.local_radius_km} km`} /> : null}
           {o.coverage_type === 'selected' ? (
-            <ReviewRow label="States" value={(o.selected_states ?? []).map(stateName).join(', ')} />
+            <ReviewRow
+              label="States"
+              value={[
+                ownState ? `${stateName(ownState)} (your state)` : 'Your state',
+                ...(o.selected_states ?? []).filter((c) => c !== ownState).map(stateName),
+              ].join(', ')}
+            />
           ) : null}
           {o.excluded_states?.length && o.coverage_type === 'nationwide' ? (
-            <ReviewRow label="Not delivering to" value={o.excluded_states.map(stateName).join(', ')} />
+            <ReviewRow label="Left out" value={o.excluded_states.map(stateName).join(', ')} />
           ) : null}
           {needsDistance(o) ? <ReviewRow label="Pickup" value={o.pickup?.address || 'Saved location'} /> : null}
           <ReviewRow label="Pricing" value={METHODS.find((m) => m.value === o.pricing_method)?.title ?? ''} />
@@ -624,21 +588,11 @@ export function SellerDeliverySheet({
           {o.pricing_method === 'flat' ? (
             <ReviewRow label="Delivery charge" value={formatAmount(o.flat?.currencyPrice, currency)} />
           ) : null}
-          <ReviewRow label="Price covers" value={`Orders up to ${includedKg} kg`} />
+          <ReviewRow label="Delivery price covers" value={`Orders up to ${includedKg} kg`} />
           <ReviewRow
-            label="Each extra 0.1 kg"
+            label="Every extra 0.1 kg"
             value={extraFee > 0 ? formatAmount(extraFee, currency) : 'No extra charge'}
           />
-          {o.coverage_type !== 'local' ? (
-            <ReviewRow
-              label="Other states"
-              value={
-                otherMode === 'own'
-                  ? `${formatAmount(o.other_states?.first_kg?.currencyPrice, currency)} first 1 kg + ${formatAmount(o.other_states?.per_extra_kg?.currencyPrice, currency)} per extra kg`
-                  : OTHER_STATES_LABEL[otherMode] ?? ''
-              }
-            />
-          ) : null}
           <ReviewRow label="Charged" value="Once per order" />
           <Notice tone="info">
             You deliver these orders yourself. Remember to save your shipping settings after this step.

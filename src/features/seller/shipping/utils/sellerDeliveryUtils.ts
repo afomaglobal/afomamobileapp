@@ -3,6 +3,7 @@ import { Country } from 'country-state-city';
 import type { SellerProfile } from '../../types/sellerProfile';
 import type {
   DefaultShippingZone,
+  CoverageType,
   DistanceBand,
   DomesticPricingMethod,
   InternationalDestination,
@@ -119,8 +120,26 @@ export function defaultDomesticOptions(profile?: SellerProfile | null): SellerDe
 export const INCLUDED_WEIGHT_OPTIONS_KG = [0.5, 1, 2, 3, 5] as const;
 export const DEFAULT_INCLUDED_WEIGHT_KG = 1;
 
-/** Methods sellers can choose for domestic delivery. */
-export const OFFERED_DOMESTIC_METHODS: DomesticPricingMethod[] = ['distance_bands', 'per_km', 'base_plus_km', 'flat'];
+/** Names sellers see for each domestic coverage (the API keeps the coverage_type values). */
+export const COVERAGE_NAMES: Record<CoverageType, string> = {
+  local: 'Only in my state',
+  selected: 'My state + states I choose',
+  nationwide: 'All of Nigeria',
+};
+
+/**
+ * Prices offered for each coverage (same as the backend): price per km only for "Only in my
+ * state", because across the country it grows too large. Band rates and flat rate everywhere.
+ */
+export const COVERAGE_METHODS: Record<CoverageType, DomesticPricingMethod[]> = {
+  local: ['distance_bands', 'per_km', 'base_plus_km', 'flat'],
+  selected: ['distance_bands', 'flat'],
+  nationwide: ['distance_bands', 'flat'],
+};
+
+export function methodsFor(coverage?: CoverageType): DomesticPricingMethod[] {
+  return COVERAGE_METHODS[coverage ?? 'nationwide'] ?? COVERAGE_METHODS.nationwide;
+}
 
 export function includedWeightKg(o: SellerDeliveryOptions): number {
   const v = Number(o.included_weight_kg);
@@ -148,82 +167,86 @@ export function needsDistance(o: SellerDeliveryOptions): boolean {
 }
 
 /**
- * AFOMA Standard Seller Delivery rates, in naira. Admins change them on the website; the app
- * loads the live values (hooks/useAfomaStandardRates.ts). These defaults show until they load.
- * Each zone: distance × per_km + each started 0.1 kg above included_weight_kg × extra_weight_fee,
- * once per order (extra_weight_per_km 0) or for every started extra_weight_per_km of distance.
+ * AFOMA prices (AFOMA Standard Seller Delivery), in naira. Admins change them on the website; the
+ * app loads the live values (hooks/useAfomaStandardRates.ts). These example prices show until they
+ * load. One set of distance bands for the whole country: the band price for the road distance +
+ * each started 0.1 kg above included_weight_kg × extra_weight_fee, once per order. The last band
+ * has no upper limit.
  */
-export interface AfomaZoneRates {
-  per_km: number;
-  included_weight_kg: number;
-  extra_weight_fee: number;
-  extra_weight_per_km: number;
+export interface AfomaBand {
+  max_km: number | null;
+  price: number;
 }
 export interface AfomaStandardRates {
-  same_state: AfomaZoneRates;
-  other_states: AfomaZoneRates;
+  bands: AfomaBand[];
+  included_weight_kg: number;
+  extra_weight_fee: number;
 }
 export const DEFAULT_AFOMA_STANDARD: AfomaStandardRates = {
-  same_state: { per_km: 260, included_weight_kg: 1, extra_weight_fee: 10, extra_weight_per_km: 0 },
-  other_states: { per_km: 15, included_weight_kg: 1, extra_weight_fee: 5, extra_weight_per_km: 100 },
+  bands: [
+    { max_km: 10, price: 1500 },
+    { max_km: 50, price: 3000 },
+    { max_km: 200, price: 6000 },
+    { max_km: null, price: 10000 },
+  ],
+  included_weight_kg: 1,
+  extra_weight_fee: 50,
 };
 
-/** AFOMA Standard fee in naira for one zone. */
-export function afomaZoneFee(zone: AfomaZoneRates, distanceKm: number, weightKg: number): number {
-  const overG = Math.round((Number(weightKg) || 0) * 1000) - Math.round((Number(zone.included_weight_kg) || 0) * 1000);
-  const steps = overG > 0 ? Math.ceil(overG / 100) : 0;
-  const per = Number(zone.extra_weight_per_km) || 0;
-  const km = Number(distanceKm) || 0;
-  const blocks = per > 0 && km > 0 ? Math.ceil(Math.round(km * 1000) / Math.round(per * 1000)) : 1;
-  return Math.ceil(km * zone.per_km + blocks * steps * zone.extra_weight_fee - 1e-9);
-}
-
 export const naira = (n: number) => `₦${Number(n || 0).toLocaleString('en', { maximumFractionDigits: 2 })}`;
+const km = (n: number | null | undefined) => Number(n || 0).toLocaleString('en', { maximumFractionDigits: 2 });
 
-/** "₦15 per km, covers up to 1 kg, then ₦5 per extra 0.1 kg for every 100 km" */
-export function describeZone(zone: AfomaZoneRates): string {
-  const extra =
-    zone.extra_weight_fee > 0
-      ? `, then ${naira(zone.extra_weight_fee)} per extra 0.1 kg${
-          zone.extra_weight_per_km > 0 ? ` for every ${Number(zone.extra_weight_per_km).toLocaleString('en')} km` : ''
-        }`
-      : '';
-  return `${naira(zone.per_km)} per km, covers up to ${zone.included_weight_kg} kg${extra}`;
+/** AFOMA fee in naira, or NaN when no band covers the distance. */
+export function afomaFee(rates: AfomaStandardRates, distanceKm: number, weightKg: number): number {
+  const d = Number(distanceKm) || 0;
+  const band = rates.bands.find((b) => b.max_km == null || d <= Number(b.max_km));
+  if (!band) return NaN;
+  const overG = Math.round((Number(weightKg) || 0) * 1000) - Math.round((Number(rates.included_weight_kg) || 0) * 1000);
+  const steps = overG > 0 ? Math.ceil(overG / 100) : 0;
+  return Number(band.price) + steps * (Number(rates.extra_weight_fee) || 0);
 }
 
-export type DomesticStep = 'plan' | 'standard' | 'coverage' | 'pickup' | 'method' | 'rates' | 'other' | 'review';
+/** "0–10 km", "10–50 km", "Over 200 km" for band i. */
+export function afomaBandLabel(bands: AfomaBand[], i: number): string {
+  const from = i === 0 ? 0 : Number(bands[i - 1].max_km) || 0;
+  const to = bands[i].max_km;
+  return to == null ? `Over ${km(from)} km` : `${km(from)}–${km(to)} km`;
+}
 
-/** Steps for the chosen plan: AFOMA Standard skips the rate steps; local coverage skips other states. */
+/** "Price covers orders up to 1 kg, then ₦50 for every extra 0.1 kg" */
+export function describeAfomaWeight(rates: AfomaStandardRates): string {
+  const base = `Price covers orders up to ${km(rates.included_weight_kg)} kg`;
+  return Number(rates.extra_weight_fee) > 0 ? `${base}, then ${naira(rates.extra_weight_fee)} for every extra 0.1 kg` : base;
+}
+
+/** "₦1,500 up to 10 km … ₦10,000 over 200 km" */
+export function describeAfomaBands(rates: AfomaStandardRates): string {
+  const { bands } = rates;
+  if (!bands.length) return '';
+  const first = bands[0];
+  const last = bands[bands.length - 1];
+  if (bands.length === 1) return `${naira(first.price)} for any distance`;
+  return `${naira(first.price)} up to ${km(first.max_km)} km … ${naira(last.price)} ${
+    last.max_km == null ? `over ${km(bands[bands.length - 2].max_km)} km` : `up to ${km(last.max_km)} km`
+  }`;
+}
+
+export type DomesticStep = 'plan' | 'standard' | 'coverage' | 'pickup' | 'method' | 'rates' | 'review';
+
+/** Steps for the chosen plan: AFOMA prices skip the coverage and price steps. */
 export function domesticSteps(o: SellerDeliveryOptions, offerStandard: boolean): DomesticStep[] {
   if (o.rate_plan === 'afoma_standard') return ['plan', 'standard', 'review'];
-  return [
-    ...(offerStandard ? (['plan'] as DomesticStep[]) : []),
-    'coverage',
-    'pickup',
-    'method',
-    'rates',
-    ...(o.coverage_type === 'local' ? [] : (['other'] as DomesticStep[])),
-    'review',
-  ];
+  return [...(offerStandard ? (['plan'] as DomesticStep[]) : []), 'coverage', 'pickup', 'method', 'rates', 'review'];
 }
 
 export function validateDomesticStep(step: DomesticStep, o: SellerDeliveryOptions): string | null {
   if (step === 'plan' && o.rate_plan !== 'afoma_standard' && o.rate_plan !== 'own') {
     return 'Choose how you want to charge for delivery.';
   }
-  if (step === 'other') {
-    const mode = o.other_states?.mode;
-    if (mode !== 'own' && mode !== 'afoma' && mode !== 'none') return 'Choose how you charge buyers in other states.';
-    if (mode === 'own' && (!isFilled(o.other_states?.first_kg) || !isFilled(o.other_states?.per_extra_kg))) {
-      return 'Enter the price for the first 1 kg and for each extra kg.';
-    }
-  }
   if (step === 'coverage') {
+    if (!o.coverage_type || !(o.coverage_type in COVERAGE_METHODS)) return 'Choose where you deliver.';
     if (o.coverage_type === 'local' && !(Number(o.local_radius_km) > 0)) {
-      return 'Enter a delivery radius greater than 0 km.';
-    }
-    if (o.coverage_type === 'selected' && !o.selected_states?.length) {
-      return 'Select at least one state.';
+      return 'Enter a delivery distance greater than 0 km.';
     }
   }
   if (step === 'pickup' && o.coverage_type === 'local' && !hasPickupPoint(o)) {
@@ -232,7 +255,7 @@ export function validateDomesticStep(step: DomesticStep, o: SellerDeliveryOption
   if (step === 'method' && needsDistance(o) && !hasPickupPoint(o)) {
     return 'This pricing needs your pickup location on the map. Choose flat-rate delivery, or set your store address on the AFOMA website first.';
   }
-  if (step === 'method' && !OFFERED_DOMESTIC_METHODS.includes(o.pricing_method as DomesticPricingMethod)) {
+  if (step === 'method' && !methodsFor(o.coverage_type).includes(o.pricing_method as DomesticPricingMethod)) {
     return 'Choose how you charge for delivery.';
   }
   if (step === 'rates') {
@@ -273,8 +296,11 @@ function validateBandList(
   return null;
 }
 
-/** Numbers instead of typed strings, and only the fields for the chosen method. */
-export function finalizeDomesticOptions(o: SellerDeliveryOptions): SellerDeliveryOptions {
+/**
+ * Numbers instead of typed strings, and only the fields for the chosen method. `ownState`: the
+ * seller's state, always covered by "My state + states I choose", so never saved in its list.
+ */
+export function finalizeDomesticOptions(o: SellerDeliveryOptions, ownState = ''): SellerDeliveryOptions {
   if (o.rate_plan === 'afoma_standard') {
     // AFOMA sets the prices: only the plan, coverage and pickup are saved.
     return {
@@ -288,7 +314,8 @@ export function finalizeDomesticOptions(o: SellerDeliveryOptions): SellerDeliver
   const out: SellerDeliveryOptions = {
     rate_plan: 'own',
     coverage_type: o.coverage_type,
-    excluded_states: o.excluded_states ?? [],
+    // Left-out states only apply to "All of Nigeria".
+    excluded_states: o.coverage_type === 'nationwide' ? o.excluded_states ?? [] : [],
     pickup: o.pickup ?? null,
     pricing_method: o.pricing_method,
     // Always once per order: quantity counts through the order weight.
@@ -296,15 +323,8 @@ export function finalizeDomesticOptions(o: SellerDeliveryOptions): SellerDeliver
     included_weight_kg: includedWeightKg(o),
     extra_weight_fee: { currencyPrice: Number(o.extra_weight_fee?.currencyPrice) || 0 },
   };
-  if (o.coverage_type !== 'local' && o.other_states?.mode) {
-    const mode = o.other_states.mode;
-    out.other_states =
-      mode === 'own'
-        ? { mode, first_kg: toNumberPair(o.other_states.first_kg), per_extra_kg: toNumberPair(o.other_states.per_extra_kg) }
-        : { mode };
-  }
   if (o.coverage_type === 'local') out.local_radius_km = Number(o.local_radius_km);
-  if (o.coverage_type === 'selected') out.selected_states = o.selected_states ?? [];
+  if (o.coverage_type === 'selected') out.selected_states = (o.selected_states ?? []).filter((c) => c !== ownState);
   if (o.pricing_method === 'flat') out.flat = toNumberPair(o.flat);
   if (o.pricing_method === 'per_km') out.per_km = toNumberPair(o.per_km);
   if (o.pricing_method === 'base_plus_km') {
@@ -437,7 +457,7 @@ export const INTERNATIONAL_METHOD_LABEL: Record<InternationalPricingMethod, stri
 /* ----------------------------- Summary ---------------------------- */
 
 const DOMESTIC_METHOD_LABEL: Record<string, string> = {
-  distance_bands: 'distance bands',
+  distance_bands: 'band rates',
   per_km: 'price per km',
   base_plus_km: 'base fee + per km',
   flat: 'flat rate',
@@ -458,22 +478,19 @@ export function sellerDeliverySummary(
     const names = o.destinations.map((d) => d.name);
     return `Ships to: ${names.slice(0, 3).join(', ')}${names.length > 3 ? ` +${names.length - 3} more` : ''}`;
   }
-  if (o.rate_plan === 'afoma_standard') return 'AFOMA Standard rates · nationwide';
+  if (o.rate_plan === 'afoma_standard') return `AFOMA prices · ${COVERAGE_NAMES.nationwide}`;
+  const extraStates = o.selected_states?.length ?? 0;
   const coverage =
     o.coverage_type === 'local'
-      ? `Local · ${o.local_radius_km} km`
+      ? `${COVERAGE_NAMES.local} · within ${o.local_radius_km} km`
       : o.coverage_type === 'selected'
-        ? `${o.selected_states?.length ?? 0} states`
-        : 'Nationwide';
+        ? extraStates
+          ? `My state + ${extraStates} ${extraStates === 1 ? 'state' : 'states'}`
+          : 'My state only'
+        : COVERAGE_NAMES.nationwide;
   const method = DOMESTIC_METHOD_LABEL[o.pricing_method ?? ''] ?? '';
   if (isWeightPricing(o)) return `${coverage} · ${method}`;
   const fee = Number(o.extra_weight_fee?.currencyPrice) || 0;
   const weight = fee > 0 ? ` · up to ${includedWeightKg(o)} kg, then ${formatAmount(fee, currency)} per 0.1 kg` : '';
-  const other =
-    o.coverage_type === 'local'
-      ? ''
-      : ({ own: ' · other states by weight', afoma: " · other states at AFOMA's price", none: ' · own state only' } as Record<string, string>)[
-          o.other_states?.mode ?? ''
-        ] ?? '';
-  return `${coverage} · ${method}${weight}${other}`;
+  return `${coverage} · ${method}${weight}`;
 }

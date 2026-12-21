@@ -37,12 +37,12 @@ export async function getDefaultShippingZones(): Promise<DefaultShippingZone[]> 
   return Array.isArray(res?.zones) ? res.zones : [];
 }
 
-/** GET /settings/public/afoma-standard-delivery — AFOMA Standard rates (naira), set by admins. */
+/** GET /settings/public/afoma-standard-delivery — AFOMA prices (naira distance bands), set by admins. */
 export async function getAfomaStandardRates(): Promise<AfomaStandardRates | null> {
   const res = await apiGet<{ rates?: AfomaStandardRates }>(
     '/settings/public/afoma-standard-delivery',
     undefined,
     'Failed to load AFOMA Standard rates',
   );
-  return res?.rates?.same_state && res?.rates?.other_states ? res.rates : null;
+  return Array.isArray(res?.rates?.bands) && res.rates.bands.length ? res.rates : null;
 }
