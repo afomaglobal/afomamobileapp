@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { colors, spacing, typography } from '../../design-system';
+import { Text } from '../ui/nativeText';
 
 type RatingSize = 'sm' | 'md';
 

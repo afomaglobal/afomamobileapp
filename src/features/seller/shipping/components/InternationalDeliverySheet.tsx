@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Country } from 'country-state-city';
 
@@ -38,6 +38,7 @@ import {
   StepSheet,
   partStyles,
 } from './SellerDeliveryParts';
+import { TextInput } from '../../../../components/ui/nativeText';
 
 const STEPS = ['destinations', 'prices', 'review'] as const;
 type Step = (typeof STEPS)[number];

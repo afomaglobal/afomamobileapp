@@ -1,6 +1,7 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { ReactNode } from 'react';
 import { colors } from '../../design-system';
+import { Text } from '../ui/nativeText';
 
 interface PlaceholderAction {
   label: string;

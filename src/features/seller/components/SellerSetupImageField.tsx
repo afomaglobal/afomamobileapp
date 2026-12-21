@@ -261,7 +261,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'flex-end',
-    backgroundColor: 'rgba(28, 27, 46, 0.08)',
+    backgroundColor: 'rgba(23, 37, 84, 0.08)',
   },
   imageOverlaySquare: {
     justifyContent: 'center',

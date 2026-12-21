@@ -91,7 +91,7 @@ export function resolveProductListAccentColor(product: Product): string {
   }
 
   if (product.productStatus === 'Pending' || product.productStatus === 'Review') {
-    return colors.secondary;
+    return colors.warningText;
   }
 
   if (product.productStatus === 'Approved' && product.status === 1) {

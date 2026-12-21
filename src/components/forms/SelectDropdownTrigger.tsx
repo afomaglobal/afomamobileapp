@@ -80,7 +80,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderForm,
     borderRadius: radius.small,
-    backgroundColor: colors.background,
+    backgroundColor: colors.inputBackground,
     paddingHorizontal: spacing.lg,
     paddingVertical: 14,
     flexDirection: 'row',
@@ -92,7 +92,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   triggerSurface: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.inputBackground,
     borderColor: colors.borderForm,
   },
   triggerTextSurface: {
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.errorBg,
   },
   triggerDisabled: {
-    backgroundColor: colors.disabledBg,
+    backgroundColor: colors.inputBackground,
   },
   pressed: {
     opacity: 0.9,

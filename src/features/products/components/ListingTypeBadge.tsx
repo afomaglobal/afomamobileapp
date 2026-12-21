@@ -19,7 +19,7 @@ export function ListingTypeCornerBadge({ product, style }: ListingTypeCornerBadg
 
   return (
     <View style={[styles.cornerBadge, style]} pointerEvents="none">
-      <AppBadge label="Service" variant="primary" />
+      <AppBadge label="Service" variant="neutral" />
     </View>
   );
 }

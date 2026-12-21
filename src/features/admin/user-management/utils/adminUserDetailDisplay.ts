@@ -1,4 +1,3 @@
-import type { AppBadgeProps } from '../../../../components/ui/AppBadge';
 import type { AdminUserListItem } from '../types/adminUserManagement';
 import { formatAdminUserDisplayName, formatAdminUserRoleLabel } from './adminUserRoleOptions';
 
@@ -67,21 +66,6 @@ export function getAdminUserInitials(user: Pick<AdminUserListItem, 'firstName' |
   }
 
   return displayName.slice(0, 2).toUpperCase();
-}
-
-export function adminUserRoleBadgeVariant(
-  role?: string,
-): NonNullable<AppBadgeProps['variant']> {
-  switch (role) {
-    case 'admin':
-      return 'warning';
-    case 'seller':
-      return 'success';
-    case 'affiliate':
-      return 'primary';
-    default:
-      return 'neutral';
-  }
 }
 
 export function getAdminUserAccountFields(user: AdminUserListItem): AdminUserDetailField[] {

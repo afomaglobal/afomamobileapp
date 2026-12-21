@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.medium,
-    backgroundColor: 'rgba(40, 50, 115, 0.72)',
+    backgroundColor: 'rgba(24, 78, 113, 0.72)',
   },
   info: {
     flex: 1,

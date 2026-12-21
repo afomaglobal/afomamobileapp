@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   ratingValue: {
-    color: colors.primary,
+    color: colors.textPrimary,
     fontWeight: '800',
   },
   menuButton: {

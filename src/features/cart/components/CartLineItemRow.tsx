@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   },
   price: {
     alignSelf: 'flex-end',
-    color: colors.primary,
+    color: colors.textPrimary,
     fontWeight: '700',
     textAlign: 'right',
     flexShrink: 0,

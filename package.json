@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "check:colors": "node src/design-system/check-colors.mjs",
     "test:env": "tsx --test src/app/config/validateEnv.test.ts",
+    "test:cart": "tsx --test src/features/cart/utils/missingContact.test.ts",
     "test:follows": "tsx --test src/features/follows/follows.test.ts",
     "test:pricing": "tsx --test src/features/admin/utils/adminMoney.test.ts src/features/cart/utils/cartTotals.test.ts",
     "scan:export-stg": "node scripts/scan-export-for-stg-hosts.mjs",
@@ -28,6 +29,8 @@
     "update:live": "eas env:exec production \"npx expo export --platform all --clear\" && node scripts/scan-export-for-stg-hosts.mjs dist && eas update --channel production --environment production --skip-bundler"
   },
   "dependencies": {
+    "@expo-google-fonts/inter": "^0.4.3",
+    "@expo-google-fonts/noto-serif": "^0.4.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "8.4.4",
     "@react-navigation/bottom-tabs": "^7.18.17",

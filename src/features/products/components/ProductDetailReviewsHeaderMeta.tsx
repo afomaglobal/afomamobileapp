@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '../../../components/ui/AppText';
 import { spacing } from '../../../design-system';
 import type { PdpTheme } from '../../../design-system/pdpTheme';
+import { Text } from '../../../components/ui/nativeText';
 
 export interface ProductDetailReviewsHeaderMetaProps {
   averageRating?: number;

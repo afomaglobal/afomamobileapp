@@ -2,7 +2,6 @@ import {
   ActivityIndicator,
   Pressable,
   StyleSheet,
-  Text,
   type PressableProps,
   type StyleProp,
   type TextStyle,
@@ -10,6 +9,7 @@ import {
 } from 'react-native';
 
 import { colors, radius, spacing, typography } from '../../design-system';
+import { Text } from './nativeText';
 
 type AppButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost';
 type AppButtonSize = 'md' | 'lg';

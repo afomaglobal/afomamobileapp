@@ -229,7 +229,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   pendingValue: {
-    color: colors.primary,
+    color: colors.textPrimary,
     fontWeight: '700',
   },
   pressed: {

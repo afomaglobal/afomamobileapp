@@ -396,7 +396,7 @@ const styles = StyleSheet.create({
   },
   methodPrice: {
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.textPrimary,
   },
   radioOuter: {
     width: 16,

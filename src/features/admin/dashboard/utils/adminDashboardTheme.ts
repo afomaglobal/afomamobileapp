@@ -6,7 +6,7 @@ export const adminDashboardTheme = {
   headerBackground: colors.surfaceMuted,
   /** Warm peach cards — matches web `bg-orange-100`, not stark white. */
   cardBackground: colors.surface,
-  kpiValueColor: colors.primary,
+  kpiValueColor: colors.textPrimary,
   /** Solid fill + white icon — matches admin seller management. */
   kpiIconBackground: colors.primary,
   kpiIconColor: colors.textInverse,
@@ -20,7 +20,7 @@ export const adminDashboardTheme = {
   alertViewAllBackground: colors.primarySoft,
   alertViewAllText: colors.primary,
   alertCriticalCardBackground: colors.errorBg,
-  alertWarningCardBackground: colors.secondaryMuted,
+  alertWarningCardBackground: colors.warningBg,
   alertCriticalIconBackground: colors.error,
   alertWarningIconBackground: colors.warning,
   alertIconColor: colors.textInverse,

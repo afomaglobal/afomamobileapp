@@ -190,7 +190,7 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   discountValue: {
-    color: colors.primary,
+    color: colors.textPrimary,
     fontWeight: '800',
     textAlign: 'right',
   },

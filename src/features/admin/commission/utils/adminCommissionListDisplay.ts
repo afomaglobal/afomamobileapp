@@ -12,9 +12,7 @@ import {
 export function resolveAdminCommissionAccentColor(type: AdminCommissionDisplayType): string {
   switch (type) {
     case 'seller':
-      return colors.primary;
     case 'affiliate':
-      return colors.warningText;
     case 'referral':
       return colors.textSecondary;
     default:

@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   fill: {
     height: '100%',
     borderRadius: radius.pill,
-    backgroundColor: colors.secondary,
+    backgroundColor: colors.star,
     minWidth: 0,
   },
   percentLabel: {

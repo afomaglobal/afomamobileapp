@@ -223,7 +223,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   commissionValue: {
-    color: colors.primary,
+    color: colors.textPrimary,
     fontWeight: '800',
   },
   payoutValue: {

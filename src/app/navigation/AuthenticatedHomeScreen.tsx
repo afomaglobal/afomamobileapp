@@ -1,8 +1,9 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { AuthButton } from '../../features/auth/components/AuthForm';
 import { useAuth } from '../../features/auth/hooks/useAuth';
 import { colors } from '../../design-system';
+import { Text } from '../../components/ui/nativeText';
 
 export function AuthenticatedHomeScreen() {
   const { user, role, fullAccess, logout } = useAuth();

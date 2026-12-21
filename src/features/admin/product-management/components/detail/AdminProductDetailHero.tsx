@@ -209,7 +209,7 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   price: {
-    color: colors.primary,
+    color: colors.textPrimary,
     fontWeight: '800',
     fontSize: 20,
   },

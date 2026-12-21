@@ -6,7 +6,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -17,6 +16,7 @@ import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../../design-system';
 import type { ChargeBasis, MoneyPair } from '../types/sellerShipping';
 import { cleanDecimal, moneyText } from '../utils/sellerDeliveryUtils';
+import { TextInput } from '../../../../components/ui/nativeText';
 
 /* ------------------------------ Step sheet ------------------------------ */
 
@@ -535,7 +535,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.small,
     borderWidth: 1,
     borderColor: colors.borderForm,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.inputBackground,
   },
   fieldInput: { flex: 1, paddingVertical: spacing.sm, fontSize: 15, color: colors.textPrimary },
   band: {

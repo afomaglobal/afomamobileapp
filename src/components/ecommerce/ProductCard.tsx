@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { PressableScale } from '../../components/motion';
 import { AppBadge } from '../ui/AppBadge';
@@ -22,6 +22,7 @@ import {
 import { ProductHeart } from '../../features/wishlist/components/ProductHeart';
 import { ProductPrice } from './ProductPrice';
 import { Rating } from './Rating';
+import { Text } from '../ui/nativeText';
 
 type ProductCardVariant = 'default' | 'elevated';
 type ProductCardLayout = 'default' | 'marketplace' | 'shop';

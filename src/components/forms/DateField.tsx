@@ -253,7 +253,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.borderForm,
     borderRadius: radius.small,
-    backgroundColor: colors.background,
+    backgroundColor: colors.inputBackground,
     paddingHorizontal: spacing.lg,
     paddingVertical: 14,
     flexDirection: 'row',
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   triggerSurface: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.inputBackground,
     borderColor: colors.borderForm,
   },
   triggerText: {
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.errorBg,
   },
   triggerDisabled: {
-    backgroundColor: colors.disabledBg,
+    backgroundColor: colors.inputBackground,
   },
   pressed: {
     opacity: 0.9,
@@ -287,7 +287,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.overlay,
   },
   sheet: {
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.background,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingTop: spacing.lg,

@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { FadeInContent } from '../../../components/motion';
@@ -15,6 +15,7 @@ import { navigateToCatalogListing } from '../../services/utils/serviceDetailNavi
 import type { ShoppingStackParamList } from '../../../app/navigation/types';
 import type { Product } from '../../../services/types/product';
 import { colors, spacing } from '../../../design-system';
+import { Text } from '../../../components/ui/nativeText';
 
 type Props = NativeStackScreenProps<ShoppingStackParamList, 'ProductListing'>;
 

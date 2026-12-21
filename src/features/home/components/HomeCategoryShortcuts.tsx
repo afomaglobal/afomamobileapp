@@ -1,4 +1,4 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import type { Category } from '../../../services/types/category';
 import {
@@ -7,6 +7,7 @@ import {
   getNavigableCategories,
 } from '../../categories/utils/categoryNavigation';
 import { homeColors, homeShadows, homeSpacing } from '../../home/theme/homeTheme';
+import { Text } from '../../../components/ui/nativeText';
 
 interface HomeCategoryShortcutsProps {
   categories: Category[];

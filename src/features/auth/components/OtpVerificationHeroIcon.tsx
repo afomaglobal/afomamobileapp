@@ -1,6 +1,7 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { colors } from '../../../design-system';
+import { Text } from '../../../components/ui/nativeText';
 
 export function OtpVerificationHeroIcon() {
   return (

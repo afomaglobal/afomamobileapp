@@ -118,11 +118,11 @@ export function CustomerOrderActionsSection({
 
   return (
     <View style={styles.actions}>
-      <AppButton label="Contact seller" variant="primary" onPress={onContactSeller} fullWidth />
+      <AppButton label="Contact Seller" variant="primary" onPress={onContactSeller} fullWidth />
 
       {onDownloadReceipt ? (
         <AppButton
-          label="Download receipt"
+          label="Download Receipt"
           variant="outline"
           disabled={isDownloadingReceipt}
           loading={isDownloadingReceipt}
@@ -132,7 +132,7 @@ export function CustomerOrderActionsSection({
       ) : null}
 
       <AppButton
-        label={isCancelling ? 'Cancelling…' : 'Cancel order'}
+        label={isCancelling ? 'Cancelling…' : 'Cancel Order'}
         variant="outline"
         disabled={!canCancel || isCancelling}
         loading={isCancelling}

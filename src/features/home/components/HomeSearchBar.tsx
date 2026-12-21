@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { homeColors, homeRadii, homeShadows, homeSpacing } from '../theme/homeTheme';
+import { Text } from '../../../components/ui/nativeText';
 
 interface HomeSearchBarProps {
   onPress: () => void;

@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(180, 24, 45, 0.4)',
+    backgroundColor: 'rgba(185, 28, 28, 0.4)',
   },
   content: {
     flex: 1,
@@ -208,7 +208,7 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
   },
   price: {
-    color: colors.primary,
+    color: colors.textPrimary,
     fontWeight: '800',
     fontSize: 17,
     flexShrink: 0,

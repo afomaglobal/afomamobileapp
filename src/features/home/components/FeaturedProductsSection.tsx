@@ -1,4 +1,4 @@
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { HomeStatePanel } from './HomeStatePanel';
 import { ProductCard } from '../../products/components/ProductCard';
@@ -11,6 +11,7 @@ import {
   homeSpacing,
 } from '../theme/homeTheme';
 import type { Product } from '../../../services/types/product';
+import { Text } from '../../../components/ui/nativeText';
 
 interface FeaturedProductsSectionProps {
   products: Product[];

@@ -85,11 +85,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.inputBackground,
   },
   optionSurface: {
     borderColor: colors.borderForm,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.inputBackground,
   },
   optionSelected: {
     backgroundColor: colors.primary,

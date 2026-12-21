@@ -183,6 +183,10 @@ export function approvalStatusBadgeVariant(
   }
 
   if (normalized === 'Disapproved') {
+    return 'danger';
+  }
+
+  if (normalized === 'Pending') {
     return 'warning';
   }
 

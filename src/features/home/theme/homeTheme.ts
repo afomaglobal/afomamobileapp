@@ -1,6 +1,6 @@
 import { Platform, type ViewStyle } from 'react-native';
 
-import { colors } from '../../../design-system';
+import { colors, fontFamily } from '../../../design-system';
 
 /** Home-specific layout tokens aligned with global AFOMA colors. */
 export const homeColors = {
@@ -51,6 +51,7 @@ export const homeTypography = {
     color: homeColors.accent,
   },
   sectionTitle: {
+    fontFamily: fontFamily.serif,
     fontSize: 20,
     fontWeight: '700' as const,
     color: homeColors.text,

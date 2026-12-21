@@ -610,7 +610,7 @@ function PolicyToggle({
           </AppText>
         ) : null}
       </View>
-      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.primarySoft, false: colors.borderStrong }} thumbColor={value ? colors.primary : colors.surface} />
+      <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.primarySoft, false: colors.borderStrong }} thumbColor={value ? colors.primary : colors.surfaceWhite} />
     </View>
   );
 }

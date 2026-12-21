@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { AppBadge } from '../../../components/ui/AppBadge';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, shadows, spacing } from '../../../design-system';
 import type { OrderSummary } from '../../../services/types/order';
@@ -16,48 +17,6 @@ import {
 interface OrderListItemProps {
   order: OrderSummary;
   onPress: (orderId: string) => void;
-}
-
-function getStatusIconName(status?: string): keyof typeof Ionicons.glyphMap {
-  const normalized = status?.trim() ?? '';
-
-  if (normalized === 'Delivered') {
-    return 'checkmark-circle';
-  }
-
-  if (
-    normalized === 'Shipped' ||
-    normalized === 'Dispatch' ||
-    normalized === 'Dispatched' ||
-    normalized === 'OutforDelivery'
-  ) {
-    return 'car-outline';
-  }
-
-  if (normalized === 'Processing') {
-    return 'checkmark-circle-outline';
-  }
-
-  if (normalized === 'Pending') {
-    return 'time-outline';
-  }
-
-  if (normalized === 'Cancelled' || normalized === 'Cancel order') {
-    return 'close-circle-outline';
-  }
-
-  return 'ellipse-outline';
-}
-
-function getStatusColor(status?: string): string {
-  const variant = getOrderListStatusBadgeVariant(status);
-  if (variant === 'success') {
-    return colors.success;
-  }
-  if (variant === 'warning') {
-    return colors.warningText;
-  }
-  return colors.textSecondary;
 }
 
 function OrderPreviewThumbnail({
@@ -96,7 +55,6 @@ export function OrderListItem({ order, onPress }: OrderListItemProps) {
   const orderId = order._id;
   const { images, overflowCount } = getOrderListPreviewImages(order);
   const statusLabel = getOrderListStatusLabel(order.status);
-  const statusColor = getStatusColor(order.status);
   const accessibilityLabel = getOrderListAccessibilityLabel(order);
   const previewSlots =
     images.length > 0
@@ -128,12 +86,7 @@ export function OrderListItem({ order, onPress }: OrderListItemProps) {
           </AppText>
         </View>
 
-        <View style={styles.statusWrap}>
-          <Ionicons name={getStatusIconName(order.status)} size={14} color={statusColor} />
-          <AppText variant="bodySmall" style={[styles.statusLabel, { color: statusColor }]}>
-            {statusLabel}
-          </AppText>
-        </View>
+        <AppBadge label={statusLabel} variant={getOrderListStatusBadgeVariant(order.status)} />
       </View>
 
       <View
@@ -211,15 +164,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.4,
     textTransform: 'uppercase',
   },
-  statusWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    flexShrink: 0,
-  },
-  statusLabel: {
-    fontWeight: '600',
-  },
   previewRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -264,7 +208,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
   },
   totalValue: {
-    color: colors.primary,
+    color: colors.textPrimary,
     fontWeight: '800',
   },
   viewButton: {

@@ -3,18 +3,13 @@ import { TextStyle } from 'react-native';
 import { colors } from './colors';
 
 /**
- * Web fonts (from `components/appFonts.js` + `styles/globals.css`):
- * - Body/UI: Inter (`--font-inter`)
- * - Display/headings: Noto Serif (`--font-noto-serif`, `.noto-font`)
- *
- * Mobile fallback: load Inter + Noto Serif via `expo-font` in a later step.
- * Until fonts are loaded, React Native falls back to the platform system sans/serif.
+ * The same fonts as the website: Noto Serif for page and section titles, Inter for everything else.
+ * The font files are added to the app at build time by the expo-font plugin in app.json, under these exact
+ * names, so `fontWeight` picks the right file. A build made before that shows the phone's own font.
  */
 export const fontFamily = {
   sans: 'Inter',
-  sansFallback: 'System',
-  serif: 'NotoSerif',
-  serifFallback: 'Georgia',
+  serif: 'Noto Serif',
 } as const;
 
 type FontWeight = TextStyle['fontWeight'];

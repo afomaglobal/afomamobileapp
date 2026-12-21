@@ -6,7 +6,6 @@ import {
   Platform,
   Pressable,
   StyleSheet,
-  Text,
   View,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -52,6 +51,7 @@ import {
 } from '../../../app/navigation/marketplaceChrome';
 import { navigateToCartTab, navigateToHomeTab } from '../../../app/navigation/shoppingNavigation';
 import type { RootStackParamList, ShoppingStackParamList } from '../../../app/navigation/types';
+import { Text } from '../../../components/ui/nativeText';
 
 type Props = NativeStackScreenProps<ShoppingStackParamList, 'Checkout'>;
 
@@ -550,7 +550,7 @@ const styles = StyleSheet.create({
   sectionBox: {
     padding: 16,
     borderRadius: 12,
-    backgroundColor: colors.surfaceWhite,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.border,
     gap: 12,
@@ -601,7 +601,7 @@ const styles = StyleSheet.create({
   totalValue: {
     fontSize: 18,
     fontWeight: '700',
-    color: colors.primary,
+    color: colors.textPrimary,
   },
   noticeBox: {
     padding: 12,

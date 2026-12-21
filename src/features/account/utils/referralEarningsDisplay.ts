@@ -47,5 +47,9 @@ export function payoutStatusBadgeVariant(status?: string): AppBadgeProps['varian
     return 'warning';
   }
 
+  if (normalized === 'canceled' || normalized === 'cancelled') {
+    return 'danger';
+  }
+
   return 'neutral';
 }

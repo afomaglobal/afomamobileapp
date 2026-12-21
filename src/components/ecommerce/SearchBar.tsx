@@ -1,7 +1,6 @@
 import {
   Pressable,
   StyleSheet,
-  TextInput,
   View,
   type StyleProp,
   type TextInputProps,
@@ -10,6 +9,7 @@ import {
 
 import { AppText } from '../ui/AppText';
 import { colors, layout, radius, shadows, spacing } from '../../design-system';
+import { TextInput } from '../ui/nativeText';
 
 type SearchBarMode = 'button' | 'input';
 
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     borderWidth: 1,
     borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.inputBackground,
     color: colors.textPrimary,
     fontSize: 15,
   },

@@ -50,6 +50,9 @@ export function getOrderStatusColor(status?: string): string {
   if (variant === 'warning') {
     return colors.warningText;
   }
+  if (variant === 'danger') {
+    return colors.error;
+  }
   return colors.textSecondary;
 }
 
