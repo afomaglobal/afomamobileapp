@@ -22,7 +22,6 @@ export interface ShippingUserInfo extends GeoFields {
   ZipCode?: string;
   moNumber?: string;
   information?: string;
-  shippingMethod?: string;
 }
 
 export interface GetShippingRateRequest {
