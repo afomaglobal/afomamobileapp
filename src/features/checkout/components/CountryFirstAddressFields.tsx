@@ -9,7 +9,7 @@ import { AppText } from '../../../components/ui/AppText';
 import { spacing } from '../../../design-system';
 import type { PlaceAddress } from '../../../services/google/parsePlaceToAddress';
 import { hasPlacesApiKey } from '../../../services/google/placesApi';
-import { CLEARED_GEO, type GeoFields } from '../../../utils/geoFields';
+import { CLEARED_GEO, missesHouseNumber, type GeoFields } from '../../../utils/geoFields';
 import {
   createCountryStateSelection,
   getStateSelectOptions,
@@ -45,8 +45,9 @@ interface CountryFirstAddressFieldsProps {
 }
 
 /**
- * Country → one search box → address filled from the suggestion and locked.
- * Manual entry stays available when Google has no match or is unavailable.
+ * Country → one search box → address filled from the suggestion.
+ * Manual entry stays available when Google has no match or is unavailable; the server then
+ * finds the coordinates.
  */
 export function CountryFirstAddressFields({
   value,
@@ -73,18 +74,33 @@ export function CountryFirstAddressFields({
     stateCode: value.stateCode,
   });
   const picked = Boolean(value.googlePlaceId);
+  // A pick changed so much that its map point is gone; the search box stays away while they type.
+  const [edited, setEdited] = useState(false);
+  const stateOptions = getStateSelectOptions(region.countryCode);
   const showAddress =
     picked ||
     manual ||
+    edited ||
     Boolean(value.streetAddress || errors.streetAddress || errors.city || errors.state || errors.zip);
 
-  const handleSelect = ({ postalCode, ...address }: PlaceAddress) => {
+  const handleSelect = ({ postalCode, isArea, ...address }: PlaceAddress) => {
     setSearch('');
+    setEdited(false);
+    // A whole area was picked: the street is still to come.
+    setManual(isArea || !hasPlacesApiKey());
     setGaps({ city: !address.city, state: !address.state });
     onSelectAddress({ ...address, zip: postalCode });
   };
 
+  /** The form keeps or drops the coordinates (`setAddressField`); the search box stays away while they type. */
+  const handleEdit = (field: 'streetAddress' | 'city', text: string) => {
+    if (picked) setEdited(true);
+    onChangeText(field, text);
+  };
+
   const clearAddress = () => {
+    setEdited(false);
+    setManual(!hasPlacesApiKey());
     onSelectAddress({
       ...CLEARED_GEO,
       streetAddress: '',
@@ -109,7 +125,7 @@ export function CountryFirstAddressFields({
         onOpenCountryPicker={onOpenCountryPicker}
       />
 
-      {hasPlacesApiKey() && !picked ? (
+      {hasPlacesApiKey() && !picked && !edited ? (
         <AddressAutocompleteInput
           tone={tone}
           label="Search address"
@@ -128,27 +144,43 @@ export function CountryFirstAddressFields({
         />
       ) : null}
 
+      {!showAddress && region.countryCode ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={disabled}
+          hitSlop={8}
+          onPress={() => setManual(true)}
+        >
+          <AppText variant="bodyMedium" color="textLink">
+            Can't Find It? Enter Address Manually
+          </AppText>
+        </Pressable>
+      ) : null}
+
       {showAddress ? (
         <>
           <AppInput
             tone={tone}
             label="Street address *"
             value={value.streetAddress}
-            onChangeText={(text) => onChangeText('streetAddress', text)}
+            onChangeText={(text) => handleEdit('streetAddress', text)}
             error={errors.streetAddress}
-            editable={!disabled && !picked}
+            editable={!disabled}
             onFocus={onFieldFocus}
           />
+          {missesHouseNumber(value.streetAddress) ? (
+            <AppText variant="caption" color="textSecondary">
+              Add your house or flat number so the driver can find you.
+            </AppText>
+          ) : null}
           <AppInput
             tone={tone}
             label="City *"
             value={value.city}
-            onChangeText={(text) =>
-              picked ? onSelectAddress({ city: text }) : onChangeText('city', text)
-            }
+            onChangeText={(text) => handleEdit('city', text)}
             error={errors.city}
             autoCapitalize="words"
-            editable={!disabled && (!picked || gaps.city)}
+            editable={!disabled}
             onFocus={onFieldFocus}
           />
           {picked && !gaps.state ? (
@@ -159,12 +191,24 @@ export function CountryFirstAddressFields({
               error={errors.state}
               editable={false}
             />
+          ) : region.countryCode && !stateOptions.length ? (
+            <AppInput
+              tone={tone}
+              label="State/Province *"
+              value={value.state}
+              onChangeText={(text) =>
+                onChangeRegion({ ...region, state: text, stateCode: '' })
+              }
+              error={errors.state}
+              editable={!disabled}
+              onFocus={onFieldFocus}
+            />
           ) : (
             <SelectField
               tone={tone}
               label="State/Province *"
               value={region.state}
-              options={getStateSelectOptions(region.countryCode)}
+              options={stateOptions}
               onChange={(state) =>
                 onChangeRegion(createCountryStateSelection(region.country, state, region))
               }
@@ -189,7 +233,7 @@ export function CountryFirstAddressFields({
         </>
       ) : null}
 
-      {picked ? (
+      {picked || edited ? (
         <Pressable
           accessibilityRole="button"
           disabled={disabled}

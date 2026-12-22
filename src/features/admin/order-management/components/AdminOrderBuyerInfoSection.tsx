@@ -72,6 +72,12 @@ export function AdminOrderBuyerInfoSection({
             —
           </AppText>
         )}
+        {order.userInfo?.locationAccuracy === 'approximate' ? (
+          <AppText variant="bodySmall" color="error">
+            Approximate location: the exact street wasn't found on the map. Confirm the address with
+            the customer before dispatch.
+          </AppText>
+        ) : null}
       </FieldBlock>
 
       {phone ? (

@@ -436,6 +436,10 @@ export function SellerDeliverySheet({
                     setError('Choose an address from the list so we can find it on the map.');
                     return;
                   }
+                  if (place.isArea) {
+                    setError("That's a whole area. Pick your street, estate or building so delivery prices are right.");
+                    return;
+                  }
                   const address = [place.streetAddress, place.city, place.state].filter(Boolean).join(', ');
                   set({
                     pickup: {

@@ -99,7 +99,9 @@ export function AddressAutocompleteInput({
     setStatus('Loading address…');
 
     try {
-      onSelectAddress(parsePlaceToAddress(await fetchPlaceDetails(suggestion.placeId, token)));
+      onSelectAddress(
+        parsePlaceToAddress(await fetchPlaceDetails(suggestion.placeId, token), suggestion.mainText),
+      );
       setErrorMessage('');
     } catch (err) {
       console.warn('[AFOMA Places]', err);
