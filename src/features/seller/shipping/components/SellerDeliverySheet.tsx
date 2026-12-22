@@ -332,17 +332,17 @@ export function SellerDeliverySheet({
           {COVERAGE.map((c) => {
             const selected = o.coverage_type === c.value;
             return (
-              <View key={c.value}>
-                <ChoiceCard
-                  selected={selected}
-                  title={c.title}
-                  body={c.body}
-                  hint={c.hint}
-                  onPress={() => chooseCoverage(c.value)}
-                />
-                {/* The chosen option's settings open right under it. */}
+              <ChoiceCard
+                key={c.value}
+                selected={selected}
+                title={c.title}
+                body={c.body}
+                hint={c.hint}
+                onPress={() => chooseCoverage(c.value)}
+              >
+                {/* The chosen option's settings sit inside its card. */}
                 {selected && c.value === 'local' ? (
-                  <View style={styles.optionPanel}>
+                  <>
                     <NumberField
                       label="How far do you deliver from your pickup address?"
                       value={o.local_radius_km == null ? '' : String(o.local_radius_km)}
@@ -351,10 +351,10 @@ export function SellerDeliverySheet({
                       onChange={(text) => set({ local_radius_km: text })}
                     />
                     <AppText variant="caption">Only buyers in your own state, even if the distance reaches further.</AppText>
-                  </View>
+                  </>
                 ) : null}
                 {selected && c.value === 'selected' ? (
-                  <View style={styles.optionPanel}>
+                  <>
                     {states.length ? (
                       <>
                         <View style={styles.ownState}>
@@ -375,10 +375,10 @@ export function SellerDeliverySheet({
                     ) : (
                       <Notice tone="warning">Add your store country in your profile to choose states.</Notice>
                     )}
-                  </View>
+                  </>
                 ) : null}
                 {selected && c.value === 'nationwide' && states.length ? (
-                  <View style={styles.optionPanel}>
+                  <>
                     <AppText variant="label">{`Leave out states you can't reach (optional, ${o.excluded_states?.length ?? 0})`}</AppText>
                     <CheckList
                       options={states}
@@ -386,9 +386,9 @@ export function SellerDeliverySheet({
                       onToggle={(code) => toggleIn('excluded_states', code)}
                       placeholder="Search states"
                     />
-                  </View>
+                  </>
                 ) : null}
-              </View>
+              </ChoiceCard>
             );
           })}
         </View>
@@ -614,18 +614,6 @@ export function SellerDeliverySheet({
 }
 
 const styles = StyleSheet.create({
-  /** Settings attached under the chosen "where you deliver" option. */
-  optionPanel: {
-    marginHorizontal: spacing.sm,
-    padding: spacing.md,
-    gap: spacing.sm,
-    borderWidth: 1,
-    borderTopWidth: 0,
-    borderColor: colors.primary,
-    borderBottomLeftRadius: radius.large,
-    borderBottomRightRadius: radius.large,
-    backgroundColor: colors.surface,
-  },
   ownState: {
     alignSelf: 'flex-start',
     paddingHorizontal: spacing.md,
