@@ -46,7 +46,7 @@ export function getCheckoutPayButtonLoadingLabel(input: {
     return 'Preparing checkout…';
   }
 
-  if (input.isKorapayInitializing && input.selectedPayment === 'korapay') {
+  if (input.isKorapayInitializing && (input.selectedPayment === 'korapay' || input.selectedPayment === 'bank_transfer')) {
     return 'Opening Korapay…';
   }
 
