@@ -49,7 +49,11 @@ export type CheckoutQuoteResult =
   | { status: 'ready'; quote: CheckoutQuote }
   | { status: 'error'; error: string; code?: string };
 
-/** POST /checkout/quote */
+/** Shown when pricing fails for a reason that isn't about the cart (no `code`), e.g. the server is down. */
+export const QUOTE_FAILED_MESSAGE =
+  "We couldn't price your order just now, so you can't pay yet. Please try again in a few minutes.";
+
+/** POST /checkout/quote. Errors about the cart carry a `code` and explain themselves. */
 export async function requestCheckoutQuote(body: CheckoutQuoteRequest): Promise<CheckoutQuoteResult> {
   try {
     const quote = await apiPost<CheckoutQuote>('/checkout/quote', body, undefined, 'Could not price your order');
@@ -57,10 +61,7 @@ export async function requestCheckoutQuote(body: CheckoutQuoteRequest): Promise<
   } catch (err) {
     const data = err instanceof ApiError ? err.data : undefined;
     const code = typeof data?.code === 'string' ? data.code : undefined;
-    const message =
-      (typeof data?.error === 'string' && data.error) ||
-      (err instanceof Error && err.message) ||
-      'Could not price your order';
+    const message = (code && typeof data?.error === 'string' && data.error) || QUOTE_FAILED_MESSAGE;
     return { status: 'error', error: message, code };
   }
 }
