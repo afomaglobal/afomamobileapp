@@ -28,15 +28,39 @@ export function whereTo({ method, account, currency, linkSentAt }: ReleasePayee)
   return linkSentAt ? `Link sent ${dayAndTime(linkSentAt)}, not used yet` : "No payout account yet: we'll email a link";
 }
 
+/** Per currency, so that sending + later = owed, and available - sending = left. */
 export interface ReleaseTotal {
   currency: string;
-  owed: number;
   /** What the selected transfers take from Korapay's balance now. */
   sending: number;
-  /** Null when Korapay didn't say. */
+  later: number;
+  /** Who is in `later`: "1 on hold, 2 not selected". */
+  why: string;
+  owed: number;
+  /** This and `left` are null when Korapay didn't say. */
   available: number | null;
+  left: number | null;
   pending: number | null;
   short: boolean;
+}
+
+const cents = (n: number): number => Math.round(n * 100) / 100;
+
+/** Why someone's money isn't sent now, in words that follow a count: "2 on hold". */
+function reasonNotSent({ method, linkSentAt, warnings }: ReleasePayee): string {
+  if (method === 'link') {
+    return linkSentAt ? 'with a link not used yet' : 'without a payout account';
+  }
+  if (method === 'hold') {
+    return 'on hold';
+  }
+  if (method === 'byHand') {
+    return 'to pay by hand';
+  }
+  if (method === 'noEmail') {
+    return 'without an email address';
+  }
+  return warnings.length ? 'to check first' : 'not selected';
 }
 
 export function releaseTotals(
@@ -44,24 +68,32 @@ export function releaseTotals(
   picked: ReadonlySet<string>,
   balances?: KorapayBalances | null,
 ): ReleaseTotal[] {
-  const totals = new Map<string, { owed: number; sending: number }>();
-  for (const { id, currency, amount, method } of people) {
-    const total = totals.get(currency) ?? { owed: 0, sending: 0 };
-    total.owed += Number(amount) || 0;
-    if (method === 'transfer' && picked.has(id)) {
-      total.sending += Number(amount) || 0;
+  const totals = new Map<string, { sending: number; later: number; reasons: Map<string, number> }>();
+  for (const person of people) {
+    const total = totals.get(person.currency) ?? { sending: 0, later: 0, reasons: new Map<string, number>() };
+    const amount = Number(person.amount) || 0;
+    if (person.method === 'transfer' && picked.has(person.id)) {
+      total.sending = cents(total.sending + amount);
+    } else {
+      total.later = cents(total.later + amount);
+      const reason = reasonNotSent(person);
+      total.reasons.set(reason, (total.reasons.get(reason) ?? 0) + 1);
     }
-    totals.set(currency, total);
+    totals.set(person.currency, total);
   }
-  return [...totals].map(([currency, total]) => {
+  return [...totals].map(([currency, { sending, later, reasons }]) => {
     const balance = balances?.[currency];
-    const available = balance ? balance.available : null;
+    const left = balance ? cents(balance.available - sending) : null;
     return {
       currency,
-      ...total,
-      available,
+      sending,
+      later,
+      why: [...reasons].map(([reason, count]) => `${count} ${reason}`).join(', '),
+      owed: cents(sending + later),
+      available: balance ? balance.available : null,
+      left,
       pending: balance ? balance.pending : null,
-      short: available !== null && total.sending > available,
+      short: left !== null && left < 0,
     };
   });
 }
