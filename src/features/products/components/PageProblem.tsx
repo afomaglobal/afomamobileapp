@@ -48,7 +48,7 @@ export function PageProblem({ kind, navigation, onRetry }: PageProblemProps) {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.message}>
-          <Ionicons name="compass-outline" size={52} color={colors.primary} />
+          <Ionicons name={kind === 'temporary' ? 'build-outline' : 'compass-outline'} size={52} color={colors.primary} />
           <AppText variant="h2" color="textPrimary" style={styles.centered} accessibilityRole="header">
             {heading}
           </AppText>
