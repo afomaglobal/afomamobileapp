@@ -28,6 +28,7 @@ import { resolveBackendUserDocumentId } from '../../auth/utils/resolveBackendUse
 import { AccountGenderSelector } from '../components/AccountGenderSelector';
 import { useAccountDetails } from '../hooks/useAccountDetails';
 import { useDeleteAccount } from '../hooks/useDeleteAccount';
+import { PayoutAccountCard } from '../../payout/components/PayoutAccountCard';
 import { buildStorefrontAccountDeletionUrl } from '../../../utils/storefrontUrl';
 
 type Props = NativeStackScreenProps<ShoppingStackParamList, 'AccountDetails'>;
@@ -259,6 +260,8 @@ export function AccountDetailsScreen(_props: Props) {
         loading={isSaving}
         onPress={() => void saveProfile()}
       />
+
+        {user?.userRole === 'affiliate' ? <PayoutAccountCard /> : null}
 
         <AppCard style={styles.dangerCard}>
           <SectionTitle>{deleteTitle}</SectionTitle>
