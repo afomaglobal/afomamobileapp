@@ -18,7 +18,7 @@ export function LoginHeroArt() {
       </View>
 
       <AppText variant="bodyMedium" style={styles.tagline}>
-        Shop handmade treasures from artisans around the world.
+        Shop online from small businesses in Nigeria.
       </AppText>
 
       <View style={styles.collage}>

@@ -3,7 +3,8 @@ import { useFocusEffect } from '@react-navigation/native';
 
 import { usePricing } from '../../../app/providers/PricingProvider';
 import { getShopCache, setShopCache } from '../../../services/cache/screenCache';
-import { getErrorMessage } from '../../../services/api/errors';
+import { ApiError, getErrorMessage } from '../../../services/api/errors';
+import { getPageProblemKind, type PageProblemKind } from '../../products/utils/pageProblem';
 import type { Product } from '../../../services/types/product';
 import type { Review } from '../../../services/types/review';
 import type { Seller } from '../../../services/types/seller';
@@ -64,6 +65,7 @@ export function useShopScreen(slug: string) {
   const [isRefreshing, setIsRefreshing] = useState(initialState.isRefreshing);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [problemKind, setProblemKind] = useState<PageProblemKind>('temporary');
   const [hasMore, setHasMore] = useState(false);
   const [page, setPage] = useState(1);
 
@@ -151,7 +153,7 @@ export function useShopScreen(slug: string) {
       }
 
       if (sellerData.userRole && sellerData.userRole !== 'seller') {
-        throw new Error('This storefront is unavailable.');
+        throw new ApiError('This storefront is unavailable.', 404);
       }
 
       setSeller((current) => (current._id === sellerData._id ? { ...current, ...sellerData } : sellerData));
@@ -213,6 +215,7 @@ export function useShopScreen(slug: string) {
 
       if (!hasExistingData) {
         setError(getErrorMessage(err, 'Failed to load shop'));
+        setProblemKind(getPageProblemKind(err));
       } else {
         setError(getErrorMessage(err, 'Unable to refresh shop. Showing saved content.'));
       }
@@ -274,6 +277,7 @@ export function useShopScreen(slug: string) {
     isRefreshing,
     isLoadingMore,
     error,
+    problemKind,
     hasMore,
     isPaused: isSellerShopPaused(seller),
     averageRating,

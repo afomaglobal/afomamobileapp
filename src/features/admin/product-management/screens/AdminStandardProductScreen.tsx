@@ -35,6 +35,7 @@ import {
 import { AdminSellerPickerField } from '../components/AdminSellerPickerField';
 import { useAdminSellerPicker } from '../hooks/useAdminSellerPicker';
 import { useAdminStandardProductWizard } from '../hooks/useAdminStandardProductWizard';
+import { SHOW_PRODUCT_SHIPPING_SECTION } from '../../../seller/products/utils/productShippingSection';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminStandardProduct'>;
 
@@ -323,6 +324,7 @@ export function AdminStandardProductScreen({ navigation, route }: Props) {
               price={wizard.values.price}
             />
 
+            {SHOW_PRODUCT_SHIPPING_SECTION ? (
             <View style={styles.switchRow}>
               <AppText variant="bodyMedium">Custom shipping options</AppText>
               <Switch
@@ -331,8 +333,9 @@ export function AdminStandardProductScreen({ navigation, route }: Props) {
                 trackColor={{ false: colors.borderStrong, true: colors.primary }}
               />
             </View>
+            ) : null}
 
-            {wizard.values.isCustomShipping ? (
+            {SHOW_PRODUCT_SHIPPING_SECTION && wizard.values.isCustomShipping ? (
               <>
                 <View style={styles.switchRow}>
                   <AppText variant="bodyMedium">Free delivery</AppText>

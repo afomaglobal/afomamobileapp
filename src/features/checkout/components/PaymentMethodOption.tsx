@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../design-system';
 
-export type PaymentMethodId = 'paypal' | 'stripe' | 'korapay' | 'applepay' | 'pay_at_venue';
+export type PaymentMethodId = 'paypal' | 'stripe' | 'korapay' | 'bank_transfer' | 'applepay' | 'pay_at_venue';
 
 export interface PaymentMethodOptionProps {
   id: PaymentMethodId;

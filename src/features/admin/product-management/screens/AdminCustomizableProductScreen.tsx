@@ -35,6 +35,7 @@ import { AdminSellerPickerField } from '../components/AdminSellerPickerField';
 import { useAdminCustomizableProductWizard } from '../hooks/useAdminCustomizableProductWizard';
 import { useAdminSellerPicker } from '../hooks/useAdminSellerPicker';
 import { navigateToAdminCustomizableVariations } from '../utils/adminProductWriteNavigation';
+import { SHOW_PRODUCT_SHIPPING_SECTION } from '../../../seller/products/utils/productShippingSection';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminCustomizableProduct'>;
 
@@ -233,6 +234,7 @@ export function AdminCustomizableProductScreen({ navigation, route }: Props) {
               keyboardType="decimal-pad"
               error={wizard.fieldErrors.dispatchDays}
             />
+            {SHOW_PRODUCT_SHIPPING_SECTION ? (
             <View style={styles.switchRow}>
               <AppText variant="bodyMedium">Custom shipping options</AppText>
               <Switch
@@ -240,7 +242,8 @@ export function AdminCustomizableProductScreen({ navigation, route }: Props) {
                 onValueChange={(value) => wizard.updateField('isCustomShipping', value)}
               />
             </View>
-            {wizard.values.isCustomShipping ? (
+            ) : null}
+            {SHOW_PRODUCT_SHIPPING_SECTION && wizard.values.isCustomShipping ? (
               <>
                 <View style={styles.switchRow}>
                   <AppText variant="bodyMedium">Free delivery</AppText>

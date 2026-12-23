@@ -15,6 +15,7 @@ const ALLOWED = new Set([
   'src/features/categories/utils/categoryBannerTheme.ts', // shown while a category photo loads
   'src/features/orders/utils/orderReceiptHtml.ts', // printed receipt, black and grey
   'src/features/checkout/components/ApplePayMark.tsx', // Apple's brand
+  'src/features/checkout/components/PayPalMark.tsx', // PayPal's brand
   'src/features/shop/components/SellerSocialLinksRow.tsx', // social networks' brands
 ]);
 const ALLOWED_CODES = {

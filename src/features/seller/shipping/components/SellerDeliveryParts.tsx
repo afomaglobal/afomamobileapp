@@ -100,6 +100,7 @@ export function ChoiceCard({
   hint,
   badge,
   onPress,
+  children,
 }: {
   selected: boolean;
   title: string;
@@ -107,13 +108,17 @@ export function ChoiceCard({
   hint?: string;
   badge?: string;
   onPress: () => void;
+  /** Settings for this choice, shown inside the same card under a divider. */
+  children?: ReactNode;
 }) {
+  const hasPanel = Array.isArray(children) ? children.some(Boolean) : !!children;
   return (
+    <View style={[styles.cardFrame, selected && styles.cardSelected]}>
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, selected && styles.cardSelected, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.cardInner, pressed && styles.pressed]}
     >
       <View style={styles.cardTop}>
         <AppText variant="bodyMedium" style={styles.bold}>
@@ -133,6 +138,8 @@ export function ChoiceCard({
       {body ? <AppText variant="bodySmall">{body}</AppText> : null}
       {hint ? <AppText variant="caption">{hint}</AppText> : null}
     </Pressable>
+    {hasPanel ? <View style={styles.cardPanel}>{children}</View> : null}
+    </View>
   );
 }
 
@@ -495,13 +502,19 @@ const styles = StyleSheet.create({
   error: { lineHeight: 18 },
   footerButtons: { flexDirection: 'row', gap: spacing.md },
   footerButton: { flex: 1 },
-  card: {
-    gap: spacing.xs,
-    padding: spacing.md,
+  cardFrame: {
     borderRadius: radius.medium,
     borderWidth: 1,
     borderColor: colors.borderForm,
     backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  cardInner: { gap: spacing.xs, padding: spacing.md },
+  cardPanel: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.success,
   },
   cardSelected: { borderColor: colors.success, backgroundColor: colors.successBg },
   cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },

@@ -75,7 +75,7 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         ? {
             title: 'Register as seller',
             subtitle:
-              'Join the AFOMA artisan community. Complete the form below to create your seller account.',
+              'Join small businesses selling on AFOMA. Complete the form below to create your seller account.',
             submitLabel: 'Register as seller',
           }
         : {

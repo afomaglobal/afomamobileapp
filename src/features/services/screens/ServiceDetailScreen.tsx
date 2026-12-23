@@ -26,7 +26,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { FadeInContent } from '../../../components/motion';
 
-import { HeaderBackButton } from '../../../components/ui/HeaderBackButton';
+import { PageProblem } from '../../products/components/PageProblem';
 
 import { AppText } from '../../../components/ui/AppText';
 
@@ -461,7 +461,7 @@ export function ServiceDetailScreen({ navigation, route }: Props) {
 
 
 
-  const { product, isRefreshing, error, retry } = useProductDetail(productId, serviceSlug);
+  const { product, isRefreshing, error, problemKind, retry } = useProductDetail(productId, serviceSlug);
 
 
 
@@ -744,43 +744,7 @@ export function ServiceDetailScreen({ navigation, route }: Props) {
 
 
   if (error && !service && !isRefreshing) {
-
-    return (
-
-      <View style={[styles.centeredState, { backgroundColor: theme.background }]}>
-
-        <HeaderBackButton onPress={() => navigation.goBack()} color={theme.textPrimary} />
-
-        <AppText variant="bodySmall" color="error">
-
-          {error ?? 'Service not found.'}
-
-        </AppText>
-
-        <Pressable style={styles.retryButton} onPress={() => void retry()}>
-
-          <AppText variant="button" color="textPrimary">
-
-            Try again
-
-          </AppText>
-
-        </Pressable>
-
-        <Pressable onPress={() => navigation.goBack()}>
-
-          <AppText variant="bodyMedium" color="textPrimary">
-
-            Go back
-
-          </AppText>
-
-        </Pressable>
-
-      </View>
-
-    );
-
+    return <PageProblem kind={problemKind} navigation={navigation} onRetry={() => void retry()} />;
   }
 
 
@@ -1241,20 +1205,6 @@ const styles = StyleSheet.create({
 
   },
 
-  centeredState: {
-
-    flex: 1,
-
-    alignItems: 'center',
-
-    justifyContent: 'center',
-
-    padding: spacing.xl,
-
-    gap: spacing.md,
-
-  },
-
   refreshBanner: {
 
     flexDirection: 'row',
@@ -1284,22 +1234,6 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
 
     fontWeight: '600',
-
-  },
-
-  retryButton: {
-
-    borderRadius: 8,
-
-    paddingVertical: spacing.sm,
-
-    paddingHorizontal: spacing.lg,
-
-    backgroundColor: colors.surfaceWhite,
-
-    borderWidth: 1,
-
-    borderColor: colors.borderForm,
 
   },
 

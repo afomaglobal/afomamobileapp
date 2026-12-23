@@ -102,8 +102,7 @@ export async function fetchPlaceSuggestions(params: {
     body: JSON.stringify({
       input: params.input,
       sessionToken: params.sessionToken,
-      // Same as web; Places API (New) allows at most 5 primary types.
-      includedPrimaryTypes: ['street_address', 'premise', 'route', 'geocode', 'establishment'],
+      // No type filter (same as web): it hides estates, neighbourhoods, malls and other places people search for.
       ...(countryCode ? { includedRegionCodes: [countryCode] } : null),
     }),
   });
@@ -130,7 +129,7 @@ export async function fetchPlaceDetails(
     `${BASE_URL}/places/${encodeURIComponent(placeId)}?sessionToken=${encodeURIComponent(sessionToken)}`,
     {
       method: 'GET',
-      headers: { 'X-Goog-FieldMask': 'id,formattedAddress,location,addressComponents' },
+      headers: { 'X-Goog-FieldMask': 'id,formattedAddress,location,addressComponents,types' },
     },
   );
 }

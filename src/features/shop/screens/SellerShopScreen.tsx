@@ -22,6 +22,7 @@ import type { Product } from '../../../services/types/product';
 import { getShopFollowerCount } from '../../../services/api/followsApi';
 import { authReturnTo } from '../../auth/utils/authNavigation';
 import { FollowShopButton } from '../../follows/components/FollowShopButton';
+import { PageProblem } from '../../products/components/PageProblem';
 import { ProductGrid } from '../../products/components/ProductGrid';
 import { navigateToCatalogListing } from '../../services/utils/serviceDetailNavigation';
 import { ShopAboutSection } from '../components/ShopAboutSection';
@@ -55,6 +56,7 @@ export function SellerShopScreen({ route, navigation }: Props) {
     isRefreshing,
     isLoadingMore,
     error,
+    problemKind,
     hasMore,
     isPaused,
     averageRating,
@@ -130,11 +132,7 @@ export function SellerShopScreen({ route, navigation }: Props) {
   );
 
   if (error && !seller._id && products.length === 0 && !isRefreshing) {
-    return (
-      <View style={styles.blockingState}>
-        <ErrorState message={error} onAction={() => void retry()} />
-      </View>
-    );
+    return <PageProblem kind={problemKind} navigation={navigation} onRetry={() => void retry()} />;
   }
 
   if (isRefreshing && products.length === 0 && !seller._id) {
@@ -266,12 +264,6 @@ const styles = StyleSheet.create({
   loadMoreWrap: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.xl,
-  },
-  blockingState: {
-    flex: 1,
-    justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.background,
   },
   inlineError: {
     paddingHorizontal: spacing.lg,

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, shadows, spacing } from '../../../design-system';
 import { ApplePayMark } from './ApplePayMark';
+import { PayPalMark } from './PayPalMark';
 import type { PaymentMethodId } from './PaymentMethodOption';
 
 export interface PaymentMethodPickerItem {
@@ -36,13 +37,21 @@ function PaymentMethodLeadingIcon({ method }: { method: PaymentMethodPickerItem 
     );
   }
 
+  if (method.id === 'paypal') {
+    return (
+      <View style={[styles.iconWrap, muted && styles.iconWrapMuted]}>
+        <PayPalMark />
+      </View>
+    );
+  }
+
   if (!method.icon) {
     return <View style={styles.iconSpacer} />;
   }
 
   return (
     <View style={[styles.iconWrap, muted && styles.iconWrapMuted]}>
-      <Ionicons name={method.icon} size={22} color={muted ? colors.textMuted : colors.primary} />
+      <Ionicons name={method.icon} size={22} color={muted ? colors.textMuted : colors.textPrimary} />
     </View>
   );
 }
@@ -79,7 +88,7 @@ function PaymentMethodCard({
           <AppText
             variant="bodyMedium"
             style={[styles.label, method.disabled && styles.labelMuted]}
-            numberOfLines={1}
+            numberOfLines={2}
           >
             {method.label}
           </AppText>
@@ -200,10 +209,12 @@ const styles = StyleSheet.create({
     minHeight: 48,
   },
   iconWrap: {
-    width: 40,
-    height: 40,
+    width: 64,
+    height: 44,
     borderRadius: radius.medium,
-    backgroundColor: colors.surfaceMuted,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surfaceWhite,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
@@ -212,7 +223,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   iconSpacer: {
-    width: 40,
+    width: 64,
     flexShrink: 0,
   },
   copy: {
@@ -233,7 +244,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: spacing.sm,
-    minWidth: 48,
     flexShrink: 0,
   },
   radioOuter: {
@@ -241,7 +251,8 @@ const styles = StyleSheet.create({
     height: 22,
     borderRadius: 11,
     borderWidth: 2,
-    borderColor: colors.borderStrong,
+    borderColor: colors.borderForm,
+    backgroundColor: colors.surfaceWhite,
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,

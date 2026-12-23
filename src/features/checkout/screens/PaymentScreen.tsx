@@ -222,7 +222,7 @@ function PaymentScreenBody({ route }: Props) {
       return;
     }
 
-    if (!showKorapay && selectedPayment === 'korapay') {
+    if (!showKorapay && (selectedPayment === 'korapay' || selectedPayment === 'bank_transfer')) {
       setSelectedPayment('stripe');
     }
   }, [selectedPayment, showKorapay]);
@@ -295,7 +295,6 @@ function PaymentScreenBody({ route }: Props) {
           id: 'paypal',
           label: 'PayPal',
           subtitle: maskedPayerEmail ?? 'Pay with your PayPal account',
-          icon: 'logo-paypal',
           external: true,
         });
       }
@@ -310,13 +309,22 @@ function PaymentScreenBody({ route }: Props) {
         });
       }
 
+      // Both open the same Korapay page.
       if (showKorapay) {
         methods.push({
           id: 'korapay',
           label: 'Debit/Credit Card',
-          subtitle: 'Local payment methods for Nigeria and Africa',
+          subtitle: 'Visa, Mastercard, and more',
           disabled: !korapayEnabled,
           icon: 'card-outline',
+          external: true,
+        });
+        methods.push({
+          id: 'bank_transfer',
+          label: 'Bank Transfer',
+          subtitle: 'Pay straight from your bank account',
+          disabled: !korapayEnabled,
+          icon: 'business-outline',
           external: true,
         });
       }
@@ -587,6 +595,7 @@ function PaymentScreenBody({ route }: Props) {
           await startStripeCardCheckout(checkoutParams, totals.displayTotal, currency);
           break;
         case 'korapay':
+        case 'bank_transfer':
           await startKorapayCheckout(checkoutParams);
           break;
         case 'applepay':

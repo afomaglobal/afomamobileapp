@@ -7,6 +7,7 @@ export interface PlaceDetails {
   id?: string;
   formattedAddress?: string;
   location?: { latitude?: number; longitude?: number };
+  types?: string[];
   addressComponents?: Array<{ longText?: string; shortText?: string; types?: string[] }>;
 }
 
@@ -21,13 +22,26 @@ export interface PlaceAddress {
   latitude: number | null;
   longitude: number | null;
   googlePlaceId: string;
+  /** Clears what an earlier pick left in the form (see `setAddressField`). */
+  geoSource: undefined;
+  /** A whole area (neighbourhood, town, state): it still needs a street. */
+  isArea: boolean;
 }
 
 function normalizeName(value: string): string {
   return value.trim().replace(/\s+state$/i, '').trim();
 }
 
-export function parsePlaceToAddress(place: PlaceDetails): PlaceAddress {
+const AREA_TYPES = [
+  'neighborhood', 'sublocality', 'sublocality_level_1', 'sublocality_level_2', 'locality', 'postal_town', 'postal_code',
+  'colloquial_area', 'administrative_area_level_1', 'administrative_area_level_2', 'administrative_area_level_3', 'country',
+];
+/** "FG4X+2J Lagos": Google's code for a place without a street. Not something a driver can use. */
+const PLUS_CODE = /^[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}\b/i;
+
+/** `name`: the suggestion's title, e.g. an estate or mall that isn't in the address itself. */
+export function parsePlaceToAddress(place: PlaceDetails, name = ''): PlaceAddress {
+  const types = place.types ?? [];
   const components = place.addressComponents ?? [];
   const find = (type: string) => components.find((c) => c.types?.includes(type));
   const long = (type: string) => find(type)?.longText ?? '';
@@ -35,10 +49,22 @@ export function parsePlaceToAddress(place: PlaceDetails): PlaceAddress {
   const formattedAddress = place.formattedAddress ?? '';
   const formattedParts = formattedAddress.split(',').map((p) => p.trim()).filter(Boolean);
 
-  const streetAddress =
-    [long('subpremise'), long('street_number'), long('route')].filter(Boolean).join(', ') ||
-    formattedParts[0] ||
-    '';
+  // "44 Allen Avenue", with a flat or unit first: "Flat 2, 44 Allen Avenue".
+  const numberAndRoute = [long('street_number'), long('route')].filter(Boolean).join(' ');
+  let streetAddress =
+    [long('subpremise'), numberAndRoute].filter(Boolean).join(', ') || formattedParts[0] || '';
+  if (PLUS_CODE.test(streetAddress)) streetAddress = '';
+
+  const isArea = !long('route') && types.some((type) => AREA_TYPES.includes(type));
+  const isStreet = types.some((type) =>
+    ['street_address', 'route', 'intersection', 'subpremise'].includes(type),
+  );
+  const title = name.trim();
+  if (title && !isStreet && !(types.includes('premise') && long('street_number')) && !PLUS_CODE.test(title)) {
+    // "Ikeja City Mall, 174 Obafemi Awolowo Way": the name is what the driver looks for.
+    const known = streetAddress.toLowerCase().includes(title.toLowerCase());
+    if (!known) streetAddress = long('route') ? `${title}, ${streetAddress}` : title;
+  }
 
   const countryCode = short('country').toUpperCase();
   // Names must match the app's country/state pickers (country-state-city).
@@ -66,7 +92,13 @@ export function parsePlaceToAddress(place: PlaceDetails): PlaceAddress {
     .map((type) => normalizeName(long(type)))
     .filter(Boolean);
 
-  let city = finer.find((name) => name.toLowerCase() !== stateKey) || locality || finer[0] || '';
+  // The town itself (e.g. Onitsha) is the city; the finer area only when the town has the state's name.
+  let city =
+    (locality.toLowerCase() !== stateKey ? locality : '') ||
+    finer.find((part) => part.toLowerCase() !== stateKey) ||
+    locality ||
+    finer[0] ||
+    '';
 
   if (stateKey && city.toLowerCase() === stateKey) {
     const stateIndex = formattedParts.findIndex((p) => normalizeName(p).toLowerCase() === stateKey);
@@ -75,6 +107,10 @@ export function parsePlaceToAddress(place: PlaceDetails): PlaceAddress {
       city = previous;
     }
   }
+
+  // Picked just "Lagos" or "Ikeja": that is already the city or state, the street is still to come.
+  const sameAs = (part: string) => normalizeName(part).toLowerCase() === normalizeName(streetAddress).toLowerCase();
+  if (isArea && [city, googleState, country].some(sameAs)) streetAddress = '';
 
   return {
     streetAddress,
@@ -86,6 +122,9 @@ export function parsePlaceToAddress(place: PlaceDetails): PlaceAddress {
     postalCode: long('postal_code'),
     latitude: place.location?.latitude ?? null,
     longitude: place.location?.longitude ?? null,
-    googlePlaceId: place.id ?? '',
+    // Without a place id the server looks for the full address once the street is typed.
+    googlePlaceId: isArea ? '' : place.id ?? '',
+    geoSource: undefined,
+    isArea,
   };
 }

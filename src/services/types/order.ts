@@ -40,6 +40,8 @@ export interface OrderUserInfo {
   streetAddress?: string;
   ZipCode?: string;
   zipcode?: string;
+  /** "approximate": the server only found the city or state on the map. */
+  locationAccuracy?: string;
 }
 
 export interface OrderBillingAddress {

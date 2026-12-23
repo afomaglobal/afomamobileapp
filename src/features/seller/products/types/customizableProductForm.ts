@@ -1,3 +1,4 @@
+import type { SavedProductShipping } from '../utils/productShippingSection';
 export interface CustomizableProductFormValues {
   productName: string;
   description: string;
@@ -13,6 +14,8 @@ export interface CustomizableProductFormValues {
   freeDelivery: boolean;
   handlingFee: string;
   additionalCost: string;
+  /** What the product had when it was opened; sent back while the shipping section is hidden. */
+  savedShipping?: SavedProductShipping;
   commodityCode: string;
   metaTitle: string;
   metaKeywords: string;

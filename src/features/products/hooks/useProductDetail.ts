@@ -10,6 +10,7 @@ import {
 import { getProductById, getProductBySlug } from '../../../services/api/productsApi';
 import { getErrorMessage } from '../../../services/api/errors';
 import type { Product } from '../../../services/types/product';
+import { getPageProblemKind, type PageProblemKind } from '../utils/pageProblem';
 import { applySingleProductPricing } from '../utils/productDisplay';
 
 async function fetchProduct(productId?: string, slug?: string): Promise<Product> {
@@ -38,6 +39,7 @@ export function useProductDetail(productId?: string, slug?: string) {
   const [rawProduct, setRawProduct] = useState<Product | null>(cachedProduct ?? null);
   const [isRefreshing, setIsRefreshing] = useState(!cachedProduct);
   const [error, setError] = useState<string | null>(null);
+  const [problemKind, setProblemKind] = useState<PageProblemKind>('temporary');
 
   useEffect(() => {
     const nextCached = cacheKey ? getProductCache(cacheKey) : undefined;
@@ -50,6 +52,7 @@ export function useProductDetail(productId?: string, slug?: string) {
     if (!productId && !slug) {
       setRawProduct(null);
       setError('Product not found.');
+      setProblemKind('missing');
       setIsRefreshing(false);
       return;
     }
@@ -73,6 +76,7 @@ export function useProductDetail(productId?: string, slug?: string) {
       if (!hasExistingData) {
         setRawProduct(null);
         setError(getErrorMessage(err, 'Failed to load product'));
+        setProblemKind(getPageProblemKind(err));
       } else {
         setError(getErrorMessage(err, 'Unable to refresh product. Showing saved details.'));
       }
@@ -111,6 +115,7 @@ export function useProductDetail(productId?: string, slug?: string) {
     product,
     isRefreshing,
     error,
+    problemKind,
     retry: loadProduct,
   };
 }

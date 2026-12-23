@@ -34,7 +34,6 @@ export function buildShippingUserInfo(
     ZipCode: zip,
     moNumber: address.phone.trim() || identity?.phone?.trim() || '',
     information: '',
-    shippingMethod: 'Freightcom',
   };
 }
 
