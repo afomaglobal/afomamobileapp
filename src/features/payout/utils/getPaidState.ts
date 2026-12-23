@@ -1,25 +1,32 @@
 import type { GetPaidUiState, PayoutCommissionDetail } from '../types/payoutCommission';
 
+const SUPPORT = 'Contact support if you think this is wrong.';
+
+/** Same wording as the web page (lib/getPaid.js there). */
 export const GET_PAID_MESSAGES = {
   paid: {
-    title: 'Payout Completed',
-    body: 'Your payout has been successfully processed and the funds should be available per Korapay and your bank or wallet provider.',
+    title: "You've Been Paid",
+    body: "Your money was sent. If you don't see it yet, please check with your bank or mobile money provider.",
   },
   inProcess: {
-    title: 'Payout In Progress',
-    body: 'Your payout was submitted to Korapay and is processing. Status will update to paid when the transfer completes.',
+    title: 'Your Money Is on the Way',
+    body: "You don't need to do anything. We'll email you when it arrives.",
   },
-  inProcessSubmitted: {
-    title: 'Payout In Progress',
-    body: 'Your payout request was received and is being processed.',
+  onHold: {
+    title: 'Payout On Hold',
+    body: `This order was cancelled or returned, so it can't be paid out. ${SUPPORT}`,
+  },
+  cancelled: {
+    title: 'Payout Cancelled',
+    body: `This order was cancelled, so there is nothing to pay out. ${SUPPORT}`,
   },
   contactSupport: {
-    title: 'Contact Support',
-    body: 'We could not load this payout link. Please contact support if you need help.',
+    title: 'Payout Not Loaded',
+    body: 'Please use the link in our latest email, or contact support.',
   },
   missingToken: {
-    title: 'Invalid payout link',
-    body: 'No payout token was found in this link.',
+    title: 'Link Not Complete',
+    body: 'Please open the link in your payout email again.',
   },
 } as const;
 
@@ -41,16 +48,20 @@ export function resolveGetPaidUiState(
     return 'contact_support';
   }
 
+  if (commission.onHold) {
+    return 'on_hold';
+  }
+
   if (commission.payoutStatus === 'Paid') {
     return 'paid';
   }
 
-  if (commission.payoutStatus === 'InProcess') {
+  if (commission.payoutStatus === 'InProcess' || commission.isPayout) {
     return 'in_process';
   }
 
-  if (commission.isPayout && commission.payoutStatus !== 'Paid') {
-    return 'in_process_submitted';
+  if (commission.payoutStatus === 'Canceled' || commission.payoutStatus === 'Cancelled') {
+    return 'cancelled';
   }
 
   return 'actionable';
@@ -65,8 +76,10 @@ export function getGetPaidStatusMessage(
       return GET_PAID_MESSAGES.paid;
     case 'in_process':
       return GET_PAID_MESSAGES.inProcess;
-    case 'in_process_submitted':
-      return GET_PAID_MESSAGES.inProcessSubmitted;
+    case 'on_hold':
+      return GET_PAID_MESSAGES.onHold;
+    case 'cancelled':
+      return GET_PAID_MESSAGES.cancelled;
     case 'missing_token':
       return GET_PAID_MESSAGES.missingToken;
     case 'contact_support':
@@ -77,60 +90,4 @@ export function getGetPaidStatusMessage(
     default:
       return { title: '', body: '' };
   }
-}
-
-/** Korapay corridor pre-selection — web parity from seller/affiliate profile country. */
-const COUNTRY_TO_CURRENCY: Record<string, string> = {
-  NG: 'NGN',
-  KE: 'KES',
-  GH: 'GHS',
-  ZA: 'ZAR',
-  CI: 'XOF',
-};
-
-export function extractCountryCodeFromParty(
-  party: PayoutCommissionDetail['seller'] | PayoutCommissionDetail['userId'],
-): string {
-  if (!party || typeof party !== 'object') {
-    return '';
-  }
-
-  const countryCode = party.countryCode;
-  if (typeof countryCode === 'string' && countryCode.trim()) {
-    return countryCode.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
-  }
-
-  const country = party.country;
-  if (country && typeof country === 'object') {
-    const value = country.value ?? country.code ?? country.isoCode;
-    if (typeof value === 'string' && value.trim()) {
-      return value.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
-    }
-  }
-
-  return '';
-}
-
-export function marketCurrencyForCountryCode(countryCode: string): string {
-  const upper = countryCode.trim().toUpperCase().slice(0, 2);
-  return COUNTRY_TO_CURRENCY[upper] ?? '';
-}
-
-export function buildProfileCountryHint(commission: PayoutCommissionDetail): string | null {
-  const sellerCode = extractCountryCodeFromParty(commission.seller);
-  const affiliateCode = extractCountryCodeFromParty(commission.userId);
-  const countryCode = sellerCode || affiliateCode;
-
-  if (!countryCode) {
-    return null;
-  }
-
-  const inferredCurrency = marketCurrencyForCountryCode(countryCode);
-  const role = commission.seller ? 'seller' : commission.userId ? 'account' : 'profile';
-
-  if (inferredCurrency) {
-    return `Country code from ${role} profile: ${countryCode} — corridor pre-selected (${inferredCurrency})`;
-  }
-
-  return `Country code from ${role} profile: ${countryCode} — pick a corridor below`;
 }

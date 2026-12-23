@@ -66,7 +66,8 @@ export function formatSellerEarningDate(record: SellerCommissionRecord): string 
 }
 
 export function formatPayoutStatus(status?: string): string {
-  return status?.trim() || '—';
+  const name = status?.trim();
+  return name === 'InProcess' ? 'In Progress' : name || '—';
 }
 
 export function payoutStatusBadgeVariant(status?: string): AppBadgeProps['variant'] {

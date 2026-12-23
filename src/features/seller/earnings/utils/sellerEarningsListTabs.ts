@@ -6,6 +6,7 @@ export const SELLER_EARNINGS_PAYOUT_STATUS_FILTER_OPTIONS: Array<{
 }> = [
   { value: '', label: 'All' },
   { value: 'Pending', label: 'Pending' },
+  { value: 'InProcess', label: 'In Progress' },
   { value: 'Paid', label: 'Paid' },
 ];
 

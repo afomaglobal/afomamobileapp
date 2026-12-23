@@ -12,7 +12,6 @@ import { colors, spacing } from '../../../design-system';
 import type { RootStackParamList } from '../../../app/navigation/types';
 import { useGetPaidCommission } from '../hooks/useGetPaidCommission';
 import {
-  buildProfileCountryHint,
   getGetPaidStatusMessage,
   resolveGetPaidUiState,
 } from '../utils/getPaidState';
@@ -39,7 +38,7 @@ export function GetPaidScreen({ route }: Props) {
 
   const uiState = resolveGetPaidUiState(commissionId, commission, isLoading, error);
   const statusMessage = getGetPaidStatusMessage(uiState, error);
-  const profileHint = commission ? buildProfileCountryHint(commission) : null;
+  const savedAccount = commission?.savedAccount;
   const webGetPaidUrl = buildWebGetPaidUrl(route.params);
 
   const handleChoosePayoutMethod = () => {
@@ -71,7 +70,7 @@ export function GetPaidScreen({ route }: Props) {
       );
     }
 
-    if (uiState === 'missing_token' || uiState === 'paid' || uiState === 'in_process' || uiState === 'in_process_submitted') {
+    if (uiState !== 'contact_support' && uiState !== 'actionable') {
       return (
         <View style={styles.statusContent}>
           <AppText variant="h2" style={styles.statusTitle}>
@@ -98,32 +97,27 @@ export function GetPaidScreen({ route }: Props) {
     return (
       <View style={styles.actionableContent}>
         <AppText variant="h3" style={styles.actionableTitle}>
-          Get paid (Korapay)
+          Get Paid
         </AppText>
         <AppText variant="body" color="textSecondary">
-          Choose bank or mobile money, pick your currency corridor, verify your destination, then
-          submit.
+          {savedAccount
+            ? 'Check your bank account, then send your money. It takes about a minute.'
+            : 'Tell us where to send your money. It takes about a minute.'}
         </AppText>
 
-        {profileHint ? (
-          <AppCard variant="flat">
+        {savedAccount ? (
+          <AppCard variant="muted">
+            <AppText variant="bodyMedium" style={styles.readyLabel}>
+              Your Saved Bank Account
+            </AppText>
             <AppText variant="bodySmall" color="textSecondary">
-              {profileHint}
+              {[savedAccount.bankName, `account ending ${savedAccount.ending}`].filter(Boolean).join(', ')}
             </AppText>
           </AppCard>
         ) : null}
 
-        <AppCard variant="muted">
-          <AppText variant="bodyMedium" style={styles.readyLabel}>
-            Payout link verified
-          </AppText>
-          <AppText variant="bodySmall" color="textSecondary">
-            Status: {commission?.payoutStatus ?? 'Pending'}
-          </AppText>
-        </AppCard>
-
         {webGetPaidUrl ? (
-          <AppButton label="Choose payout method" onPress={handleChoosePayoutMethod} fullWidth />
+          <AppButton label="Continue" onPress={handleChoosePayoutMethod} fullWidth />
         ) : null}
       </View>
     );

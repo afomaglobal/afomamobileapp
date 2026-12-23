@@ -12,6 +12,7 @@ export const ADMIN_COMMISSION_PAYOUT_STATUS_FILTER_OPTIONS: AdminCommissionFilte
   [
     { label: 'All', value: '' },
     { label: 'Pending', value: 'Pending' },
+    { label: 'In Progress', value: 'InProcess' },
     { label: 'Paid', value: 'Paid' },
   ];
 
