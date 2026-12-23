@@ -31,6 +31,7 @@ import { AdminUserFormScreen } from '../user-management/screens/AdminUserFormScr
 import { AdminUserManagementScreen } from '../user-management/screens/AdminUserManagementScreen';
 import { AdminCommissionScreen } from '../commission/screens/AdminCommissionScreen';
 import { AdminCommissionDetailScreen } from '../commission/screens/AdminCommissionDetailScreen';
+import { AdminReleasePayoutsScreen } from '../payout-release/screens/AdminReleasePayoutsScreen';
 import { AdminSettingsCommissionRateScreen } from '../settings/screens/AdminSettingsCommissionRateScreen';
 import { getAdminCommissionRateSettingLabel } from '../settings/utils/adminSettingsContent';
 import { AdminSettingsCommissionRatesScreen } from '../settings/screens/AdminSettingsCommissionRatesScreen';
@@ -255,6 +256,11 @@ export function AdminNavigator() {
         name="AdminCommissionDetail"
         component={AdminCommissionDetailScreen}
         options={{ title: 'Commission Detail' }}
+      />
+      <Stack.Screen
+        name="AdminReleasePayouts"
+        component={AdminReleasePayoutsScreen}
+        options={{ title: 'Release Payouts' }}
       />
       <Stack.Screen
         name="AdminSettingsHub"

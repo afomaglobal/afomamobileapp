@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '../../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../../components/ecommerce/ErrorState';
+import { AppButton } from '../../../../components/ui/AppButton';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../design-system';
 import { OrderListPagination } from '../../../orders/components/OrderListPagination';
@@ -111,6 +112,8 @@ export function AdminCommissionScreen({ navigation, route }: Props) {
         summaryError={summaryError}
         onRetrySummary={() => void retrySummary()}
       />
+
+      <AppButton label="Release Payouts" onPress={() => navigation.navigate('AdminReleasePayouts')} fullWidth />
 
       <OrderListSearchBar
         value={searchInput}

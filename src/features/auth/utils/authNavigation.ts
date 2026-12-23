@@ -237,6 +237,11 @@ export const authReturnTo = {
     screen: 'AdminCommissionDetail',
     params,
   }),
+  adminReleasePayouts: (): AuthReturnTo => ({
+    kind: 'root',
+    name: 'Admin',
+    screen: 'AdminReleasePayouts',
+  }),
   adminSettingsHub: (): AuthReturnTo => ({
     kind: 'root',
     name: 'Admin',

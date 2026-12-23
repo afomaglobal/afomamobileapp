@@ -21,7 +21,8 @@ Do **not** modify this module casually while working on other admin or mobile fe
 - GetPaid / Korapay recipient completion
 - Legacy SB `/payout` flow
 - Commission rate settings (`/admin/settings/*-commission`)
-- Bulk payouts, commission CRUD, Seller Management commission tab
+- Paying many people at once: `src/features/admin/payout-release` (opened with the Release Payouts button here)
+- Commission CRUD, Seller Management commission tab
 - Email URL verification (external QA; does not block admin mutations)
 
 ## Open freeze checklist item
