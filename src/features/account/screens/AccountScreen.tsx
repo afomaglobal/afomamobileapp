@@ -198,6 +198,12 @@ export function AccountScreen(_props: Props) {
             label: 'My Links',
             onPress: () => stackNavigation.navigate('AffiliateLinks'),
           } as AccountMenuItem,
+          {
+            key: 'affiliate-sellers',
+            icon: 'affiliate-sellers',
+            label: 'My Sellers',
+            onPress: () => stackNavigation.navigate('AffiliateSellers'),
+          } as AccountMenuItem,
         ]
       : []),
     {

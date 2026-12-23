@@ -6,6 +6,7 @@ import { StackHeaderBackButton } from './StackHeaderBackButton';
 import { AccountDetailsScreen } from '../../features/account/screens/AccountDetailsScreen';
 import { AddressBookScreen } from '../../features/account/screens/AddressBookScreen';
 import { AffiliateLinksScreen } from '../../features/affiliate/screens/AffiliateLinksScreen';
+import { AffiliateSellersScreen } from '../../features/affiliate/screens/AffiliateSellersScreen';
 import { ReferralEarningsScreen } from '../../features/account/screens/ReferralEarningsScreen';
 import { ReferralEarningDetailScreen } from '../../features/account/screens/ReferralEarningDetailScreen';
 import { NotificationPreferencesScreen } from '../../features/account/screens/NotificationPreferencesScreen';
@@ -101,6 +102,7 @@ export function ShoppingNavigator() {
         options={{ title: 'Delivery Addresses' }}
       />
       <Stack.Screen name="AffiliateLinks" component={AffiliateLinksScreen} options={{ title: 'My Links' }} />
+      <Stack.Screen name="AffiliateSellers" component={AffiliateSellersScreen} options={{ title: 'My Sellers' }} />
       <Stack.Screen
         name="ReferralEarnings"
         component={ReferralEarningsScreen}

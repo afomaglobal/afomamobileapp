@@ -23,6 +23,19 @@ export async function payAdminOrderShipment(
   );
 }
 
+/** POST /orders/{orderId}/book-courier — books the courier again. `checked`: the admin looked at the courier's own site. */
+export async function bookAdminOrderCourier(
+  orderId: string,
+  payload: { sellerId: string; checked: boolean },
+): Promise<{ message?: string }> {
+  return apiPost<{ message?: string }>(
+    `/orders/${encodeURIComponent(orderId)}/book-courier`,
+    payload,
+    undefined,
+    "We couldn't tell if it was booked. Check the order again.",
+  );
+}
+
 /** GET /shipping/shipment-details/{shipmentId} */
 export async function getAdminShipmentDetails(
   shipmentId: string,

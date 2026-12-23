@@ -264,16 +264,19 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         />
       ) : null}
 
-      <RegistrationReferralFields
-        values={values}
-        errors={fieldErrors}
-        onChange={handleChange}
-        disabled={loading}
-        showSocialFields={isSeller || isAffiliate}
-        askAffiliate={isSeller}
-        invitedBy={invitedBy}
-        onAffiliateCodeBlur={() => void checkAffiliateCode()}
-      />
+      {/* Affiliates: these optional questions are hidden for now, same as web. */}
+      {isAffiliate ? null : (
+        <RegistrationReferralFields
+          values={values}
+          errors={fieldErrors}
+          onChange={handleChange}
+          disabled={loading}
+          showSocialFields={isSeller}
+          askAffiliate={isSeller}
+          invitedBy={invitedBy}
+          onAffiliateCodeBlur={() => void checkAffiliateCode()}
+        />
+      )}
 
       {isSeller ? (
         <View style={styles.trialNote}>

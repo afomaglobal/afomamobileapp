@@ -28,10 +28,6 @@ import { resolveBackendUserDocumentId } from '../../auth/utils/resolveBackendUse
 import { AccountGenderSelector } from '../components/AccountGenderSelector';
 import { useAccountDetails } from '../hooks/useAccountDetails';
 import { useDeleteAccount } from '../hooks/useDeleteAccount';
-import {
-  BUYER_ACCOUNT_DELETE_SUMMARY,
-  SELLER_ACCOUNT_DELETE_SUMMARY,
-} from '../utils/accountDeletion';
 import { buildStorefrontAccountDeletionUrl } from '../../../utils/storefrontUrl';
 
 type Props = NativeStackScreenProps<ShoppingStackParamList, 'AccountDetails'>;
@@ -74,7 +70,8 @@ export function AccountDetailsScreen(_props: Props) {
     confirmAndDelete,
     isDeleting,
     error: deleteError,
-    isSellerDeletion,
+    title: deleteTitle,
+    summary: deleteSummary,
   } = useDeleteAccount(authUserId);
 
   const countryStateValue = useMemo(
@@ -207,6 +204,9 @@ export function AccountDetailsScreen(_props: Props) {
           <AppText variant="bodySmall" color="textSecondary" style={styles.addressHint}>
             Add a saved address here if you like. Checkout will ask for delivery details when you place an
             order.
+            {user?.userRole === 'affiliate'
+              ? " You are paid in your country's currency. If you change it, update your payout account too."
+              : ''}
           </AppText>
 
           <View style={styles.fieldGroup}>
@@ -261,9 +261,9 @@ export function AccountDetailsScreen(_props: Props) {
       />
 
         <AppCard style={styles.dangerCard}>
-          <SectionTitle>{isSellerDeletion ? 'Delete seller account' : 'Delete account'}</SectionTitle>
+          <SectionTitle>{deleteTitle}</SectionTitle>
           <AppText variant="bodySmall" color="textSecondary" style={styles.dangerCopy}>
-            {isSellerDeletion ? SELLER_ACCOUNT_DELETE_SUMMARY : BUYER_ACCOUNT_DELETE_SUMMARY}
+            {deleteSummary}
           </AppText>
           <Pressable
             accessibilityRole="link"
