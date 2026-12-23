@@ -32,6 +32,15 @@ test('totals are per currency, and links do not take from the balance', () => {
   assert.deepEqual(short(1000), [['NGN', 2000, 1000, 1000, false], ['KES', 50, 50, null, false]]);
   assert.equal(short(999)[0][4], true);
   assert.equal(releaseTotals(people, all, null)[0].short, false);
+  const [t] = releaseTotals(
+    [person('a', { amount: 149662.13 }), person('b', { amount: 100000, method: 'link' }), person('c', { amount: 38907.81, warnings: ['Same phone'] })],
+    new Set(['a']),
+    { NGN: { available: 9929183.38, pending: 0 } },
+  );
+  assert.deepEqual(
+    [t.sending, t.later, t.owed, t.left, t.why],
+    [149662.13, 138907.81, 288569.94, 9779521.25, '1 without a payout account, 1 to check first'],
+  );
   assert.equal(
     releaseQuestion(people),
     'Send NGN 1,000 + KES 50 to 2 people? 1 person has no payout account yet and will get an email with a link to set it up.',
