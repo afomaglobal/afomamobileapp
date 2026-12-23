@@ -1,3 +1,5 @@
+import type { PayoutAccount } from './payoutAccount';
+
 /** GET /commission/{commissionId} — used by the public get-paid flow. */
 export interface PayoutCommissionDetail {
   _id?: string;
@@ -7,8 +9,11 @@ export interface PayoutCommissionDetail {
   onHold?: boolean;
   payoutAmount?: number | string;
   referralAmount?: number | string;
-  /** The seller's saved bank account, as the emailed link may show it. */
-  savedAccount?: { bankName?: string; ending?: string } | null;
+  /** The payee's saved payout account, as the emailed link may show it (no name). */
+  account?: PayoutAccount | null;
+  /** Only when signed in: whether this payout is the signed-in person's. */
+  yours?: boolean;
+  payout?: { amount?: number; currency?: string };
 }
 
 export type GetPaidUiState =

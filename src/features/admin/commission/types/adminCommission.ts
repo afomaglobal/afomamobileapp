@@ -96,10 +96,6 @@ export interface AdminCommissionUpdatePayoutStatusBody {
   newPayoutStatus: AdminCommissionStatusMutation;
 }
 
-export interface AdminCommissionPayoutLinkResponse {
-  message?: string;
-}
-
 export type AdminCommissionActionKind = 'initiate' | 'status';
 
 export interface AdminCommissionActionError {

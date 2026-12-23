@@ -83,9 +83,7 @@ export function AdminCommissionScreen({ navigation, route }: Props) {
   } = useAdminCommissionCardActions(navigation, {
     initiatingCommissionId,
     updatingStatusCommissionId,
-    onInitiatePayout: (row) => {
-      void initiatePayout(row);
-    },
+    onInitiatePayout: initiatePayout,
     onChangeStatus: (row) => {
       clearActionError();
       setStatusRow(row);

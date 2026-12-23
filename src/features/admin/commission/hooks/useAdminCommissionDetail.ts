@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getErrorMessage } from '../../../../services/api/errors';
 import {
   getAdminCommissionById,
-  postAdminCommissionKorapayPayoutLink,
+  postAdminCommissionPay,
   putAdminCommissionPayoutStatus,
 } from '../api/adminCommissionApi';
 import type {
@@ -18,7 +18,6 @@ import {
   canInitiateAdminCommissionPayout,
   canUpdateAdminCommissionPayoutStatus,
 } from '../utils/adminCommissionMutationGuards';
-import { buildKorapayPayoutLinkPayload } from '../utils/adminCommissionPayoutPayload';
 import { replaceAdminCommissionInPage } from '../utils/adminCommissionRecordMerge';
 
 function resolveDisplayRow(
@@ -133,25 +132,14 @@ export function useAdminCommissionDetail(
     setInitiatingCommissionId(currentRow.commissionId);
 
     try {
-      const sourceRecords = rawRecordRef.current ? [rawRecordRef.current] : [];
-      const payload = buildKorapayPayoutLinkPayload(
-        sourceRecords,
-        currentRow.commissionId,
-        '',
-      );
-
-      if (!payload) {
-        throw new Error('Could not build payout payload for this commission');
-      }
-
-      await postAdminCommissionKorapayPayoutLink(payload);
+      await postAdminCommissionPay(currentRow.commissionId, false);
       await loadDetail('refresh');
       return true;
     } catch (err) {
       setActionError({
         commissionId: currentRow.commissionId,
         kind: 'initiate',
-        message: getErrorMessage(err, 'Failed to send payout link'),
+        message: getErrorMessage(err, 'The payout could not be sent. Please try again.'),
       });
       return false;
     } finally {

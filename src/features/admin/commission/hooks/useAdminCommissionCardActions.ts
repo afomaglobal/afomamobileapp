@@ -1,5 +1,4 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Alert } from 'react-native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import type { AdminProductCardActionId } from '../../product-management/components/AdminProductCardActionsMenu';
@@ -10,13 +9,14 @@ import {
   getAdminCommissionMenuTitle,
 } from '../utils/adminCommissionCardActions';
 import { canInitiateAdminCommissionPayout } from '../utils/adminCommissionMutationGuards';
+import { confirmAdminCommissionPayout } from '../utils/confirmAdminCommissionPayout';
 
 type AdminNavigation = NativeStackNavigationProp<AdminStackParamList>;
 
 interface UseAdminCommissionCardActionsOptions {
   initiatingCommissionId: string | null;
   updatingStatusCommissionId: string | null;
-  onInitiatePayout: (row: AdminCommissionDisplayRow) => void;
+  onInitiatePayout: (row: AdminCommissionDisplayRow) => Promise<boolean>;
   onChangeStatus: (row: AdminCommissionDisplayRow) => void;
 }
 
@@ -68,17 +68,7 @@ export function useAdminCommissionCardActions(
         return;
       }
 
-      Alert.alert(
-        'Initiate Korapay payout?',
-        `Send a payout link email for ${row.recipientName} (${row.orderDisplayId})?`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          {
-            text: 'Send link',
-            onPress: () => onInitiatePayout(row),
-          },
-        ],
-      );
+      void confirmAdminCommissionPayout(row, () => onInitiatePayout(row));
     },
     [initiatingCommissionId, onInitiatePayout],
   );

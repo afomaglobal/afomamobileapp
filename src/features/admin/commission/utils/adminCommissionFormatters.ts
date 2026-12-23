@@ -88,7 +88,7 @@ export function getInitiatePayoutButtonLabel(
     return 'Payout initiated';
   }
 
-  return 'Initiate Payout';
+  return 'Pay This Order';
 }
 
 /** The status as a choice in the status sheet; null (such as a transfer in progress) when it is neither. */

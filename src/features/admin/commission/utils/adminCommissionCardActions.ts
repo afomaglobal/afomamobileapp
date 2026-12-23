@@ -19,7 +19,7 @@ export function buildAdminCommissionCardActions(
     { id: 'view', label: 'View details' },
     {
       id: 'preview',
-      label: 'Initiate Korapay payout',
+      label: 'Pay This Order',
       disabled: !canInitiate,
     },
     {

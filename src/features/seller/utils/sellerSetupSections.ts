@@ -199,11 +199,6 @@ export function getContinueSetupSection(
   return getFirstIncompleteSetupSection(profile);
 }
 
-/** Bank details saved: payouts can be sent. */
-export function isSellerPayoutInfoComplete(profile?: SellerProfile | null): boolean {
-  return isSectionComplete(profile?.profileSetup, 'paymentInfo', profile);
-}
-
 export function getSellerDisplayName(profile?: SellerProfile | null): string {
   const name = [profile?.firstName, profile?.lastName].filter(Boolean).join(' ').trim();
   return name || profile?.storeTitle?.trim() || 'Seller';
