@@ -14,7 +14,6 @@ import {
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { FadeInContent } from '../../../components/motion';
-import { HeaderBackButton } from '../../../components/ui/HeaderBackButton';
 import { usePricing } from '../../../app/providers/PricingProvider';
 
 import { AppText } from '../../../components/ui/AppText';
@@ -63,6 +62,7 @@ import {
 } from '../components/ProductDetailStickyBar';
 
 import { ProductGallery } from '../components/ProductGallery';
+import { PageProblem } from '../components/PageProblem';
 
 import { ProductVariationSelectors } from '../components/ProductVariationSelectors';
 
@@ -252,7 +252,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
   const { userInfo } = usePricing();
 
   const { cart } = useCart();
-  const { product, isRefreshing, error, retry } = useProductDetail(productId, slug);
+  const { product, isRefreshing, error, problemKind, retry } = useProductDetail(productId, slug);
 
   useEffect(() => {
     replaceWithServiceDetailIfNeeded(navigation, product);
@@ -514,42 +514,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
 
 
   if (error && !product && !isRefreshing) {
-
-    return (
-
-      <View style={[styles.centeredState, { backgroundColor: theme.background }]}>
-        <HeaderBackButton onPress={() => navigation.goBack()} color={theme.textPrimary} />
-
-        <AppText variant="bodySmall" color="error">
-
-          {error ?? 'Product not found.'}
-
-        </AppText>
-
-        <Pressable style={styles.retryButton} onPress={() => void retry()}>
-
-          <AppText variant="button" color="textPrimary">
-
-            Try again
-
-          </AppText>
-
-        </Pressable>
-
-        <Pressable onPress={() => navigation.goBack()}>
-
-          <AppText variant="bodyMedium" color="textPrimary">
-
-            Go back
-
-          </AppText>
-
-        </Pressable>
-
-      </View>
-
-    );
-
+    return <PageProblem kind={problemKind} navigation={navigation} onRetry={() => void retry()} />;
   }
 
 
@@ -886,20 +851,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 
-  centeredState: {
-
-    flex: 1,
-
-    alignItems: 'center',
-
-    justifyContent: 'center',
-
-    padding: spacing.xl,
-
-    gap: spacing.md,
-
-  },
-
   refreshBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -916,15 +867,6 @@ const styles = StyleSheet.create({
   refreshBannerAction: {
     color: colors.textPrimary,
     fontWeight: '600',
-  },
-
-  retryButton: {
-    borderRadius: 8,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.surfaceWhite,
-    borderWidth: 1,
-    borderColor: colors.borderForm,
   },
 
 });
