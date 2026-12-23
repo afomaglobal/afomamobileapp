@@ -204,6 +204,9 @@ export function AccountDetailsScreen(_props: Props) {
           <AppText variant="bodySmall" color="textSecondary" style={styles.addressHint}>
             Add a saved address here if you like. Checkout will ask for delivery details when you place an
             order.
+            {user?.userRole === 'affiliate'
+              ? " You are paid in your country's currency. If you change it, update your payout account too."
+              : ''}
           </AppText>
 
           <View style={styles.fieldGroup}>
