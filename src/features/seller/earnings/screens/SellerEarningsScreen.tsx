@@ -11,8 +11,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '../../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../../components/ecommerce/ErrorState';
-import { AppButton } from '../../../../components/ui/AppButton';
-import { AppCard } from '../../../../components/ui/AppCard';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../design-system';
 import { OrderListPagination } from '../../../orders/components/OrderListPagination';
@@ -21,8 +19,7 @@ import { AdminCommissionCardSkeleton } from '../../../admin/commission/component
 import type { SellerStackParamList } from '../../../../app/navigation/sellerTypes';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { useRequireSeller } from '../../hooks/useRequireSeller';
-import { useSellerProfile } from '../../hooks/useSellerProfile';
-import { isSellerPayoutInfoComplete } from '../../utils/sellerSetupSections';
+import { PayoutAccountCard } from '../../../payout/components/PayoutAccountCard';
 import { SellerEarningCard } from '../components/SellerEarningCard';
 import { SellerEarningsPayoutStatusTabs } from '../components/SellerEarningsPayoutStatusTabs';
 import { SellerEarningsSummary } from '../components/SellerEarningsSummary';
@@ -61,9 +58,6 @@ export function SellerEarningsScreen({ navigation, route }: Props) {
     canGoPrevious,
     canGoNext,
   } = useSellerEarnings(isAuthorized ? sellerId : undefined, initialStatusFilter);
-  const { profile, reload: reloadProfile } = useSellerProfile(isAuthorized ? sellerId : undefined);
-  // Bank details are optional during setup; ask for them here, where payouts happen.
-  const needsPayoutDetails = Boolean(profile) && !isSellerPayoutInfoComplete(profile);
 
   useEffect(() => {
     setStatusFilter(route.params?.payoutStatus ?? '');
@@ -73,9 +67,8 @@ export function SellerEarningsScreen({ navigation, route }: Props) {
     useCallback(() => {
       if (isAuthorized && sellerId) {
         void refresh();
-        void reloadProfile();
       }
-    }, [isAuthorized, refresh, reloadProfile, sellerId]),
+    }, [isAuthorized, refresh, sellerId]),
   );
 
   const handlePressRecord = useCallback(
@@ -101,19 +94,7 @@ export function SellerEarningsScreen({ navigation, route }: Props) {
 
   const listHeader = (
     <View style={styles.headerContent}>
-      {needsPayoutDetails ? (
-        <AppCard variant="flat" style={styles.payoutCard}>
-          <AppText variant="label">Add bank details to get paid</AppText>
-          <AppText variant="bodySmall" color="textSecondary">
-            Payouts for completed orders are sent to your bank account. Add your details so we can pay
-            you.
-          </AppText>
-          <AppButton
-            label="Add bank details"
-            onPress={() => navigation.navigate('SellerSetupSection', { section: 'paymentInfo' })}
-          />
-        </AppCard>
-      ) : null}
+      <PayoutAccountCard onPaid={() => void refresh()} />
 
       <SellerEarningsSummary
         payoutSummary={payoutSummary}
@@ -218,9 +199,6 @@ const styles = StyleSheet.create({
   headerContent: {
     gap: spacing.md,
     paddingBottom: spacing.xs,
-  },
-  payoutCard: {
-    gap: spacing.sm,
   },
   countText: {
     fontWeight: '600',

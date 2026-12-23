@@ -11,8 +11,7 @@ Do **not** modify this module casually while working on other admin or mobile fe
 - `GET /commission` list with search, payout-status filter, role filter, raw-document pagination
 - `GET /commission/total/amount` summary (independent of list rows)
 - `adminCommissionDisplayMapper` — seller / affiliate / referral display rows
-- `buildKorapayPayoutLinkPayload` — full web synthetic POST body (distinct from display rows)
-- Initiate Korapay payout (`POST /commission/payout-link-kora`) with client guards + confirmation
+- Pay an order (`POST /commission/pay`): previewed first, then sent to the payee's saved payout account, or a link by email when they have none (approved change, 2026-12)
 - Payout status mutation (`PUT /commission/updatePayoutStatus/:id`) — Pending ↔ Paid
 - Cache-first list, stale-request protection, mutation reconciliation, per-row action errors
 - `useRequireFullAccess` gate + dashboard Pending preset
@@ -22,7 +21,8 @@ Do **not** modify this module casually while working on other admin or mobile fe
 - GetPaid / Korapay recipient completion
 - Legacy SB `/payout` flow
 - Commission rate settings (`/admin/settings/*-commission`)
-- Bulk payouts, commission CRUD, Seller Management commission tab
+- Paying many people at once: `src/features/admin/payout-release` (opened with the Release Payouts button here)
+- Commission CRUD, Seller Management commission tab
 - Email URL verification (external QA; does not block admin mutations)
 
 ## Open freeze checklist item

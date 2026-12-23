@@ -88,13 +88,14 @@ export function getInitiatePayoutButtonLabel(
     return 'Payout initiated';
   }
 
-  return 'Initiate Payout';
+  return 'Pay This Order';
 }
 
+/** The status as a choice in the status sheet; null (such as a transfer in progress) when it is neither. */
 export function normalizeAdminCommissionStatusMutation(
   status: string,
-): 'Pending' | 'Paid' {
-  return status === 'Paid' ? 'Paid' : 'Pending';
+): 'Pending' | 'Paid' | null {
+  return status === 'Paid' || status === 'Pending' ? status : null;
 }
 
 export function formatAdminCommissionPurchasedDate(createdAt?: string): string {

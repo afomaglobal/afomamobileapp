@@ -19,6 +19,7 @@ import { AdminCommissionCardSkeleton } from '../../admin/commission/components/A
 import { useAuth } from '../../auth/hooks/useAuth';
 import { useRequireAuth } from '../../auth/hooks/useRequireAuth';
 import { authReturnTo } from '../../auth/utils/authNavigation';
+import { PayoutAccountCard } from '../../payout/components/PayoutAccountCard';
 import { resolveAuthUserId } from '../../auth/utils/resolveAuthUserId';
 import { ReferralEarningCard } from '../referral-earnings/components/ReferralEarningCard';
 import { ReferralEarningsContextCard } from '../referral-earnings/components/ReferralEarningsContextCard';
@@ -98,6 +99,8 @@ export function ReferralEarningsScreen({ navigation, route }: Props) {
   const listHeader = (
     <View style={styles.headerContent}>
       <ReferralEarningsContextCard isAffiliate={isAffiliate} />
+
+      {commissions.length > 0 || hasActiveFilters ? <PayoutAccountCard onPaid={() => void refresh()} /> : null}
 
       <ReferralEarningsSummaryCard
         summary={summary}

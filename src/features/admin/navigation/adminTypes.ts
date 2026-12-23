@@ -100,6 +100,7 @@ export type AdminStackParamList = {
   };
   AdminCommission: AdminCommissionManagementParams | undefined;
   AdminCommissionDetail: AdminCommissionDetailParams;
+  AdminReleasePayouts: undefined;
   AdminSettingsHub: undefined;
   AdminSettingsCommissionRates: undefined;
   AdminSettingsCommissionRate: {

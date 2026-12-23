@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { AdminCommissionDetailAmountsCard } from '../components/detail/AdminComm
 import { AdminCommissionDetailHero } from '../components/detail/AdminCommissionDetailHero';
 import { AdminCommissionDetailOperationsCard } from '../components/detail/AdminCommissionDetailOperationsCard';
 import { useAdminCommissionDetail } from '../hooks/useAdminCommissionDetail';
+import { confirmAdminCommissionPayout } from '../utils/confirmAdminCommissionPayout';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminCommissionDetail'>;
 
@@ -44,19 +45,7 @@ export function AdminCommissionDetailScreen({ route }: Props) {
     }
 
     clearActionError();
-    Alert.alert(
-      'Initiate Korapay payout?',
-      `Send a payout link email for ${row.recipientName} (${row.orderDisplayId})?`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Send link',
-          onPress: () => {
-            void initiatePayout();
-          },
-        },
-      ],
-    );
+    void confirmAdminCommissionPayout(row, initiatePayout);
   }, [clearActionError, initiatePayout, row]);
 
   if (!isAuthorized) {

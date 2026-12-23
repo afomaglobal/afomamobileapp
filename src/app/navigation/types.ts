@@ -147,6 +147,8 @@ export type RootStackParamList = {
         commissionId?: string;
       }
     | undefined;
+  /** Set up or change where the signed-in person's payouts go. */
+  PayoutAccount: undefined;
 };
 
 declare global {

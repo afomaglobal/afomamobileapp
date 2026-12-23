@@ -1,7 +1,7 @@
 import type { CommissionLocalAmounts } from '../../utils/adminMoney';
 
 /** Server-side payout status filter — web admin commission parity. */
-export type AdminCommissionPayoutStatusFilter = '' | 'Pending' | 'Paid';
+export type AdminCommissionPayoutStatusFilter = '' | 'Pending' | 'InProcess' | 'Paid';
 
 /** Server-side recipient-role filter — distinct from acting admin JWT fullAccess. */
 export type AdminCommissionRecipientRoleFilter = '' | 'seller' | 'affiliate' | 'referral';
@@ -95,10 +95,6 @@ export type AdminCommissionStatusMutation = 'Pending' | 'Paid';
 
 export interface AdminCommissionUpdatePayoutStatusBody {
   newPayoutStatus: AdminCommissionStatusMutation;
-}
-
-export interface AdminCommissionPayoutLinkResponse {
-  message?: string;
 }
 
 export type AdminCommissionActionKind = 'initiate' | 'status';

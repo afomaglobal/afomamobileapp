@@ -28,6 +28,8 @@ import { colors, spacing } from '../../../design-system';
 import { AccountGenderSelector } from '../../account/components/AccountGenderSelector';
 import type { SellerStackParamList } from '../../../app/navigation/sellerTypes';
 import { authReturnTo } from '../../auth/utils/authNavigation';
+import { PayoutAccountCard } from '../../payout/components/PayoutAccountCard';
+import { usePaidByHand } from '../../payout/hooks/usePaidByHand';
 import { SellerPolicyFaqEditor } from '../components/SellerPolicyFaqEditor';
 import { SellerSetupImageField } from '../components/SellerSetupImageField';
 import { useRequireSeller } from '../hooks/useRequireSeller';
@@ -92,6 +94,9 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
     imageUploadSheetProps,
   } = useSellerSetupImageUpload();
 
+  // Bank details are typed here only where AFOMA pays by hand; elsewhere payouts use the payout account.
+  const paidByHand = usePaidByHand(isAuthorized && section === 'paymentInfo');
+
   const [values, setValues] = useState(initialValues);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [faqDraftQuestion, setFaqDraftQuestion] = useState('');
@@ -144,6 +149,20 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
       <View style={[styles.centeredState, { paddingBottom: insets.bottom }]}>
         <ErrorState message={error} onAction={() => void reload()} />
       </View>
+    );
+  }
+
+  if (section === 'paymentInfo' && !paidByHand) {
+    return (
+      <ScrollView contentContainerStyle={styles.content}>
+        <PayoutAccountCard />
+        <AppButton
+          label="All Setup Steps"
+          variant="outline"
+          onPress={() => navigation.navigate('SellerSetup')}
+          fullWidth
+        />
+      </ScrollView>
     );
   }
 
@@ -412,6 +431,7 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
         const form = values as PaymentInfoFormValues;
         return (
           <>
+            <PayoutAccountCard />
             <AppText variant="bodyMedium" style={styles.subsectionTitle}>
               Bank details
             </AppText>

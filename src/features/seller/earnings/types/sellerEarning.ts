@@ -1,7 +1,7 @@
 import type { OrderUserInfo } from '../../../../services/types/order';
 
 /** Server-side payout status filter — web parity. */
-export type SellerEarningsPayoutStatusFilter = '' | 'Pending' | 'Paid';
+export type SellerEarningsPayoutStatusFilter = '' | 'Pending' | 'InProcess' | 'Paid';
 
 export interface SellerCommissionSellerRef {
   _id?: string;

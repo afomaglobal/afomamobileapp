@@ -12,7 +12,10 @@ import { AppButton } from '../../../../components/ui/AppButton';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../../design-system';
 import type { AdminCommissionStatusMutation } from '../types/adminCommission';
-import { normalizeAdminCommissionStatusMutation } from '../utils/adminCommissionFormatters';
+import {
+  formatAdminCommissionPayoutStatus,
+  normalizeAdminCommissionStatusMutation,
+} from '../utils/adminCommissionFormatters';
 
 const SHEET_HEIGHT_RATIO = 0.42;
 
@@ -67,7 +70,7 @@ export function AdminCommissionStatusSheet({
   const { height: windowHeight } = useWindowDimensions();
   const sheetMaxHeight = Math.round(windowHeight * SHEET_HEIGHT_RATIO);
   const normalizedCurrent = normalizeAdminCommissionStatusMutation(currentStatus);
-  const [draftStatus, setDraftStatus] = useState<AdminCommissionStatusMutation>(normalizedCurrent);
+  const [draftStatus, setDraftStatus] = useState<AdminCommissionStatusMutation | null>(normalizedCurrent);
 
   useEffect(() => {
     if (visible) {
@@ -79,8 +82,8 @@ export function AdminCommissionStatusSheet({
   const applyLabel = isUpdating ? 'Updating...' : 'Apply';
 
   const subtitle = useMemo(() => {
-    return `Current status: ${normalizedCurrent}`;
-  }, [normalizedCurrent]);
+    return `Current status: ${formatAdminCommissionPayoutStatus(currentStatus)}`;
+  }, [currentStatus]);
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
@@ -117,13 +120,20 @@ export function AdminCommissionStatusSheet({
           onSelect={() => setDraftStatus('Paid')}
         />
 
+        {draftStatus === 'Pending' && hasChanges ? (
+          <AppText variant="bodySmall" color="textSecondary">
+            We ask Korapay first: if the money was sent or is on its way, nothing changes. Otherwise the
+            old payout link stops working and you can send a new one.
+          </AppText>
+        ) : null}
+
         <View style={styles.actions}>
           <AppButton label="Cancel" variant="ghost" onPress={onClose} disabled={isUpdating} />
           <AppButton
             label={applyLabel}
             disabled={!hasChanges || isUpdating}
             onPress={() => {
-              onApply(draftStatus);
+              if (draftStatus) onApply(draftStatus);
             }}
           />
         </View>

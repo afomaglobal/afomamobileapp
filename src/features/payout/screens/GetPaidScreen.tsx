@@ -1,6 +1,7 @@
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useNavigation } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
 
@@ -10,23 +11,24 @@ import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, spacing } from '../../../design-system';
 import type { RootStackParamList } from '../../../app/navigation/types';
+import { getErrorMessage } from '../../../services/api/errors';
+import { formatCodeMoney } from '../../../utils/currencyFormat';
+import { sendLinkedPayout } from '../api/payoutAccountApi';
 import { useGetPaidCommission } from '../hooks/useGetPaidCommission';
 import {
-  buildProfileCountryHint,
   getGetPaidStatusMessage,
   resolveGetPaidUiState,
 } from '../utils/getPaidState';
 import { parseGetPaidCommissionId } from '../utils/parseGetPaidLink';
+import { accountLine, dayAndTime } from '../utils/payoutAccount';
+import { isLikelyPayoutAccessToken } from '../utils/payoutAccessToken';
 import { getStorefrontBaseUrl } from '../../../utils/storefrontUrl';
 
-/** The payout method form lives on the web get-paid page; open the same link there. */
+/** Someone not signed in here signs in on the web get-paid page, with the same link. */
 function buildWebGetPaidUrl(params: { token?: string; commissionId?: string } | undefined): string | null {
   const base = getStorefrontBaseUrl().replace(/\/$/, '');
   const token = params?.token?.trim();
-  if (token) return `${base}/get-paid?token=${encodeURIComponent(token)}`;
-  const commissionId = params?.commissionId?.trim();
-  if (commissionId) return `${base}/get-paid?commissionId=${encodeURIComponent(commissionId)}`;
-  return null;
+  return token ? `${base}/get-paid?token=${encodeURIComponent(token)}` : null;
 }
 
 type Props = NativeStackScreenProps<RootStackParamList, 'GetPaid'>;
@@ -34,17 +36,53 @@ type Props = NativeStackScreenProps<RootStackParamList, 'GetPaid'>;
 export function GetPaidScreen({ route }: Props) {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation();
-  const commissionId = parseGetPaidCommissionId(route.params);
+  const linkValue = parseGetPaidCommissionId(route.params);
+  // Only the emailed link's signed token opens a payout.
+  const commissionId = linkValue && isLikelyPayoutAccessToken(linkValue) ? linkValue : null;
   const { commission, isLoading, error, reload } = useGetPaidCommission(commissionId);
 
   const uiState = resolveGetPaidUiState(commissionId, commission, isLoading, error);
   const statusMessage = getGetPaidStatusMessage(uiState, error);
-  const profileHint = commission ? buildProfileCountryHint(commission) : null;
+  const { account, yours, payout } = commission ?? {};
+  const amount = payout?.amount ? formatCodeMoney(payout.amount, payout.currency) : '';
+  const [isSending, setIsSending] = useState(false);
+  const sending = useRef(false); // a fast double tap comes before the button is disabled
   const webGetPaidUrl = buildWebGetPaidUrl(route.params);
 
   const handleChoosePayoutMethod = () => {
     if (!webGetPaidUrl) return;
     void WebBrowser.openBrowserAsync(webGetPaidUrl).catch(() => undefined);
+  };
+
+  // Back from setting up the account: show it.
+  const openedSetup = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (openedSetup.current) {
+        openedSetup.current = false;
+        void reload();
+      }
+    }, [reload]),
+  );
+
+  const handleSetUp = () => {
+    openedSetup.current = true;
+    navigation.navigate('PayoutAccount');
+  };
+
+  const handleSend = async () => {
+    if (sending.current || !commissionId) return;
+    sending.current = true;
+    setIsSending(true);
+    try {
+      await sendLinkedPayout(commissionId);
+    } catch (err) {
+      Alert.alert('Payout Not Sent', getErrorMessage(err));
+    } finally {
+      await reload();
+      sending.current = false;
+      setIsSending(false);
+    }
   };
 
   const handleClose = () => {
@@ -71,7 +109,7 @@ export function GetPaidScreen({ route }: Props) {
       );
     }
 
-    if (uiState === 'missing_token' || uiState === 'paid' || uiState === 'in_process' || uiState === 'in_process_submitted') {
+    if (uiState !== 'contact_support' && uiState !== 'actionable') {
       return (
         <View style={styles.statusContent}>
           <AppText variant="h2" style={styles.statusTitle}>
@@ -98,32 +136,68 @@ export function GetPaidScreen({ route }: Props) {
     return (
       <View style={styles.actionableContent}>
         <AppText variant="h3" style={styles.actionableTitle}>
-          Get paid (Korapay)
+          Get Paid
         </AppText>
         <AppText variant="body" color="textSecondary">
-          Choose bank or mobile money, pick your currency corridor, verify your destination, then
-          submit.
+          {account
+            ? 'Check your account, then send your money.'
+            : yours
+              ? 'Set up your payout account once. Later payouts can then arrive without a link.'
+              : 'Sign in on our website to set up your payout account. This keeps your money safe if someone else gets your link.'}
         </AppText>
 
-        {profileHint ? (
-          <AppCard variant="flat">
+        {amount ? (
+          <AppCard variant="muted">
             <AppText variant="bodySmall" color="textSecondary">
-              {profileHint}
+              You will receive
             </AppText>
+            <AppText variant="h3">{amount}</AppText>
           </AppCard>
         ) : null}
 
-        <AppCard variant="muted">
-          <AppText variant="bodyMedium" style={styles.readyLabel}>
-            Payout link verified
-          </AppText>
-          <AppText variant="bodySmall" color="textSecondary">
-            Status: {commission?.payoutStatus ?? 'Pending'}
-          </AppText>
-        </AppCard>
+        {account ? (
+          <>
+            <AppCard variant="muted">
+              <AppText variant="bodyMedium" style={styles.readyLabel}>
+                Your Payout Account
+              </AppText>
+              <AppText variant="bodySmall" color="textSecondary">
+                {accountLine(account)}
+              </AppText>
+              {account.holdUntil || account.failed ? (
+                <AppText variant="bodySmall" color="warningText" style={styles.accountNote}>
+                  {account.holdUntil
+                    ? `You changed this account lately. To keep your money safe, you can collect it from ${dayAndTime(account.holdUntil)}.`
+                    : "The last transfer to this account didn't arrive. Please check it, and change it if something is wrong."}
+                </AppText>
+              ) : null}
+            </AppCard>
+            <AppButton
+              label={isSending ? 'Sending...' : amount && payout?.currency === account.currency ? `Send ${amount}` : 'Send My Money'}
+              loading={isSending}
+              disabled={Boolean(account.holdUntil)}
+              onPress={() => void handleSend()}
+              fullWidth
+            />
+          </>
+        ) : null}
 
-        {webGetPaidUrl ? (
-          <AppButton label="Choose payout method" onPress={handleChoosePayoutMethod} fullWidth />
+        {yours ? (
+          <AppButton
+            label={account ? 'Change Account' : 'Set Up Payout Account'}
+            variant={account ? 'outline' : 'primary'}
+            disabled={isSending}
+            onPress={handleSetUp}
+            fullWidth
+          />
+        ) : webGetPaidUrl ? (
+          <AppButton
+            label={account ? 'Sign In to Change Account' : 'Sign In'}
+            variant={account ? 'outline' : 'primary'}
+            disabled={isSending}
+            onPress={handleChoosePayoutMethod}
+            fullWidth
+          />
         ) : null}
       </View>
     );
@@ -200,6 +274,9 @@ const styles = StyleSheet.create({
   actionableTitle: {
     color: colors.textPrimary,
     textAlign: 'center',
+  },
+  accountNote: {
+    marginTop: spacing.xs,
   },
   readyLabel: {
     color: colors.textPrimary,

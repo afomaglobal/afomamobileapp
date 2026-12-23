@@ -2,13 +2,12 @@ import { apiGet, apiPost, apiPut } from '../../../../services/api/request';
 import type {
   AdminCommissionListQuery,
   AdminCommissionListResponse,
-  AdminCommissionPayoutLinkResponse,
   AdminCommissionRecord,
   AdminCommissionStatusMutation,
   AdminCommissionTotalAmountResponse,
   AdminCommissionUpdatePayoutStatusBody,
 } from '../types/adminCommission';
-import type { AdminCommissionKorapayPayoutPayload } from '../utils/adminCommissionPayoutPayload';
+import type { PayoutPlan } from '../../../payout/types/payoutAccount';
 
 export const ADMIN_COMMISSION_LIST_PAGE_SIZE = 10;
 
@@ -82,15 +81,16 @@ export async function getAdminCommissionById(commissionId: string): Promise<Admi
   );
 }
 
-/** POST /commission/payout-link-kora — send Korapay payout link email (web synthetic row body). */
-export async function postAdminCommissionKorapayPayoutLink(
-  payload: AdminCommissionKorapayPayoutPayload,
-): Promise<AdminCommissionPayoutLinkResponse> {
-  return apiPost<AdminCommissionPayoutLinkResponse>(
-    '/commission/payout-link-kora',
-    payload,
-    undefined,
-    'Failed to send payout link',
+/**
+ * POST /commission/pay — pays the payee's whole share of the order into their saved account, or emails
+ * a link when they have none. With `preview` nothing is sent: the answer says what would happen.
+ */
+export async function postAdminCommissionPay(commissionId: string, preview: boolean): Promise<PayoutPlan> {
+  return apiPost<PayoutPlan>(
+    '/commission/pay',
+    { _id: commissionId, preview },
+    { timeout: 120000 },
+    'The payout could not be sent. Please try again.',
   );
 }
 
