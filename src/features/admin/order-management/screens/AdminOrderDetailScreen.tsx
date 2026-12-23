@@ -24,6 +24,7 @@ import { AdminOrderDetailHero } from '../components/AdminOrderDetailHero';
 import { AdminOrderDetailLineRow } from '../components/AdminOrderDetailLineRow';
 import { AdminOrderLineFulfillmentSection } from '../components/AdminOrderLineFulfillmentSection';
 import { AdminOrderPaymentSummaryCard } from '../components/AdminOrderPaymentSummaryCard';
+import { AdminShipmentProblem } from '../components/AdminShipmentProblem';
 import { AdminOrderQuickActionsSection } from '../components/AdminOrderQuickActionsSection';
 import { useAdminOrderDetail } from '../hooks/useAdminOrderDetail';
 import { useAdminOrderOperations } from '../hooks/useAdminOrderOperations';
@@ -228,6 +229,12 @@ export function AdminOrderDetailScreen({ route, navigation }: Props) {
           </AppText>
         </View>
       ) : null}
+
+      <AdminShipmentProblem
+        orderId={orderId}
+        shipments={displayOrder.unbookedShipments}
+        onOrderUpdated={applyOrderUpdate}
+      />
 
       <AdminOrderBuyerInfoSection order={displayOrder} onContactBuyer={handleContactBuyer} />
 

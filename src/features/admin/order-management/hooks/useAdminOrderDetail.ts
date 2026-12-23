@@ -111,7 +111,9 @@ export function useAdminOrderDetail(
         return;
       }
 
-      setAdminOrderSessionPatch(orderId, updatedOrder);
+      // Always the server's own answer: a kept copy would show a booked parcel as not booked.
+      const { unbookedShipments: _unbooked, ...patch } = updatedOrder;
+      setAdminOrderSessionPatch(orderId, patch);
       setOrder(updatedOrder);
     },
     [orderId],
