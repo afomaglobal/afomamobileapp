@@ -1,5 +1,7 @@
 import type { CartLineItem } from '../../../../services/types/cart';
 import type { OrderBillingAddress, OrderDetail, OrderUserInfo } from '../../../../services/types/order';
+import type { UnbookedShipment } from '../utils/adminShipmentProblem';
+
 export type AdminOrderStatusFilter =
   | ''
   | 'Processing'
@@ -42,4 +44,7 @@ export interface AdminOrderListQuery {
   status?: AdminOrderStatusFilter;
 }
 
-export type AdminOrderDetail = OrderDetail & AdminOrderListItem;
+export type AdminOrderDetail = OrderDetail &
+  AdminOrderListItem & {
+    unbookedShipments?: UnbookedShipment[];
+  };
