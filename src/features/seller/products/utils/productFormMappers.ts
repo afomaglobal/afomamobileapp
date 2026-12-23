@@ -11,6 +11,7 @@ import type { StandardProductFormValues, StandardProductImageEntry } from '../ty
 import { createEmptyStandardProductForm } from '../types/standardProductForm';
 import type { SellerInventoryValue } from '../utils/standardProductConstants';
 import { getLocalFeeInput } from './listingPrice';
+import { savedProductShipping } from './productShippingSection';
 
 function createImageId(): string {
   return `image-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -46,6 +47,7 @@ export function mapProductToStandardForm(product: Product): StandardProductFormV
   form.width = product.width != null ? String(product.width) : '';
   form.height = product.height != null ? String(product.height) : '';
   form.dispatchDays = product.dispatchDays != null ? String(product.dispatchDays) : '';
+  form.savedShipping = savedProductShipping(product);
   form.isCustomShipping = Boolean(product.freeDelivery || product.handlingFee);
   form.freeDelivery = Boolean(product.freeDelivery);
   form.handlingFee = getLocalFeeInput(
@@ -123,6 +125,7 @@ export function mapProductToCustomizableForm(product: Product): CustomizableProd
   form.width = product.width != null ? String(product.width) : '';
   form.height = product.height != null ? String(product.height) : '';
   form.dispatchDays = product.dispatchDays != null ? String(product.dispatchDays) : '';
+  form.savedShipping = savedProductShipping(product);
   form.isCustomShipping = Boolean(product.freeDelivery || product.handlingFee);
   form.freeDelivery = Boolean(product.freeDelivery);
   form.handlingFee = getLocalFeeInput(
