@@ -49,7 +49,7 @@ export function filterCustomerOrdersList(
 
   return filtered.filter((order) => {
     const orderId = order._id?.toLowerCase() ?? '';
-    const displayId = formatOrderDisplayId(order._id).toLowerCase();
+    const displayId = formatOrderDisplayId(order).toLowerCase();
     if (orderId.includes(term) || displayId.includes(term)) {
       return true;
     }

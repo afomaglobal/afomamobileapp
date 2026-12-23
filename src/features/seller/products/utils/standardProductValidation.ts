@@ -1,6 +1,7 @@
 import type { StandardProductFormValues, StandardProductImageEntry } from '../types/standardProductForm';
 import type { StandardWizardStepId } from './standardProductConstants';
 import { listingImagesError } from './listingImageRules';
+import { SHOW_PRODUCT_SHIPPING_SECTION } from './productShippingSection';
 import { STANDARD_PRODUCT_MIN_IMAGES } from './standardProductConstants';
 
 const NUMERIC_PATTERN = /^[0-9]+(\.[0-9]+)?$/;
@@ -30,7 +31,7 @@ function positiveNumber(value: string, label: string): string | undefined {
 function validateShippingExtras(values: StandardProductFormValues): Record<string, string> {
   const errors: Record<string, string> = {};
 
-  if (!values.isCustomShipping) {
+  if (!SHOW_PRODUCT_SHIPPING_SECTION || !values.isCustomShipping) {
     return errors;
   }
 

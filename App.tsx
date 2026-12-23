@@ -14,6 +14,7 @@ import { RootNavigator } from './src/app/navigation/RootNavigator';
 import { prefetchCategoryTree } from './src/services/cache/categoryTreeCache';
 import { PushNotificationBootstrap } from './src/services/push/PushNotificationBootstrap';
 import { validateAppEnv } from './src/app/config/validateEnv';
+import { useAffiliateLinks } from './src/features/affiliate/hooks/useAffiliateLinks';
 import { reportError } from './src/services/monitoring/reportError';
 
 export default function App() {
@@ -30,6 +31,7 @@ export default function App() {
   }
 
   preparePayPalAuthSession();
+  useAffiliateLinks();
 
   useEffect(() => {
     prefetchCategoryTree();

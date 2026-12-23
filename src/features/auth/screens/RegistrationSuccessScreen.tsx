@@ -15,7 +15,14 @@ export function RegistrationSuccessScreen({ navigation, route }: Props) {
 
   const copy = useMemo(
     () =>
-      accountType === 'seller'
+      accountType === 'affiliate'
+        ? {
+            title: 'Thank you for applying!',
+            subtitle:
+              "We'll review your application and email you when it is approved. Then sign in on our website to create your first coupon code.",
+            primaryLabel: 'Go to Home',
+          }
+        : accountType === 'seller'
         ? {
             title: 'Thank you!',
             subtitle: membershipActivated

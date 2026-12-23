@@ -79,7 +79,7 @@ export function OrderListItem({ order, onPress }: OrderListItemProps) {
       <View style={styles.headerRow}>
         <View style={styles.headerMeta}>
           <AppText variant="caption" color="textMuted" style={styles.orderLabel}>
-            ORDER #{formatOrderDisplayId(orderId)}
+            ORDER #{formatOrderDisplayId(order)}
           </AppText>
           <AppText variant="bodySmall" color="textSecondary">
             {formatOrderDateShort(order.createdAt)}

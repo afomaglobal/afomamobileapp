@@ -73,6 +73,12 @@ export function resolveAdminUserListStatusChips(user: AdminUserListItem): AdminU
     },
   ];
 
+  if (user.userRole === 'affiliate' && user.affiliateStatus === 'Pending') {
+    chips.push({ id: 'approval', label: 'Waiting for approval', icon: 'time-outline', tone: 'warning' });
+  } else if (user.userRole === 'affiliate' && user.affiliateStatus === 'Disapproved') {
+    chips.push({ id: 'approval', label: 'Not approved', icon: 'close-circle-outline', tone: 'danger' });
+  }
+
   const fullAccessBadge = getAdminUserFullAccessBadgeLabel(user);
   if (fullAccessBadge) {
     chips.push({

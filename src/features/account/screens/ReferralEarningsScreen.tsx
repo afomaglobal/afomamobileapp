@@ -20,7 +20,6 @@ import { useAuth } from '../../auth/hooks/useAuth';
 import { useRequireAuth } from '../../auth/hooks/useRequireAuth';
 import { authReturnTo } from '../../auth/utils/authNavigation';
 import { PayoutAccountCard } from '../../payout/components/PayoutAccountCard';
-import { resolveAuthSellerId } from '../../auth/utils/resolveAuthSellerId';
 import { resolveAuthUserId } from '../../auth/utils/resolveAuthUserId';
 import { ReferralEarningCard } from '../referral-earnings/components/ReferralEarningCard';
 import { ReferralEarningsContextCard } from '../referral-earnings/components/ReferralEarningsContextCard';
@@ -41,8 +40,7 @@ export function ReferralEarningsScreen({ navigation, route }: Props) {
   const { isAuthorized } = useRequireAuth(REFERRAL_EARNINGS_RETURN_TO);
   const { user, role } = useAuth();
   const userId = resolveAuthUserId(user);
-  const sellerId = resolveAuthSellerId(user);
-  const isSeller = role === 'seller' && Boolean(sellerId);
+  const isAffiliate = role === 'affiliate';
 
   const {
     commissions,
@@ -100,7 +98,7 @@ export function ReferralEarningsScreen({ navigation, route }: Props) {
 
   const listHeader = (
     <View style={styles.headerContent}>
-      <ReferralEarningsContextCard isSeller={isSeller} />
+      <ReferralEarningsContextCard isAffiliate={isAffiliate} />
 
       {commissions.length > 0 || hasActiveFilters ? <PayoutAccountCard onPaid={() => void refresh()} /> : null}
 
@@ -114,7 +112,7 @@ export function ReferralEarningsScreen({ navigation, route }: Props) {
 
       {totalCount > 0 ? (
         <AppText variant="bodySmall" color="textSecondary" style={styles.countText}>
-          {totalCount} {totalCount === 1 ? 'commission' : 'commissions'}
+          {totalCount} {totalCount === 1 ? 'order' : 'orders'}
         </AppText>
       ) : null}
 
@@ -165,13 +163,13 @@ export function ReferralEarningsScreen({ navigation, route }: Props) {
       ListEmptyComponent={
         !showSkeletonList && !isLoading && !error ? (
           <EmptyState
-            title="No referral earnings yet"
+            title={isAffiliate ? 'No earnings yet' : 'No earnings'}
             message={
               hasActiveFilters
                 ? 'Try adjusting your payout status filter.'
-                : isSeller
-                  ? 'When someone you referred shops on AFOMA, your commissions will appear here.'
-                  : 'When someone you referred places an eligible order, your commissions will appear here.'
+                : isAffiliate
+                  ? "They'll show here after the first order through your link or coupon."
+                  : 'Referral rewards for shoppers and sellers have ended.'
             }
           />
         ) : error && commissions.length === 0 ? (

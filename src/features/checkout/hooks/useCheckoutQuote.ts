@@ -6,8 +6,10 @@ import {
   type CheckoutQuoteResult,
 } from '../../../services/api/checkoutQuoteApi';
 import type { CartMap } from '../../../services/types/cart';
+import { loadAffiliate } from '../../affiliate/utils/affiliateLink';
 import { serviceAddOnIds } from '../../services/utils/serviceCartLine';
 import { isCartLineShippable } from '../utils/buildCheckoutOrderPayload';
+import type { ShippingAddress } from '../types/shippingAddress';
 import type { CheckoutShippingOption } from './useCheckoutShippingRates';
 
 export type CheckoutQuoteState = CheckoutQuoteResult | { status: 'loading' };
@@ -16,7 +18,14 @@ export type CheckoutQuoteState = CheckoutQuoteResult | { status: 'loading' };
 export function buildCheckoutQuoteRequest(
   cart: CartMap,
   selectedOptions: CheckoutShippingOption[],
-  options: { couponCode?: string; currency?: string; country?: string; payAtVenue?: boolean },
+  options: {
+    couponCode?: string;
+    affiliateCode?: string;
+    currency?: string;
+    country?: string;
+    deliveryAddress?: ShippingAddress;
+    payAtVenue?: boolean;
+  },
 ): CheckoutQuoteRequest {
   const lines = Object.values(cart);
   const bySeller = new Map(selectedOptions.map((o) => [o.sellerId, o]));
@@ -32,6 +41,7 @@ export function buildCheckoutQuoteRequest(
       seen.add(sellerId);
     }
   }
+  const address = options.deliveryAddress;
   return {
     lines: lines.map((line) => ({
       productId: String(line.productData?._id ?? ''),
@@ -44,7 +54,19 @@ export function buildCheckoutQuoteRequest(
     })),
     shipping,
     couponCode: options.couponCode?.trim() || undefined,
+    affiliateCode: options.affiliateCode || undefined,
     buyer: { currency: options.currency, country: options.country },
+    // Where the order goes: refused when delivery was priced for another address.
+    deliveryAddress:
+      address && shipping.length
+        ? {
+            country: address.country,
+            state: address.state,
+            city: address.city,
+            streetAddress: address.streetAddress,
+            ZipCode: address.zip,
+          }
+        : undefined,
     payAtVenue: Boolean(options.payAtVenue),
   };
 }
@@ -56,20 +78,33 @@ export function useCheckoutQuote(params: {
   couponCode?: string;
   currency?: string;
   country?: string;
+  deliveryAddress?: ShippingAddress;
   payAtVenue?: boolean;
   enabled: boolean;
 }): CheckoutQuoteState {
-  const { cart, selectedOptions, couponCode, currency, country, payAtVenue, enabled } = params;
+  const { cart, selectedOptions, couponCode, currency, country, deliveryAddress, payAtVenue, enabled } = params;
   const [state, setState] = useState<CheckoutQuoteState>({ status: 'loading' });
 
+  // Whose link the buyer came through; undefined until it is read from the phone.
+  const [affiliateCode, setAffiliateCode] = useState<string>();
+  useEffect(() => {
+    let cancelled = false;
+    void loadAffiliate().then((affiliate) => {
+      if (!cancelled) setAffiliateCode(affiliate?.code ?? '');
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const request = useMemo(
-    () => buildCheckoutQuoteRequest(cart, selectedOptions, { couponCode, currency, country, payAtVenue }),
-    [cart, selectedOptions, couponCode, currency, country, payAtVenue],
+    () => buildCheckoutQuoteRequest(cart, selectedOptions, { couponCode, affiliateCode, currency, country, deliveryAddress, payAtVenue }),
+    [cart, selectedOptions, couponCode, affiliateCode, currency, country, deliveryAddress, payAtVenue],
   );
   const requestKey = JSON.stringify(request);
 
   useEffect(() => {
-    if (!enabled || !request.lines.length) return undefined;
+    if (!enabled || affiliateCode === undefined || !request.lines.length) return undefined;
     let cancelled = false;
     setState((prev) => (prev.status === 'ready' ? prev : { status: 'loading' }));
     void requestCheckoutQuote(request).then((result) => {
@@ -79,7 +114,7 @@ export function useCheckoutQuote(params: {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requestKey, enabled]);
+  }, [requestKey, enabled, affiliateCode]);
 
   return state;
 }

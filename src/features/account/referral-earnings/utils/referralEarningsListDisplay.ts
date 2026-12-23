@@ -2,6 +2,7 @@ import type { Ionicons } from '@expo/vector-icons';
 
 import { colors } from '../../../../design-system';
 import type { AdminProductStatusChipTone } from '../../../admin/product-management/components/AdminProductStatusChip';
+import { formatOrderDate } from '../../../orders/utils/orderDisplay';
 import type { ReferralCommissionRecord } from '../types/referralEarning';
 import {
   formatCommissionCustomerName,
@@ -43,10 +44,17 @@ export function getReferralEarningPurchasedDate(record: ReferralCommissionRecord
   return formatReferralEarningDate(record);
 }
 
-export function getReferralEarningOrderLabel(record: ReferralCommissionRecord): string {
-  return formatCommissionOrderId(record);
+/** "ORDER #AM261223-0001", or "SUBSCRIPTION" for a fee paid by a shop they brought. */
+export function getReferralEarningLabel(record: ReferralCommissionRecord): string {
+  return record.description ? 'SUBSCRIPTION' : `ORDER #${formatCommissionOrderId(record)}`;
 }
 
-export function getReferralEarningCustomerName(record: ReferralCommissionRecord): string {
-  return formatCommissionCustomerName(record);
+/** "Paid out from Jan 22, 2027" while a share of a subscription fee waits; else null. */
+export function getReferralEarningHold(record: ReferralCommissionRecord): string | null {
+  return record.payableFrom ? `Paid out from ${formatOrderDate(record.payableFrom)}` : null;
+}
+
+/** Who bought, or which shop paid its subscription. */
+export function getReferralEarningName(record: ReferralCommissionRecord): string {
+  return record.description?.replace(/^Subscription: /, '') ?? formatCommissionCustomerName(record);
 }

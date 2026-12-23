@@ -10,6 +10,7 @@ import {
   formatReferralAmount,
   formatReferralEarningDate,
 } from '../../../utils/referralEarningsDisplay';
+import { formatOrderDate } from '../../../../orders/utils/orderDisplay';
 import type { ReferralCommissionRecord } from '../../types/referralEarning';
 
 export interface ReferralEarningDetailAmountsCardProps {
@@ -24,9 +25,14 @@ export function ReferralEarningDetailAmountsCard({ record }: ReferralEarningDeta
           label="Referral amount"
           value={formatReferralAmount(record)}
         />
-        <AdminProductDetailMetricRow label="Customer" value={formatCommissionCustomerName(record)} />
+        {record.description ? null : (
+          <AdminProductDetailMetricRow label="Customer" value={formatCommissionCustomerName(record)} />
+        )}
         <AdminProductDetailMetricRow label="Payout status" value={formatPayoutStatus(record.payoutStatus)} />
-        <AdminProductDetailMetricRow label="Order date" value={formatReferralEarningDate(record)} />
+        <AdminProductDetailMetricRow label={record.description ? 'Date' : 'Order date'} value={formatReferralEarningDate(record)} />
+        {record.payableFrom ? (
+          <AdminProductDetailMetricRow label="Paid out from" value={formatOrderDate(record.payableFrom)} />
+        ) : null}
       </View>
     </AdminProductDetailCardShell>
   );

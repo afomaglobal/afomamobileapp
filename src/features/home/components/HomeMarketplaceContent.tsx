@@ -85,7 +85,7 @@ export function HomeMarketplaceContent({ navigation }: HomeMarketplaceContentPro
       {
         id: 'shipping-promo',
         title: 'Save on shipping across the marketplace',
-        subtitle: 'Discover artisan finds from independent sellers',
+        subtitle: 'Discover products from small businesses in Nigeria',
         imageUrl: newArrivals[0] ? getProductImageUrl(newArrivals[0]) : undefined,
       },
       {

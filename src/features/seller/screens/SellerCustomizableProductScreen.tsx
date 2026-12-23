@@ -39,6 +39,7 @@ import {
   CUSTOMIZABLE_WIZARD_STEPS,
 } from '../products/utils/productTypeConstants';
 import { canSellerCreateProducts } from '../utils/sellerProductGate';
+import { SHOW_PRODUCT_SHIPPING_SECTION } from '../products/utils/productShippingSection';
 
 type Props = NativeStackScreenProps<SellerStackParamList, 'SellerCustomizableProduct'>;
 
@@ -183,6 +184,7 @@ export function SellerCustomizableProductScreen({ navigation, route }: Props) {
               keyboardType="decimal-pad"
               error={wizard.fieldErrors.dispatchDays}
             />
+            {SHOW_PRODUCT_SHIPPING_SECTION ? (
             <View style={styles.switchRow}>
               <AppText variant="bodyMedium">Custom shipping options</AppText>
               <Switch
@@ -190,7 +192,8 @@ export function SellerCustomizableProductScreen({ navigation, route }: Props) {
                 onValueChange={(value) => wizard.updateField('isCustomShipping', value)}
               />
             </View>
-            {wizard.values.isCustomShipping ? (
+            ) : null}
+            {SHOW_PRODUCT_SHIPPING_SECTION && wizard.values.isCustomShipping ? (
               <>
                 <View style={styles.switchRow}>
                   <AppText variant="bodyMedium">Free delivery</AppText>

@@ -44,6 +44,8 @@ export interface ShippingRateOption {
   transit_time_days?: number;
   /** Saved option id for the server-priced checkout (POST /checkout/quote). */
   quoteToken?: string;
+  /** App only: the address this price is for (shippingAddressKey). */
+  pricedFor?: string;
 }
 
 export interface SellerDeliveryError {

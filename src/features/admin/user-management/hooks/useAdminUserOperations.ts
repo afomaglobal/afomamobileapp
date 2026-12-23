@@ -38,6 +38,7 @@ export function useAdminUserOperations() {
     deletingUserId,
     deleteUser,
     actionError,
+    setActionError,
     clearActionError,
   };
 }

@@ -42,12 +42,12 @@ export interface AdminSettingsHubSection {
 export const ADMIN_SETTINGS_HUB_SECTIONS: AdminSettingsHubSection[] = [
   {
     id: 'commissions',
-    title: 'Commissions & referrals',
+    title: 'Commissions',
     items: [
       {
         id: 'commission-rates',
         title: 'Commission Rates',
-        description: 'Affiliate, seller referral, and buyer referral percentages',
+        description: 'What affiliates earn on sales and on the shops they bring',
         icon: 'pie-chart-outline',
         screen: 'AdminSettingsCommissionRates',
         metaKey: 'commissionRates',

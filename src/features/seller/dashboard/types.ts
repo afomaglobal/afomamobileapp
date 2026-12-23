@@ -23,6 +23,7 @@ export interface SellerDashboardPayoutSummary {
 /** GET /seller-dashboard/seller/{sellerId}/orders/latest — order summary rows */
 export interface SellerDashboardOrder {
   _id?: string;
+  orderNumber?: string;
   status?: string;
   paymentStatus?: string;
   createdAt?: string;

@@ -39,6 +39,7 @@ import {
   STANDARD_WIZARD_STEPS,
 } from '../products/utils/standardProductConstants';
 import { canSellerCreateProducts } from '../utils/sellerProductGate';
+import { SHOW_PRODUCT_SHIPPING_SECTION } from '../products/utils/productShippingSection';
 
 type Props = NativeStackScreenProps<SellerStackParamList, 'SellerStandardProduct'>;
 
@@ -342,6 +343,7 @@ export function SellerStandardProductScreen({ navigation, route }: Props) {
               price={wizard.values.price}
             />
 
+            {SHOW_PRODUCT_SHIPPING_SECTION ? (
             <View style={styles.switchRow}>
               <AppText variant="bodyMedium">Custom shipping options</AppText>
               <Switch
@@ -350,8 +352,9 @@ export function SellerStandardProductScreen({ navigation, route }: Props) {
                 trackColor={{ false: colors.borderStrong, true: colors.primary }}
               />
             </View>
+            ) : null}
 
-            {wizard.values.isCustomShipping ? (
+            {SHOW_PRODUCT_SHIPPING_SECTION && wizard.values.isCustomShipping ? (
               <>
                 <View style={styles.switchRow}>
                   <AppText variant="bodyMedium">Free delivery</AppText>

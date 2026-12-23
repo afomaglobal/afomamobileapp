@@ -8,5 +8,6 @@ export const STORAGE_KEYS = {
   guestCheckoutProfile: 'afoma.guestCheckoutProfile',
   selectedDeliveryAddress: 'afoma.selectedDeliveryAddress',
   appliedCoupon: 'afoma.appliedCoupon',
+  affiliateLink: 'afoma.affiliateLink',
   paypalPendingCheckout: 'afoma.paypalPendingCheckout',
 } as const;

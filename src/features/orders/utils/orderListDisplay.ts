@@ -118,7 +118,7 @@ export function getOrderListStatusBadgeVariant(status?: string) {
 }
 
 export function getOrderListAccessibilityLabel(order: OrderSummary): string {
-  const orderId = formatOrderDisplayId(order._id);
+  const orderId = formatOrderDisplayId(order);
   const status = getOrderListStatusLabel(order.status);
   const total = formatOrderTotal(order);
   const title = getOrderListPrimaryTitle(order);

@@ -21,6 +21,7 @@ import {
 } from '../components/detail/AdminUserDetailPrimitives';
 import { useAdminUserDetail } from '../hooks/useAdminUserDetail';
 import { useAdminUserOperations } from '../hooks/useAdminUserOperations';
+import { useAffiliateReview } from '../hooks/useAffiliateReview';
 import { buildAdminUserCardActions } from '../utils/adminUserCardActions';
 import {
   getAdminUserAddressFields,
@@ -40,7 +41,7 @@ export function AdminUserDetailScreen({ navigation, route }: Props) {
   const { user, isLoading, isRefreshing, error, isNotFound, refresh, syncSessionPatch } =
     useAdminUserDetail(isAuthorized ? userId : undefined, initialUser);
 
-  const { deletingUserId, deleteUser, actionError, clearActionError } = useAdminUserOperations();
+  const { deletingUserId, deleteUser, actionError, setActionError, clearActionError } = useAdminUserOperations();
 
   useFocusEffect(
     useCallback(() => {
@@ -50,7 +51,8 @@ export function AdminUserDetailScreen({ navigation, route }: Props) {
 
   const displayUser = user ?? initialUser;
 
-  const menuActions = useMemo(() => buildAdminUserCardActions(), []);
+  const menuActions = useMemo(() => buildAdminUserCardActions(displayUser), [displayUser]);
+  const reviewAffiliate = useAffiliateReview({ onDone: syncSessionPatch, onError: setActionError });
 
   const addressFields = useMemo(
     () => (displayUser ? getAdminUserAddressFields(displayUser) : []),
@@ -105,6 +107,12 @@ export function AdminUserDetailScreen({ navigation, route }: Props) {
         case 'edit':
           handleEditPress();
           break;
+        case 'approvalApproved':
+          if (displayUser) reviewAffiliate(displayUser, 'Approved');
+          break;
+        case 'approvalDisapproved':
+          if (displayUser) reviewAffiliate(displayUser, 'Disapproved');
+          break;
         case 'delete':
           handleDeletePress();
           break;
@@ -112,7 +120,7 @@ export function AdminUserDetailScreen({ navigation, route }: Props) {
           break;
       }
     },
-    [handleDeletePress, handleEditPress],
+    [displayUser, handleDeletePress, handleEditPress, reviewAffiliate],
   );
 
   useLayoutEffect(() => {

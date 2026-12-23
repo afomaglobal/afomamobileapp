@@ -29,7 +29,8 @@ export interface AdminSellerListItem extends GeoFields {
   storeSlug?: string;
   createdAt?: string;
   lastLogin?: string;
-  referral_id?: string;
+  /** The affiliate who brought the shop. */
+  affiliate?: { firstName?: string; lastName?: string } | string;
   userRole?: string;
   streetAddress?: string;
   ZipCode?: string;

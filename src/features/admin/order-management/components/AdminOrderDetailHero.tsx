@@ -110,7 +110,7 @@ export function AdminOrderDetailHero({
       collapsedPreview={<StatusPreview label={statusLabel} color={statusColor} />}
     >
       <AppText variant="caption" color="textMuted" style={styles.orderId}>
-        ORDER #{formatOrderDisplayId(order._id ?? orderId)}
+        ORDER #{formatOrderDisplayId({ _id: orderId, ...order })}
       </AppText>
 
       <View style={styles.statusRow}>

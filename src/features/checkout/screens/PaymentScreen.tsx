@@ -397,6 +397,7 @@ function PaymentScreenBody({ route }: Props) {
     couponCode: appliedCoupon?.couponCode,
     currency,
     country: shippingAddress?.country || (typeof userInfo.country === 'string' ? userInfo.country : undefined),
+    deliveryAddress: shippingAddress,
     payAtVenue: payAtVenueEligible && effectivePaymentMethod === 'pay_at_venue',
     enabled: !shippingPending,
   });
@@ -812,7 +813,12 @@ function PaymentScreenBody({ route }: Props) {
             ? undefined
             : {
                 email: payerEmail,
-                orderNumber: capturedOrderId ? formatOrderDisplayId(capturedOrderId) : undefined,
+                orderNumber: capturedOrderId
+                  ? formatOrderDisplayId({
+                      _id: capturedOrderId,
+                      orderNumber: captureResult?.response.orderNumber,
+                    })
+                  : undefined,
               }
         }
       />

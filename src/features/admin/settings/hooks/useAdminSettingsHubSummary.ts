@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAdminShippingConfig } from '../api/adminShippingConfigApi';
 import { getAdminSettingDocumentByType } from '../api/adminSettingsApi';
 import type { AdminCommissionRateSettingType } from '../types/adminSettings';
+import { ADMIN_COMMISSION_RATE_UNSET } from '../utils/adminSettingsConstants';
 import {
   ADMIN_COMMISSION_RATE_SETTING_TYPES,
   parseAdminCommissionRateContent,
@@ -36,8 +37,7 @@ export function useAdminSettingsHubSummary({
     Record<AdminCommissionRateSettingType, number | null>
   >({
     'affiliate-commission': null,
-    'seller-referral-commission': null,
-    'buyer-referral-commission': null,
+    'affiliate-seller-commission': null,
   });
   const [featuredShopCount, setFeaturedShopCount] = useState<number | null>(null);
   const [shippingTierCount, setShippingTierCount] = useState<number | null>(null);
@@ -63,11 +63,10 @@ export function useAdminSettingsHubSummary({
       }
 
       try {
-        const [affiliateDoc, sellerReferralDoc, buyerReferralDoc, shopsDoc, shippingConfig] =
+        const [affiliateDoc, affiliateShopDoc, shopsDoc, shippingConfig] =
           await Promise.all([
             getAdminSettingDocumentByType('affiliate-commission'),
-            getAdminSettingDocumentByType('seller-referral-commission'),
-            getAdminSettingDocumentByType('buyer-referral-commission'),
+            getAdminSettingDocumentByType('affiliate-seller-commission'),
             getAdminSettingDocumentByType('shops'),
             getAdminShippingConfig(),
           ]);
@@ -78,8 +77,9 @@ export function useAdminSettingsHubSummary({
 
         setCommissionRates({
           'affiliate-commission': parseAdminCommissionRateContent(affiliateDoc?.content),
-          'seller-referral-commission': parseAdminCommissionRateContent(sellerReferralDoc?.content),
-          'buyer-referral-commission': parseAdminCommissionRateContent(buyerReferralDoc?.content),
+          'affiliate-seller-commission':
+            parseAdminCommissionRateContent(affiliateShopDoc?.content) ??
+            ADMIN_COMMISSION_RATE_UNSET['affiliate-seller-commission'],
         });
         setFeaturedShopCount(parseAdminFeaturedShopsContent(shopsDoc?.content).length);
         setShippingTierCount(shippingConfig?.tiers?.length ?? 0);
@@ -116,11 +116,8 @@ export function useAdminSettingsHubSummary({
     shippingMatrixMeta: formatAdminShippingTiersMeta(shippingTierCount),
     commissionRateCards: {
       'affiliate-commission': formatAdminCommissionRateMeta(commissionRates['affiliate-commission']),
-      'seller-referral-commission': formatAdminCommissionRateMeta(
-        commissionRates['seller-referral-commission'],
-      ),
-      'buyer-referral-commission': formatAdminCommissionRateMeta(
-        commissionRates['buyer-referral-commission'],
+      'affiliate-seller-commission': formatAdminCommissionRateMeta(
+        commissionRates['affiliate-seller-commission'],
       ),
     },
     isLoading,

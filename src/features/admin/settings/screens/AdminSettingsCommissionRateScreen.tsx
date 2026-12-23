@@ -32,7 +32,9 @@ import { AdminSettingsDetailHero } from '../components/AdminSettingsDetailHero';
 
 import { useAdminCommissionRateEditor } from '../hooks/useAdminCommissionRateEditor';
 
-import { getAdminCommissionRateSettingLabel } from '../utils/adminSettingsContent';
+import { ADMIN_COMMISSION_RATE_UNSET } from '../utils/adminSettingsConstants';
+
+import { getAdminCommissionRateSettingDescription, getAdminCommissionRateSettingLabel } from '../utils/adminSettingsContent';
 
 import { formatAdminCommissionRateDisplay } from '../utils/adminSettingsDisplay';
 
@@ -46,9 +48,7 @@ const COMMISSION_RATE_ICONS = {
 
   'affiliate-commission': 'people-outline',
 
-  'seller-referral-commission': 'storefront-outline',
-
-  'buyer-referral-commission': 'cart-outline',
+  'affiliate-seller-commission': 'storefront-outline',
 
 } as const;
 
@@ -166,6 +166,8 @@ export function AdminSettingsCommissionRateScreen({ route }: Props) {
 
       <AdminProductDetailCardShell title="Commission percentage" icon="create-outline" accent>
 
+        <AppText variant="bodySmall" color="textSecondary">{getAdminCommissionRateSettingDescription(rateType)}</AppText>
+
         <AppInput
 
           label="Commission %"
@@ -178,7 +180,7 @@ export function AdminSettingsCommissionRateScreen({ route }: Props) {
 
           keyboardType="number-pad"
 
-          placeholder="0"
+          placeholder={String(ADMIN_COMMISSION_RATE_UNSET[rateType])}
 
           editable={!isSaving}
 

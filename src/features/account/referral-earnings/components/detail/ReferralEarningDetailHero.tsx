@@ -6,8 +6,8 @@ import { colors, spacing } from '../../../../../design-system';
 import { AdminProductStatusChip } from '../../../../admin/product-management/components/AdminProductStatusChip';
 import type { ReferralCommissionRecord } from '../../types/referralEarning';
 import {
-  getReferralEarningCustomerName,
-  getReferralEarningOrderLabel,
+  getReferralEarningLabel,
+  getReferralEarningName,
   getReferralEarningPurchasedDate,
   resolveReferralEarningListIcon,
   resolveReferralEarningListStatusChips,
@@ -28,13 +28,13 @@ export function ReferralEarningDetailHero({ record }: ReferralEarningDetailHeroP
 
       <View style={styles.copy}>
         <AppText variant="caption" color="textMuted" style={styles.orderLabel}>
-          ORDER #{getReferralEarningOrderLabel(record)}
+          {getReferralEarningLabel(record)}
         </AppText>
         <AppText variant="h3" style={styles.customerName}>
-          {getReferralEarningCustomerName(record)}
+          {getReferralEarningName(record)}
         </AppText>
         <AppText variant="bodySmall" color="textSecondary">
-          Referral commission
+          {record.description ? 'A shop you brought' : 'Referral commission'}
         </AppText>
         <AppText variant="caption" color="textMuted">
           {getReferralEarningPurchasedDate(record)}

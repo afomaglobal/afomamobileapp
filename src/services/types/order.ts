@@ -6,6 +6,7 @@ import type { CartLineItem } from './cart';
  */
 export interface OrderSummary {
   _id?: string;
+  orderNumber?: string;
   status?: string;
   createdAt?: string;
   totalAmount?: number | string;
@@ -119,6 +120,7 @@ export interface CaptureCheckoutOrderResponse {
   response?: string;
   error?: string;
   orderId?: string;
+  orderNumber?: string;
   _id?: string;
   paymentId?: string;
   status?: string;

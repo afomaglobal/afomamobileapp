@@ -6,7 +6,6 @@ import { colors, spacing } from '../../../../../design-system';
 import { AdminProductStatusChip } from '../../../product-management/components/AdminProductStatusChip';
 import type { AdminCommissionDisplayRow } from '../../types/adminCommission';
 import {
-  formatAdminCommissionOrderDisplayId,
   formatAdminCommissionPurchasedDate,
   formatAdminCommissionRecipientType,
   getAdminCommissionPayoutStateLabel,
@@ -32,7 +31,7 @@ export function AdminCommissionDetailHero({ row }: AdminCommissionDetailHeroProp
 
       <View style={styles.copy}>
         <AppText variant="caption" color="textMuted" style={styles.orderLabel}>
-          ORDER #{formatAdminCommissionOrderDisplayId(row.orderId)}
+          ORDER #{row.orderDisplayId}
         </AppText>
         <AppText variant="h3" style={styles.recipientName}>
           {row.recipientName}

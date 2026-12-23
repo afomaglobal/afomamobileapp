@@ -23,7 +23,16 @@ export interface CheckoutQuoteRequest {
   lines: CheckoutQuoteLineRequest[];
   shipping: Array<{ sellerId: string; quoteToken: string }>;
   couponCode?: string;
+  /** Whose affiliate link the buyer came through. */
+  affiliateCode?: string;
   buyer: { currency?: string; country?: string };
+  deliveryAddress?: {
+    country?: string;
+    state?: string;
+    city?: string;
+    streetAddress?: string;
+    ZipCode?: string;
+  };
   payAtVenue?: boolean;
 }
 

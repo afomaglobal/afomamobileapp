@@ -7,6 +7,18 @@ export interface SellerCartGroup {
   lines: CartLineItem[];
 }
 
+/** Physical goods that require carrier shipping quotes (not digital or booked services). */
+export function isCartLineShippable(line: CartLineItem): boolean {
+  const type = line.productData?.productType;
+  if (type === 'Downloadable' || type === 'Service') {
+    return false;
+  }
+  if (line.bookingDetails?.startsAt || line.bookingDetails?.bookingRef) {
+    return false;
+  }
+  return true;
+}
+
 /** Stable seller key — web groups by `seller._id`; fall back when API shape varies. */
 export function getProductSellerId(seller?: ProductSellerRef): string | undefined {
   if (!seller) {

@@ -1,6 +1,7 @@
 import type { StandardProductWritePayload } from '../api/sellerProductsApi';
 import type { StandardProductFormValues, StandardProductImageEntry } from '../types/standardProductForm';
 import { cleanPriceInput } from './listingPrice';
+import { savedProductShipping, SHOW_PRODUCT_SHIPPING_SECTION } from './productShippingSection';
 
 export function buildStandardProductPayload(
   values: StandardProductFormValues,
@@ -59,9 +60,13 @@ export function buildStandardProductPayload(
       })),
     videos: [],
     productType: 'Standard',
-    freeDelivery: values.isCustomShipping ? values.freeDelivery : false,
-    handlingFee,
-    additionalCost,
+    ...(SHOW_PRODUCT_SHIPPING_SECTION
+      ? {
+          freeDelivery: values.isCustomShipping ? values.freeDelivery : false,
+          handlingFee,
+          additionalCost,
+        }
+      : values.savedShipping ?? savedProductShipping()),
     currency: values.currency || 'ngn',
     currencyPrice: values.currencyPrice.trim() ? values.currencyPrice.trim() : 1,
     currencyRate: currencyRate || 1,

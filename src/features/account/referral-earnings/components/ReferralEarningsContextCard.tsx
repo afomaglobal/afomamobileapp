@@ -5,10 +5,10 @@ import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../../design-system';
 
 export interface ReferralEarningsContextCardProps {
-  isSeller: boolean;
+  isAffiliate: boolean;
 }
 
-export function ReferralEarningsContextCard({ isSeller }: ReferralEarningsContextCardProps) {
+export function ReferralEarningsContextCard({ isAffiliate }: ReferralEarningsContextCardProps) {
   return (
     <View style={styles.card}>
       <View style={styles.iconWrap}>
@@ -16,12 +16,12 @@ export function ReferralEarningsContextCard({ isSeller }: ReferralEarningsContex
       </View>
       <View style={styles.copy}>
         <AppText variant="bodyMedium" style={styles.title}>
-          {isSeller ? 'Your referral commissions' : 'Referral earnings'}
+          {isAffiliate ? 'Your affiliate earnings' : 'Referral rewards have ended'}
         </AppText>
         <AppText variant="bodySmall" color="textSecondary" style={styles.body}>
-          {isSeller
-            ? 'Commissions from buyers and sellers you referred to AFOMA. Payouts for your own shop sales are under Seller → Earnings.'
-            : 'Commissions from eligible orders placed by customers you referred to AFOMA.'}
+          {isAffiliate
+            ? 'What you earn from orders through your link and coupons, and from the subscriptions of shops you brought.'
+            : 'What you earned before is listed here and will still be paid.'}
         </AppText>
       </View>
     </View>

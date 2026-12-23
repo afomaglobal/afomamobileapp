@@ -35,6 +35,16 @@ export function formatSellerEarning(
   return formatSellerEarningAmount(field === 'payout' ? record.payoutAmount : record.referralAmount);
 }
 
+/** The affiliate's share of this sale, already taken off the payout; null when there was none. */
+export function formatSellerAffiliateShare(record: SellerCommissionRecord): string | null {
+  if (!(Number(record.affiliateFee) > 0)) {
+    return null;
+  }
+  return record.affiliateFeeDisplay != null && record.displayCurrency
+    ? formatLocalMoney(record.affiliateFeeDisplay, record.displayCurrency)
+    : formatSellerEarningAmount(record.affiliateFee);
+}
+
 /** Pending or paid payout total, in the seller's own currency when the server sends it. */
 export function formatSellerPayoutTotal(
   summary: SellerDashboardPayoutSummary | null | undefined,
@@ -54,7 +64,7 @@ export function formatSellerPayoutTotal(
 }
 
 export function formatSellerEarningOrderId(record: SellerCommissionRecord): string {
-  return formatOrderDisplayId(record.orderId?._id);
+  return formatOrderDisplayId(record.orderId);
 }
 
 export function formatSellerEarningCustomerName(record: SellerCommissionRecord): string {

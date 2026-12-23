@@ -30,7 +30,7 @@ Admin Settings
 - Settings hub + navigation (`useRequireAdmin` only — **not** `fullAccess`)
 - Account → Settings entry for any admin role
 - Auth return-to helpers for all Settings routes
-- Commission rate editors: integer 0–9 input, client validation, save, reconcile on focus/save
+- Commission rate editors: integer input (affiliate 0–9, shop 0–50), client validation, save, reconcile on focus/save
 - Featured shops: picker (max 3), remove, reorder, save full seller-object array, empty list allowed
 - Shipping Matrix: tier CRUD, country multi-select, origin→destination surcharge matrix, Save All upsert, delete on last tier
 - CSV Export: schema picker, optional date range, download + share via `/settings/downloadCSV/{schema}` and `/csv/{schema}.csv`
@@ -51,7 +51,7 @@ Admin Settings
 
 ## Client-enforced validation (backend does not enforce)
 
-- Commission rates: **0–9** integer %
+- Commission rates: affiliate **0–9**, shop **0–50** integer %
 - Featured shops: **max 3**, unique sellers, full objects (not IDs-only)
 - Shipping Matrix: tier name + ≥1 country; unique tier names (client); full N×N matrix on save (missing cells → 0)
 

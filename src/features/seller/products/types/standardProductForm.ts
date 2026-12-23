@@ -1,3 +1,4 @@
+import type { SavedProductShipping } from '../utils/productShippingSection';
 import type { SellerInventoryValue } from '../utils/standardProductConstants';
 
 export interface StandardProductFormValues {
@@ -20,6 +21,8 @@ export interface StandardProductFormValues {
   freeDelivery: boolean;
   handlingFee: string;
   additionalCost: string;
+  /** What the product had when it was opened; sent back while the shipping section is hidden. */
+  savedShipping?: SavedProductShipping;
   commodityCode: string;
   metaTitle: string;
   metaKeywords: string;

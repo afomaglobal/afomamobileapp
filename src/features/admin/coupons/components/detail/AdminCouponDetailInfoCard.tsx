@@ -1,4 +1,5 @@
 import { AdminProductDetailCardShell, AdminProductDetailMetricRow } from '../../../product-management/components/detail/AdminProductDetailCardShell';
+import { formatCouponAmount } from '../../../../coupons/couponCurrency';
 import type { AdminCouponListItem } from '../../types/adminCoupons';
 import {
   formatAdminCouponDiscount,
@@ -24,7 +25,7 @@ export function AdminCouponDetailInfoCard({
       <AdminProductDetailMetricRow label="Discount" value={formatAdminCouponDiscount(coupon)} />
       <AdminProductDetailMetricRow
         label="Minimum cart"
-        value={coupon.minimumCartAmount != null ? String(coupon.minimumCartAmount) : '—'}
+        value={coupon.minimumCartAmount != null ? formatCouponAmount(coupon.minimumCartAmount, coupon.currency) : '—'}
       />
       <AdminProductDetailMetricRow
         label="Expires"

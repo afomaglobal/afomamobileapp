@@ -28,6 +28,7 @@ export interface SellerOrdersListResponse {
 
 export interface SellerOrderSummary {
   _id?: string;
+  orderNumber?: string;
   status?: string;
   paymentStatus?: string;
   createdAt?: string;

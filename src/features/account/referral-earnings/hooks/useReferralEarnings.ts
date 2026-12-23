@@ -17,6 +17,7 @@ import type {
 import { REFERRAL_EARNINGS_PAGE_SIZE } from '../utils/referralEarningsListTabs';
 import {
   buildReferralEarningsSummary,
+  referralSummaryFromTotals,
 } from '../utils/referralEarningsSummary';
 
 const SUMMARY_FETCH_LIMIT = 100;
@@ -60,7 +61,7 @@ export function useReferralEarnings(userId?: string, initialStatusFilter: Referr
         }),
       ]);
 
-      const nextSummary = buildReferralEarningsSummary(
+      const nextSummary = referralSummaryFromTotals(pendingResponse) ?? buildReferralEarningsSummary(
         pendingResponse.commissions ?? [],
         paidResponse.commissions ?? [],
         pendingResponse.totalCount ?? 0,

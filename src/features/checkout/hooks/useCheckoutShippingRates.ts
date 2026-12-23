@@ -20,7 +20,7 @@ import {
   normalizeShippingRate,
   sortShippingOptionsByRate,
 } from '../utils/formatShippingOption';
-import { buildShippingRatesRequestKey } from '../utils/shippingRatesRequestKey';
+import { buildShippingRatesRequestKey, shippingAddressKey } from '../utils/shippingRatesRequestKey';
 import { buildShippingGroupsFromCart } from '../utils/buildShippingGroupsFromCart';
 import { extractSelectedShippingFromCart } from '../utils/extractSelectedShippingFromCart';
 import { cartHasCarrierShippingOptions, isCartShippingPending } from '../../cart/utils/resolveCartShipping';
@@ -69,12 +69,13 @@ function mapRateOptions(
   rateObj: ShippingRateOption[] | undefined,
   currencyRate: number,
   currency: string,
+  pricedFor: string,
 ): CheckoutShippingOption[] {
   return sortShippingOptionsByRate(
     (rateObj ?? [])
       .filter((option) => option?.service_id != null)
       .map((option) => {
-        const pricedOption = applyShippingRateCurrency(option, currencyRate, currency);
+        const pricedOption = { ...applyShippingRateCurrency(option, currencyRate, currency), pricedFor };
 
         return {
           id: getShippingOptionId(sellerGroup.sellerId, pricedOption),
@@ -228,7 +229,13 @@ export function useCheckoutShippingRates(
             userCountry,
           });
 
-          const options = mapRateOptions(sellerGroup, response.rateObj, currencyRate, currency);
+          const options = mapRateOptions(
+            sellerGroup,
+            response.rateObj,
+            currencyRate,
+            currency,
+            shippingAddressKey(address),
+          );
           if (options.length === 0) {
             const message = (
               response.sellerDeliveryError?.message ?? response.shippingUnavailable?.message
@@ -332,16 +339,19 @@ export function useCheckoutShippingRates(
     const hydrated = buildShippingGroupsFromCart(currentCart);
     const selectedFromCart = extractSelectedShippingFromCart(currentCart);
 
-    // Saved on the website or before a currency change: those amounts are in another currency.
-    const savedInThisCurrency = hydrated.groups.every((group) =>
+    // Saved on the website, before a currency change or for another address: ask for new prices.
+    const addressKey = shippingAddressKey(address);
+    const stillValid = hydrated.groups.every((group) =>
       group.options.every(
-        ({ option }) => String(option.currency ?? '').toUpperCase() === currency.toUpperCase(),
+        ({ option }) =>
+          String(option.currency ?? '').toUpperCase() === currency.toUpperCase() &&
+          option.pricedFor === addressKey,
       ),
     );
 
     if (
       hydrated.groups.length === 0 ||
-      !savedInThisCurrency ||
+      !stillValid ||
       isCartShippingPending(currentCart, selectedFromCart, hydrated.groups)
     ) {
       return false;
@@ -354,7 +364,7 @@ export function useCheckoutShippingRates(
     setIsLoading(false);
     hasLoadedRatesRef.current = true;
     return true;
-  }, [canFetchRates, currency, requestKey]);
+  }, [address, canFetchRates, currency, requestKey]);
 
   const restoreRatesFromCache = useCallback(
     (key: string): boolean => {

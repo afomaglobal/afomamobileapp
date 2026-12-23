@@ -190,10 +190,20 @@ export function AccountScreen(_props: Props) {
       label: 'Addresses',
       onPress: () => stackNavigation.navigate('AddressBook'),
     },
+    ...(role === 'affiliate'
+      ? [
+          {
+            key: 'affiliate-links',
+            icon: 'affiliate-links',
+            label: 'My Links',
+            onPress: () => stackNavigation.navigate('AffiliateLinks'),
+          } as AccountMenuItem,
+        ]
+      : []),
     {
       key: 'referral-earnings',
       icon: 'referral-earnings',
-      label: isSeller ? 'Referral Earning' : 'Referral Earnings',
+      label: role === 'affiliate' ? 'Earnings' : isSeller ? 'Referral Earning' : 'Referral Earnings',
       onPress: () => stackNavigation.navigate('ReferralEarnings'),
     },
   );
