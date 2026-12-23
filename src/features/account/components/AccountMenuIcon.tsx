@@ -8,6 +8,7 @@ export type AccountMenuIconName =
   | 'addresses'
   | 'referral-earnings'
   | 'affiliate-links'
+  | 'affiliate-sellers'
   | 'messages'
   | 'following'
   | 'shop-profile'
@@ -46,6 +47,7 @@ const ICON_MAP: Record<AccountMenuIconName, ComponentProps<typeof Ionicons>['nam
   addresses: 'location-outline',
   'referral-earnings': 'gift-outline',
   'affiliate-links': 'link-outline',
+  'affiliate-sellers': 'storefront-outline',
   messages: 'chatbubbles-outline',
   following: 'storefront-outline',
   'shop-profile': 'storefront-outline',

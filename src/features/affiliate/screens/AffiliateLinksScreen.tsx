@@ -1,6 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useState } from 'react';
 import { Alert, Platform, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -9,17 +8,8 @@ import { AppButton } from '../../../components/ui/AppButton';
 import { AppInput } from '../../../components/ui/AppInput';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../design-system';
-import { getErrorMessage } from '../../../services/api/errors';
-import { formatLocalMoney } from '../../../utils/currencyFormat';
-import { useRequireAuth } from '../../auth/hooks/useRequireAuth';
-import { authReturnTo } from '../../auth/utils/authNavigation';
-import { fetchAffiliateLinks, type AffiliateLinks, type AffiliateShop } from '../api/affiliateApi';
+import { useMyAffiliate } from '../hooks/useMyAffiliate';
 import { affiliateUrl } from '../utils/affiliateLink';
-
-const dateOf = (value: string) =>
-  new Date(value).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
-const earned = (shop: AffiliateShop, currency: string) =>
-  shop.earned == null ? '—' : formatLocalMoney(shop.earned, currency);
 
 async function copyLink(link: string) {
   await Clipboard.setStringAsync(link);
@@ -58,35 +48,11 @@ function LinkCard({ title, note, link }: { title: string; note?: string; link: s
   );
 }
 
-/** The affiliate's own link, links to any product or shop, and the shops they brought (web: /affiliate/links). */
+/** The affiliate's own link, and links to any product or shop (web: /affiliate/links). */
 export function AffiliateLinksScreen() {
   const insets = useSafeAreaInsets();
-  const { isAuthorized } = useRequireAuth(authReturnTo.accountTab());
-  const [data, setData] = useState<AffiliateLinks | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  const { data, error, isRefreshing, load, refresh } = useMyAffiliate('Could not load your links. Please try again.');
   const [address, setAddress] = useState('');
-
-  const load = useCallback(async () => {
-    try {
-      setData(await fetchAffiliateLinks());
-      setError(null);
-    } catch (problem) {
-      setError(getErrorMessage(problem, 'Could not load your links. Please try again.'));
-    }
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (isAuthorized) void load();
-    }, [isAuthorized, load]),
-  );
-
-  const refresh = async () => {
-    setIsRefreshing(true);
-    await load();
-    setIsRefreshing(false);
-  };
 
   const code = data?.code;
   const { sale = 0, shop = 0 } = data?.rates ?? {};
@@ -136,22 +102,6 @@ export function AffiliateLinksScreen() {
             autoCorrect={false}
           />
           {pageLink ? <LinkCard title="Your link to this page" link={pageLink} /> : null}
-
-          <AppText variant="label">Shops You Brought</AppText>
-          {data.shops.length ? (
-            data.shops.map((row) => (
-              <View key={row._id} style={styles.card}>
-                <AppText variant="label">{row.name}</AppText>
-                <AppText variant="bodySmall" color="textSecondary">
-                  Joined {dateOf(row.joinedAt)} · You earned {earned(row, data.currency)}
-                </AppText>
-              </View>
-            ))
-          ) : (
-            <AppText variant="bodySmall" color="textSecondary">
-              No shops yet. Send your seller link to someone who wants to sell on AFOMA.
-            </AppText>
-          )}
         </>
       ) : null}
     </ScrollView>
