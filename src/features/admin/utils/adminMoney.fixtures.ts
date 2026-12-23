@@ -218,6 +218,11 @@ export const commissionCases = [
   },
   { name: "buyer paid in USD", records: [commission(usd)], expected: { currency: "NGN", payout: 31500, commission: 3500, sale: 35000 } },
   {
+    name: "the seller paid an affiliate CAD 1",
+    records: [commission({ payoutAmount: 30.5, payoutAmountLocal: 30500, payoutAmountOrder: 30500, affiliateFee: 1, affiliateFeeOrder: 1000, affiliateFeeLocal: 1000 })],
+    expected: { currency: "NGN", payout: 30500, commission: 3500, sale: 35000 },
+  },
+  {
     name: "commission left after affiliate or referral pay of CAD 1",
     records: [commission({ commissionAmount: 2.5 })],
     expected: { currency: "NGN", payout: 31500, commission: 2500, sale: 35000 },

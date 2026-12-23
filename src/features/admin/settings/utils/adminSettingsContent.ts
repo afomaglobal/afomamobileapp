@@ -16,8 +16,7 @@ export function isAdminCommissionRateSettingType(
 ): type is AdminCommissionRateSettingType {
   return (
     type === 'affiliate-commission' ||
-    type === 'seller-referral-commission' ||
-    type === 'buyer-referral-commission'
+    type === 'affiliate-seller-commission'
   );
 }
 
@@ -104,13 +103,14 @@ export function toAdminFeaturedShopSellerPayload(seller: AdminSellerListItem): A
   };
 }
 
-export function validateAdminCommissionRateValue(value: number): string | null {
+export function validateAdminCommissionRateValue(value: number, rateType: AdminCommissionRateSettingType): string | null {
   if (!Number.isFinite(value)) {
     return 'Enter a valid commission percentage.';
   }
 
-  if (value < ADMIN_COMMISSION_RATE_MIN || value > ADMIN_COMMISSION_RATE_MAX) {
-    return `Commission must be between ${ADMIN_COMMISSION_RATE_MIN} and ${ADMIN_COMMISSION_RATE_MAX}%.`;
+  const max = ADMIN_COMMISSION_RATE_MAX[rateType];
+  if (value < ADMIN_COMMISSION_RATE_MIN || value > max) {
+    return `Commission must be between ${ADMIN_COMMISSION_RATE_MIN} and ${max}%.`;
   }
 
   return null;
@@ -133,10 +133,8 @@ export function getAdminCommissionRateSettingLabel(rateType: AdminCommissionRate
   switch (rateType) {
     case 'affiliate-commission':
       return 'Affiliate Commission';
-    case 'seller-referral-commission':
-      return 'Seller Referral Commission';
-    case 'buyer-referral-commission':
-      return 'Buyer Referral Commission';
+    case 'affiliate-seller-commission':
+      return 'Subscription Commission';
     default:
       return 'Commission Rate';
   }
@@ -147,18 +145,15 @@ export function getAdminCommissionRateSettingDescription(
 ): string {
   switch (rateType) {
     case 'affiliate-commission':
-      return 'Percentage paid to affiliates on referred sales';
-    case 'seller-referral-commission':
-      return 'Reward when a seller refers another seller to the marketplace';
-    case 'buyer-referral-commission':
-      return 'Reward when a buyer refers another customer';
+      return "Percent of the item price, on sales through an affiliate's link or coupon. The seller pays it, out of their payout";
+    case 'affiliate-seller-commission':
+      return 'Percent of every subscription fee paid by a shop an affiliate brought, for as long as it pays. 20% until you set another';
     default:
-      return 'Set the commission percentage (0–9%)';
+      return 'Set the commission percentage';
   }
 }
 
 export const ADMIN_COMMISSION_RATE_SETTING_TYPES: AdminCommissionRateSettingType[] = [
   'affiliate-commission',
-  'seller-referral-commission',
-  'buyer-referral-commission',
+  'affiliate-seller-commission',
 ];

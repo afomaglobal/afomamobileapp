@@ -9,6 +9,8 @@ export function AdminSellerDetailInfoCard({ seller }: { seller: AdminSellerListI
   const phone = seller.phone?.trim() || '—';
   const location = formatAdminSellerLocation(seller);
   const joined = formatAdminSellerJoinedDate(seller.createdAt);
+  const affiliate = typeof seller.affiliate === 'object' ? seller.affiliate : null;
+  const broughtBy = [affiliate?.firstName, affiliate?.lastName].filter(Boolean).join(' ');
   const shopSlug = seller.storeSlug?.trim() || seller.slug?.trim() || '—';
 
   return (
@@ -16,6 +18,7 @@ export function AdminSellerDetailInfoCard({ seller }: { seller: AdminSellerListI
       <AdminProductDetailMetricRow label="Phone" value={phone} />
       <AdminProductDetailMetricRow label="Location" value={location} />
       <AdminProductDetailMetricRow label="Joined" value={joined} />
+      {broughtBy ? <AdminProductDetailMetricRow label="Brought by" value={broughtBy} /> : null}
       <AdminProductDetailMetricRow label="Shop slug" value={shopSlug} />
     </AdminProductDetailCardShell>
   );

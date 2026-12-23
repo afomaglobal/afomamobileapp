@@ -43,7 +43,7 @@ export function orderMatchesSearch(order: OrderSummary, query: string): boolean 
   }
 
   const orderId = order._id?.toLowerCase() ?? '';
-  const displayId = formatOrderDisplayId(order._id).toLowerCase();
+  const displayId = formatOrderDisplayId(order).toLowerCase();
   if (orderId.includes(normalizedQuery) || displayId.includes(normalizedQuery)) {
     return true;
   }

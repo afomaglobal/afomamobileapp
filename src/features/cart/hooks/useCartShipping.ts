@@ -244,7 +244,7 @@ export function useCartShipping({
     }
 
     const signature = selectedOptions
-      .map((option) => `${option.sellerId}:${option.id}:${option.rate}`)
+      .map((option) => `${option.sellerId}:${option.id}:${option.rate}:${option.option?.quoteToken ?? ''}`)
       .join('|');
     if (signature === lastAppliedSignature.current) {
       return;

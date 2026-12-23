@@ -18,6 +18,8 @@ export interface AdminCouponListItem {
   discountAmount?: number;
   /** Currency the amounts were entered in (seller's currency, or CAD for admin). */
   currency?: string;
+  /** CAD to `currency` rate when the coupon was saved. */
+  rateAtCreation?: number;
   /** CAD value saved with the coupon (non-CAD coupons). */
   discountAmountCad?: number;
   description?: string;

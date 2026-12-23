@@ -13,6 +13,7 @@ export type AdminOrderStatusFilter =
 
 export interface AdminOrderListItem {
   _id?: string;
+  orderNumber?: string;
   status?: string;
   paymentStatus?: string;
   createdAt?: string;

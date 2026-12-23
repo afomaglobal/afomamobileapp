@@ -74,7 +74,7 @@ export function SellerOrderCard({ order, onPress }: SellerOrderCardProps) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`View order ${formatOrderDisplayId(orderId)}`}
+      accessibilityLabel={`View order ${formatOrderDisplayId(order)}`}
       disabled={!orderId}
       onPress={() => onPress(order)}
       style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
@@ -82,7 +82,7 @@ export function SellerOrderCard({ order, onPress }: SellerOrderCardProps) {
       <View style={styles.headerRow}>
         <View style={styles.headerMeta}>
           <AppText variant="caption" color="textMuted" style={styles.orderLabel}>
-            ORDER #{formatOrderDisplayId(orderId)}
+            ORDER #{formatOrderDisplayId(order)}
           </AppText>
           <AppText variant="bodySmall" color="textSecondary">
             {formatOrderDateShort(order.createdAt)}
@@ -141,7 +141,7 @@ export function SellerOrderCard({ order, onPress }: SellerOrderCardProps) {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`View order ${formatOrderDisplayId(orderId)}`}
+          accessibilityLabel={`View order ${formatOrderDisplayId(order)}`}
           disabled={!orderId}
           onPress={() => onPress(order)}
           style={({ pressed }) => [styles.viewButton, pressed && styles.viewButtonPressed]}

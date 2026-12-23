@@ -7,6 +7,7 @@ import {
 import type { SellerCommissionRecord } from '../../types/sellerEarning';
 import {
   formatPayoutStatus,
+  formatSellerAffiliateShare,
   formatSellerEarning,
   formatSellerEarningCustomerName,
 } from '../../utils/sellerEarningsDisplay';
@@ -16,6 +17,8 @@ export interface SellerEarningDetailAmountsCardProps {
 }
 
 export function SellerEarningDetailAmountsCard({ record }: SellerEarningDetailAmountsCardProps) {
+  const affiliateShare = formatSellerAffiliateShare(record);
+
   return (
     <AdminProductDetailCardShell title="Amounts" icon="cash-outline" iconVariant="solid">
       <View style={styles.rows}>
@@ -27,6 +30,9 @@ export function SellerEarningDetailAmountsCard({ record }: SellerEarningDetailAm
           label="Referral amount"
           value={formatSellerEarning(record, 'referral')}
         />
+        {affiliateShare ? (
+          <AdminProductDetailMetricRow label="Affiliate share (paid by you)" value={affiliateShare} />
+        ) : null}
         <AdminProductDetailMetricRow label="Customer" value={formatSellerEarningCustomerName(record)} />
         <AdminProductDetailMetricRow label="Payout status" value={formatPayoutStatus(record.payoutStatus)} />
       </View>

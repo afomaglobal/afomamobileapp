@@ -7,8 +7,9 @@ import { AdminProductStatusChip } from '../../../admin/product-management/compon
 import { formatReferralAmount } from '../../utils/referralEarningsDisplay';
 import type { ReferralCommissionRecord } from '../types/referralEarning';
 import {
-  getReferralEarningCustomerName,
-  getReferralEarningOrderLabel,
+  getReferralEarningHold,
+  getReferralEarningLabel,
+  getReferralEarningName,
   getReferralEarningPurchasedDate,
   resolveReferralEarningAccentColor,
   resolveReferralEarningListIcon,
@@ -23,6 +24,7 @@ export interface ReferralEarningCardProps {
 export function ReferralEarningCard({ record, onPress }: ReferralEarningCardProps) {
   const accentColor = resolveReferralEarningAccentColor(record);
   const statusChips = resolveReferralEarningListStatusChips(record);
+  const hold = getReferralEarningHold(record);
 
   return (
     <View style={styles.card}>
@@ -40,7 +42,7 @@ export function ReferralEarningCard({ record, onPress }: ReferralEarningCardProp
         <View style={styles.content}>
           <View style={styles.titleRow}>
             <AppText variant="caption" color="textMuted" style={styles.orderLabel}>
-              ORDER #{getReferralEarningOrderLabel(record)}
+              {getReferralEarningLabel(record)}
             </AppText>
             <AppText variant="caption" color="textSecondary">
               {getReferralEarningPurchasedDate(record)}
@@ -48,11 +50,11 @@ export function ReferralEarningCard({ record, onPress }: ReferralEarningCardProp
           </View>
 
           <AppText variant="bodyMedium" style={styles.customerName} numberOfLines={1}>
-            {getReferralEarningCustomerName(record)}
+            {getReferralEarningName(record)}
           </AppText>
 
           <AppText variant="caption" color="textSecondary" style={styles.subtitle}>
-            Referred customer order
+            {record.description ? 'A shop you brought' : 'Customer order'}
           </AppText>
 
           {statusChips.length > 0 ? (
@@ -66,6 +68,12 @@ export function ReferralEarningCard({ record, onPress }: ReferralEarningCardProp
                 />
               ))}
             </View>
+          ) : null}
+
+          {hold ? (
+            <AppText variant="caption" color="textSecondary">
+              {hold}
+            </AppText>
           ) : null}
 
           <View style={styles.footerRow}>

@@ -1,3 +1,4 @@
+export { formatOrderDisplayId } from './orderNumber';
 import type { CartLineItem } from '../../../services/types/cart';
 import type { OrderDetail, OrderSummary, OrderUserInfo, OrderBillingAddress } from '../../../services/types/order';
 import { ApiError } from '../../../services/api/errors';
@@ -6,13 +7,6 @@ import {
   formatOrderMoney,
 } from './orderPricing';
 
-export function formatOrderDisplayId(orderId?: string): string {
-  if (!orderId) {
-    return '—';
-  }
-
-  return `AM${orderId.substring(0, 6).toUpperCase()}`;
-}
 
 export function formatOrderDate(createdAt?: string): string {
   if (!createdAt) {

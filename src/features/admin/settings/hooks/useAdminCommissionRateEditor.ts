@@ -53,11 +53,11 @@ export function useAdminCommissionRateEditor(
   );
 
   const handleInputChange = useCallback((nextRaw: string) => {
-    setInputValue(sanitizeAdminCommissionRateInput(nextRaw));
+    setInputValue(sanitizeAdminCommissionRateInput(nextRaw, rateType));
     setIsDirty(true);
     setFieldError(null);
     setSaveError(null);
-  }, []);
+  }, [rateType]);
 
   const save = useCallback(async () => {
     if (!createdBy) {
@@ -65,13 +65,13 @@ export function useAdminCommissionRateEditor(
       return false;
     }
 
-    const numeric = parseAdminCommissionRateInput(inputValue);
+    const numeric = parseAdminCommissionRateInput(inputValue, rateType);
     if (numeric == null) {
       setFieldError('Enter a commission percentage.');
       return false;
     }
 
-    const validationError = validateAdminCommissionRateValue(numeric);
+    const validationError = validateAdminCommissionRateValue(numeric, rateType);
     if (validationError) {
       setFieldError(validationError);
       return false;
@@ -94,9 +94,9 @@ export function useAdminCommissionRateEditor(
     } finally {
       setIsSaving(false);
     }
-  }, [createdBy, inputValue, setting]);
+  }, [createdBy, inputValue, rateType, setting]);
 
-  const canSave = Boolean(createdBy) && isDirty && !isSaving && parseAdminCommissionRateInput(inputValue) != null;
+  const canSave = Boolean(createdBy) && isDirty && !isSaving && parseAdminCommissionRateInput(inputValue, rateType) != null;
 
   return {
     ...setting,

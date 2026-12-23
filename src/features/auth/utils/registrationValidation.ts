@@ -1,4 +1,3 @@
-import { requiresReferralMember } from '../constants/registrationOptions';
 import type {
   RegistrationAccountType,
   RegistrationFormErrors,
@@ -33,16 +32,9 @@ export function validateRegistrationForm(
   }
 
   // Mailing address is not required at sign-up (App Store 5.1.1(v)); collected at checkout or in account settings.
-  if (accountType === 'seller' && !values.country.trim()) {
+  // Affiliates: the country decides the currency they are paid in.
+  if (accountType !== 'buyer' && !values.country.trim()) {
     errors.country = 'Required';
-  }
-
-  // Referral is optional at sign-up (App Store 5.1.1(v)); member is required only when they pick a referral type.
-  if (requiresReferralMember(values.referralSource) && !values.referralId.trim()) {
-    errors.referralId =
-      values.referralSource === 'referred_by_seller'
-        ? 'Select the seller who referred you'
-        : 'Select the buyer who referred you';
   }
 
   if (!values.agree) {

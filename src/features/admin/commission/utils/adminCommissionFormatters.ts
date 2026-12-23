@@ -1,6 +1,6 @@
 import type { AppBadgeProps } from '../../../../components/ui/AppBadge';
 import { formatCadAmount } from '../../../../utils/currencyFormat';
-import { formatOrderDate, formatOrderDisplayId } from '../../../orders/utils/orderDisplay';
+import { formatOrderDate } from '../../../orders/utils/orderDisplay';
 import type { AdminCommissionDisplayRow, AdminCommissionDisplayType } from '../types/adminCommission';
 
 export function formatAdminCommissionAmount(amount?: number | null): string {
@@ -99,8 +99,4 @@ export function normalizeAdminCommissionStatusMutation(
 
 export function formatAdminCommissionPurchasedDate(createdAt?: string): string {
   return formatOrderDate(createdAt);
-}
-
-export function formatAdminCommissionOrderDisplayId(orderId?: string): string {
-  return formatOrderDisplayId(orderId);
 }

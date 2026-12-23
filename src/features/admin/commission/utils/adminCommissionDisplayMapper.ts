@@ -6,7 +6,7 @@ import type {
   AdminCommissionRecord,
 } from '../types/adminCommission';
 import { payoutState, sumCommissionLocal, type CommissionLocalAmounts } from '../../utils/adminMoney';
-import { formatAdminCommissionOrderDisplayId } from './adminCommissionFormatters';
+import { formatOrderDisplayId } from '../../../orders/utils/orderNumber';
 import { getRawOrderId } from './adminCommissionRecordMerge';
 
 function getCartItems(cart: unknown): AdminCommissionCartItem[] {
@@ -65,7 +65,9 @@ function buildDisplayRow(
   return {
     commissionId: source._id,
     orderId: options.orderId,
-    orderDisplayId: formatAdminCommissionOrderDisplayId(options.orderId),
+    orderDisplayId: formatOrderDisplayId(
+      typeof source.orderId === 'object' ? source.orderId : { _id: options.orderId },
+    ),
     type,
     payoutStatus: state.status,
     isPayout: state.isPayout,

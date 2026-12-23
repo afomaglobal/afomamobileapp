@@ -73,6 +73,7 @@ export function AdminUserManagementScreen({ navigation }: Props) {
     deleteUser,
     deletingUserId,
     reportActionError,
+    refresh,
   });
 
   const showSkeletonList = isLoading && users.length === 0 && !error;

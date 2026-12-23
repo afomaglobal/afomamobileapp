@@ -52,6 +52,14 @@ export function RegisterChoiceScreen({ navigation }: Props) {
         variant="outline"
         onPress={() => navigation.navigate('RegisterAccount', { accountType: 'seller' })}
       />
+      <AppButton
+        label="Become an Affiliate"
+        fullWidth
+        size="lg"
+        shape="pill"
+        variant="outline"
+        onPress={() => navigation.navigate('RegisterAccount', { accountType: 'affiliate' })}
+      />
     </AuthFlowScreen>
   );
 }

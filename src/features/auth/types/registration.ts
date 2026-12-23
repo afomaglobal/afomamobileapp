@@ -1,4 +1,4 @@
-export type RegistrationAccountType = 'buyer' | 'seller';
+export type RegistrationAccountType = 'buyer' | 'seller' | 'affiliate';
 
 export interface RegistrationFormValues {
   firstName: string;
@@ -12,7 +12,8 @@ export interface RegistrationFormValues {
   stateCode: string;
   zipCode: string;
   referralSource: string;
-  referralId: string;
+  /** New sellers: the code of the affiliate who invited them. */
+  affiliateCode: string;
   socialMedia: string;
   socialMediaHandle: string;
   agree: boolean;
@@ -35,7 +36,7 @@ export function createEmptyRegistrationFormValues(): RegistrationFormValues {
     stateCode: '',
     zipCode: '',
     referralSource: '',
-    referralId: '',
+    affiliateCode: '',
     socialMedia: '',
     socialMediaHandle: '',
     agree: false,

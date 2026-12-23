@@ -3,8 +3,7 @@ import type {
   CheckoutShippingOption,
   SellerShippingOptionsGroup,
 } from '../../checkout/hooks/useCheckoutShippingRates';
-import { getProductSellerId } from '../../checkout/utils/cartShipping';
-import { isCartLineShippable } from '../../checkout/utils/buildCheckoutOrderPayload';
+import { getProductSellerId, isCartLineShippable } from '../../checkout/utils/cartShipping';
 import { sellerDeliverySnapshot } from '../../checkout/utils/formatShippingOption';
 
 function buildShippingService(option: CheckoutShippingOption): CartLineItem['shippingService'] {
@@ -106,7 +105,9 @@ export function applyShippingSelectionsToCart(
 
     if (
       line.shippingRate !== nextLine.shippingRate ||
-      JSON.stringify(line.shippingService) !== JSON.stringify(nextLine.shippingService)
+      JSON.stringify(line.shippingService) !== JSON.stringify(nextLine.shippingService) ||
+      // Same price, but priced again (new address or expired): checkout needs the new options.
+      JSON.stringify(line.shippingOptions) !== JSON.stringify(nextLine.shippingOptions)
     ) {
       changed = true;
     }

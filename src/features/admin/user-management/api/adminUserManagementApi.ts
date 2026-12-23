@@ -103,6 +103,19 @@ export async function patchAdminUserProfilePhoto(
   );
 }
 
+/** PUT /users/affiliate-status/{userId} — approve or disapprove an affiliate. */
+export async function setAdminAffiliateStatus(
+  userId: string,
+  status: 'Approved' | 'Disapproved',
+): Promise<AdminUserListItem> {
+  return apiPut<AdminUserListItem>(
+    `/users/affiliate-status/${encodeURIComponent(userId)}`,
+    { status },
+    undefined,
+    'Failed to update the affiliate',
+  );
+}
+
 /** DELETE /users/{userId} — hard-delete contract assumed; verify on staging. */
 export async function deleteAdminUser(userId: string): Promise<void> {
   await apiDelete<void>(

@@ -9,6 +9,7 @@ export interface SellerCommissionSellerRef {
 
 export interface SellerCommissionOrderRef {
   _id?: string;
+  orderNumber?: string;
   userInfo?: OrderUserInfo;
   cart?: unknown;
   currency?: string;
@@ -28,6 +29,9 @@ export interface SellerCommissionRecord {
   displayCurrency?: string;
   payoutAmountDisplay?: number | null;
   referralAmountDisplay?: number | null;
+  /** What the affiliate whose link or coupon made this sale got from the seller, in CAD and in displayCurrency. */
+  affiliateFee?: number;
+  affiliateFeeDisplay?: number | null;
   createdAt?: string;
   seller?: SellerCommissionSellerRef;
   orderId?: SellerCommissionOrderRef;

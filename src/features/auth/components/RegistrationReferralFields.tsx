@@ -1,32 +1,31 @@
-import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { SelectField } from '../../../components/forms';
 import { AppInput } from '../../../components/ui/AppInput';
+import { AppText } from '../../../components/ui/AppText';
 import { spacing } from '../../../design-system';
-import {
-  fetchBuyerReferralOptions,
-  fetchSellerReferralOptions,
-} from '../api/registrationApi';
 import {
   REFERRAL_SOURCE_OPTIONS,
   SOCIAL_MEDIA_OPTIONS,
-  requiresReferralMember,
 } from '../constants/registrationOptions';
 import type { RegistrationFormValues } from '../types/registration';
-import type { SelectOption } from '../../../utils/regionOptions';
 
 export interface RegistrationReferralFieldsProps {
   values: Pick<
     RegistrationFormValues,
-    'referralSource' | 'referralId' | 'socialMedia' | 'socialMediaHandle'
+    'referralSource' | 'affiliateCode' | 'socialMedia' | 'socialMediaHandle'
   >;
   errors?: Partial<
-    Record<'referralSource' | 'referralId' | 'socialMedia' | 'socialMediaHandle', string>
+    Record<'referralSource' | 'affiliateCode' | 'socialMedia' | 'socialMediaHandle', string>
   >;
   onChange: <K extends keyof RegistrationFormValues>(field: K, value: RegistrationFormValues[K]) => void;
   disabled?: boolean;
   showSocialFields?: boolean;
+  /** New sellers: ask for the code of the affiliate who invited them (they earn on the shop's sales). */
+  askAffiliate?: boolean;
+  /** Whose code it is, once known. */
+  invitedBy?: string;
+  onAffiliateCodeBlur?: () => void;
 }
 
 export function RegistrationReferralFields({
@@ -35,96 +34,43 @@ export function RegistrationReferralFields({
   onChange,
   disabled = false,
   showSocialFields = true,
+  askAffiliate = false,
+  invitedBy,
+  onAffiliateCodeBlur,
 }: RegistrationReferralFieldsProps) {
-  const [sellerOptions, setSellerOptions] = useState<SelectOption[]>([]);
-  const [buyerOptions, setBuyerOptions] = useState<SelectOption[]>([]);
-
-  const needsReferralMember = requiresReferralMember(values.referralSource);
-
-  useEffect(() => {
-    if (values.referralSource !== 'referred_by_seller') {
-      return;
-    }
-
-    let cancelled = false;
-
-    void (async () => {
-      const options = await fetchSellerReferralOptions();
-      if (!cancelled) {
-        setSellerOptions(options);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [values.referralSource]);
-
-  useEffect(() => {
-    if (values.referralSource !== 'referred_by_buyer') {
-      return;
-    }
-
-    let cancelled = false;
-
-    void (async () => {
-      const options = await fetchBuyerReferralOptions();
-      if (!cancelled) {
-        setBuyerOptions(options);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [values.referralSource]);
-
-  const referralMemberOptions = useMemo(() => {
-    if (values.referralSource === 'referred_by_seller') {
-      return sellerOptions;
-    }
-
-    if (values.referralSource === 'referred_by_buyer') {
-      return buyerOptions;
-    }
-
-    return [];
-  }, [buyerOptions, sellerOptions, values.referralSource]);
-
-  const referralMemberLabel =
-    values.referralSource === 'referred_by_seller' ? 'Referred by seller *' : 'Referred by buyer *';
-
   return (
     <View style={styles.container}>
       <SelectField
         label="How did you hear about us? (optional)"
         value={values.referralSource}
         options={REFERRAL_SOURCE_OPTIONS}
-        onChange={(next) => {
-          onChange('referralSource', next);
-          onChange('referralId', '');
-        }}
+        onChange={(next) => onChange('referralSource', next)}
         placeholder="Select an option"
         error={errors.referralSource}
         disabled={disabled}
         modalTitle="How did you hear about us?"
       />
 
-      {needsReferralMember ? (
-        <SelectField
-          label={referralMemberLabel}
-          value={values.referralId}
-          options={referralMemberOptions}
-          onChange={(next) => onChange('referralId', next)}
-          placeholder={
-            values.referralSource === 'referred_by_seller'
-              ? 'Select a seller'
-              : 'Select a buyer'
-          }
-          error={errors.referralId}
-          disabled={disabled || referralMemberOptions.length === 0}
-          modalTitle={referralMemberLabel}
-        />
+      {askAffiliate ? (
+        <View style={styles.affiliate}>
+          <AppInput
+            label="Affiliate code (optional)"
+            value={values.affiliateCode}
+            onChangeText={(next) => onChange('affiliateCode', next.toUpperCase())}
+            onBlur={onAffiliateCodeBlur}
+            error={errors.affiliateCode}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            autoComplete="off"
+            maxLength={20}
+            editable={!disabled}
+          />
+          {errors.affiliateCode ? null : (
+            <AppText variant="bodySmall" color="textSecondary" accessibilityLiveRegion="polite">
+              {invitedBy ? `Invited by ${invitedBy}` : 'If an AFOMA affiliate invited you, enter their code.'}
+            </AppText>
+          )}
+        </View>
       ) : null}
 
       {showSocialFields ? (
@@ -156,5 +102,8 @@ export function RegistrationReferralFields({
 const styles = StyleSheet.create({
   container: {
     gap: spacing.md,
+  },
+  affiliate: {
+    gap: spacing.xs,
   },
 });

@@ -24,7 +24,7 @@ export function CustomerOrderDetailHero({ order, orderId }: CustomerOrderDetailH
   return (
     <View style={styles.card}>
       <AppText variant="h3" style={styles.orderNumber}>
-        Order #{formatOrderDisplayId(order._id ?? orderId)}
+        Order #{formatOrderDisplayId({ _id: orderId, ...order })}
       </AppText>
 
       <View style={styles.statusRow}>

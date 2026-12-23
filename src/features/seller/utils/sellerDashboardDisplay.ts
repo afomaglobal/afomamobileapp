@@ -102,7 +102,7 @@ export function filterDashboardLatestOrders(orders: SellerDashboardOrder[]): Sel
 }
 
 export function formatDashboardOrderId(order: SellerDashboardOrder): string {
-  return formatOrderDisplayId(order._id);
+  return formatOrderDisplayId(order);
 }
 
 export function formatDashboardOrderDate(order: SellerDashboardOrder): string {

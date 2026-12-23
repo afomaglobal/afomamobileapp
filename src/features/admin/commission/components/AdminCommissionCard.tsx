@@ -8,7 +8,6 @@ import { AdminProductStatusChip } from '../../product-management/components/Admi
 import type { AdminCommissionDisplayRow } from '../types/adminCommission';
 import {
   formatAdminCommissionAmount,
-  formatAdminCommissionOrderDisplayId,
   formatAdminCommissionPurchasedDate,
 } from '../utils/adminCommissionFormatters';
 import {
@@ -55,7 +54,7 @@ export function AdminCommissionCard({
         <View style={styles.content}>
           <View style={styles.titleRow}>
             <AppText variant="caption" color="textMuted" style={styles.orderLabel}>
-              ORDER #{formatAdminCommissionOrderDisplayId(row.orderId)}
+              ORDER #{row.orderDisplayId}
             </AppText>
             <AppText variant="caption" color="textSecondary">
               {formatAdminCommissionPurchasedDate(row.purchasedAt)}

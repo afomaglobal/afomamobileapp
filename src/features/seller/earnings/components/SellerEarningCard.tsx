@@ -6,6 +6,7 @@ import { colors, radius, shadows, spacing } from '../../../../design-system';
 import { AdminProductStatusChip } from '../../../admin/product-management/components/AdminProductStatusChip';
 import type { SellerCommissionRecord } from '../types/sellerEarning';
 import {
+  formatSellerAffiliateShare,
   formatSellerEarning,
   formatSellerEarningCustomerName,
   formatSellerEarningOrderId,
@@ -26,6 +27,7 @@ export interface SellerEarningCardProps {
 export function SellerEarningCard({ record, onPress }: SellerEarningCardProps) {
   const accentColor = resolveSellerEarningAccentColor(record);
   const statusChips = resolveSellerEarningListStatusChips(record);
+  const affiliateShare = formatSellerAffiliateShare(record);
   const subtitle = getSellerEarningListSubtitle(record);
 
   return (
@@ -80,6 +82,11 @@ export function SellerEarningCard({ record, onPress }: SellerEarningCardProps) {
               <AppText variant="h3" style={styles.payoutValue}>
                 {formatSellerEarning(record, 'payout')}
               </AppText>
+              {affiliateShare ? (
+                <AppText variant="caption" color="textSecondary">
+                  Affiliate share: {affiliateShare}
+                </AppText>
+              ) : null}
             </View>
 
             <View style={styles.amountBlock}>

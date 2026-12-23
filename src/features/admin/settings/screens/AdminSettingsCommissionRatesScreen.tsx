@@ -46,9 +46,7 @@ const COMMISSION_RATE_ICONS = {
 
   'affiliate-commission': 'people-outline',
 
-  'seller-referral-commission': 'storefront-outline',
-
-  'buyer-referral-commission': 'cart-outline',
+  'affiliate-seller-commission': 'storefront-outline',
 
 } as const;
 

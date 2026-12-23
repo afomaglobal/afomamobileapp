@@ -35,8 +35,6 @@ export const REFERRAL_SOURCE_OPTIONS: SelectOption[] = [
   { value: 'youtube', label: 'YouTube' },
   { value: 'blog_article', label: 'Blog or Online Article' },
   { value: 'word_of_mouth', label: 'Word of Mouth / Referred by a Friend' },
-  { value: 'referred_by_seller', label: 'Referred by Another AFOMA Seller' },
-  { value: 'referred_by_buyer', label: 'Referred by Another AFOMA Buyer' },
   { value: 'email_campaign', label: 'Email Campaign' },
   { value: 'other', label: 'Other (please specify)' },
 ];
@@ -48,7 +46,3 @@ export const SOCIAL_MEDIA_OPTIONS: SelectOption[] = [
   { value: 'twitter', label: 'Twitter/X' },
   { value: 'none', label: 'None' },
 ];
-
-export function requiresReferralMember(referralSource: string): boolean {
-  return referralSource === 'referred_by_seller' || referralSource === 'referred_by_buyer';
-}

@@ -15,10 +15,10 @@ export type AuthStackParamList = {
   };
   RegisterChoice: undefined;
   RegisterAccount: {
-    accountType: 'buyer' | 'seller';
+    accountType: 'buyer' | 'seller' | 'affiliate';
   };
   RegistrationSuccess: {
-    accountType: 'buyer' | 'seller';
+    accountType: 'buyer' | 'seller' | 'affiliate';
     membershipActivated?: boolean;
   };
 };
@@ -90,6 +90,7 @@ export type ShoppingStackParamList = {
   Orders: undefined;
   AccountDetails: undefined;
   AddressBook: undefined;
+  AffiliateLinks: undefined;
   ReferralEarnings: { payoutStatus?: 'Pending' | 'Paid' } | undefined;
   ReferralEarningDetail: {
     commissionId: string;

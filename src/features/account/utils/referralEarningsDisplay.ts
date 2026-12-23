@@ -21,7 +21,7 @@ export function formatReferralAmount(record: AffiliateCommissionRecord): string 
 }
 
 export function formatCommissionOrderId(record: AffiliateCommissionRecord): string {
-  return formatOrderDisplayId(record.orderId?._id);
+  return formatOrderDisplayId(record.orderId);
 }
 
 export function formatReferralEarningDate(record: AffiliateCommissionRecord): string {

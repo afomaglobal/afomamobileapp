@@ -72,6 +72,7 @@ export function toSellerOrderListPatch(order: SellerOrderDetail): Partial<Seller
 
   return {
     _id: order._id,
+    orderNumber: order.orderNumber,
     status: order.status,
     paymentStatus: order.paymentStatus,
     createdAt: order.createdAt,

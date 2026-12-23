@@ -60,12 +60,21 @@ export function AdminCouponFormScreen({ navigation, route }: Props) {
     updateField,
     submit,
     deleteCoupon,
+    existingCoupon,
   } = useAdminCouponForm({
     adminUserId: isAuthorized ? adminUserId : undefined,
     couponId,
     initialCoupon,
     enabled: isAuthorized,
   });
+  // New coupons are in CAD; a seller's or affiliate's stays in the currency it was made in.
+  const myCurrency = useCouponCurrency();
+  const couponCurrency = existingCoupon?.currency
+    ? {
+        currency: existingCoupon.currency,
+        rateCadToCurrency: existingCoupon.rateAtCreation || myCurrency.rateCadToCurrency,
+      }
+    : myCurrency;
 
   const handleSubmit = async () => {
     const notice = await submit();
@@ -126,8 +135,6 @@ export function AdminCouponFormScreen({ navigation, route }: Props) {
     );
   }
 
-  // Sellers enter amounts in their own currency; admins in CAD (server decides).
-  const couponCurrency = useCouponCurrency();
   const discountHint =
     values.couponType === 'percentage'
       ? 'Enter percentage (1–100)'

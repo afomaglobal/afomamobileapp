@@ -1,7 +1,8 @@
+import type { AdminCommissionRateSettingType } from '../types/adminSettings';
 import { ADMIN_COMMISSION_RATE_MAX, ADMIN_COMMISSION_RATE_MIN } from './adminSettingsConstants';
 
-/** Web parity — integer percent only (0–9); allow empty while editing. */
-export function sanitizeAdminCommissionRateInput(raw: string): string {
+/** Web parity — integer percent only, up to the highest rate; allow empty while editing. */
+export function sanitizeAdminCommissionRateInput(raw: string, rateType: AdminCommissionRateSettingType): string {
   if (raw === '') {
     return '';
   }
@@ -18,8 +19,8 @@ export function sanitizeAdminCommissionRateInput(raw: string): string {
     return '';
   }
 
-  if (numeric > ADMIN_COMMISSION_RATE_MAX) {
-    return String(ADMIN_COMMISSION_RATE_MAX);
+  if (numeric > ADMIN_COMMISSION_RATE_MAX[rateType]) {
+    return String(ADMIN_COMMISSION_RATE_MAX[rateType]);
   }
 
   if (numeric < ADMIN_COMMISSION_RATE_MIN) {
@@ -29,8 +30,8 @@ export function sanitizeAdminCommissionRateInput(raw: string): string {
   return String(Math.trunc(numeric));
 }
 
-export function parseAdminCommissionRateInput(raw: string): number | null {
-  const sanitized = sanitizeAdminCommissionRateInput(raw);
+export function parseAdminCommissionRateInput(raw: string, rateType: AdminCommissionRateSettingType): number | null {
+  const sanitized = sanitizeAdminCommissionRateInput(raw, rateType);
   if (!sanitized) {
     return null;
   }

@@ -32,6 +32,7 @@ import { AdminUserManagementScreen } from '../user-management/screens/AdminUserM
 import { AdminCommissionScreen } from '../commission/screens/AdminCommissionScreen';
 import { AdminCommissionDetailScreen } from '../commission/screens/AdminCommissionDetailScreen';
 import { AdminSettingsCommissionRateScreen } from '../settings/screens/AdminSettingsCommissionRateScreen';
+import { getAdminCommissionRateSettingLabel } from '../settings/utils/adminSettingsContent';
 import { AdminSettingsCommissionRatesScreen } from '../settings/screens/AdminSettingsCommissionRatesScreen';
 import { AdminSettingsFeaturedShopsScreen } from '../settings/screens/AdminSettingsFeaturedShopsScreen';
 import { AdminHomeBannerScreen } from '../home-content/screens/AdminHomeBannerScreen';
@@ -269,12 +270,7 @@ export function AdminNavigator() {
         name="AdminSettingsCommissionRate"
         component={AdminSettingsCommissionRateScreen}
         options={({ route }) => ({
-          title:
-            route.params.rateType === 'affiliate-commission'
-              ? 'Affiliate Commission'
-              : route.params.rateType === 'seller-referral-commission'
-                ? 'Seller Referral Commission'
-                : 'Buyer Referral Commission',
+          title: getAdminCommissionRateSettingLabel(route.params.rateType),
         })}
       />
       <Stack.Screen

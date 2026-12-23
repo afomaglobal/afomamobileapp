@@ -34,7 +34,7 @@ export function ReferralEarningsSummaryCard({
             </AppText>
             {summary && summary.pendingCount > 0 ? (
               <AppText variant="caption" color="textSecondary">
-                {summary.pendingCount} {summary.pendingCount === 1 ? 'commission' : 'commissions'}
+                {summary.pendingCount} {summary.pendingCount === 1 ? 'earning' : 'earnings'}
               </AppText>
             ) : null}
           </View>
@@ -50,7 +50,7 @@ export function ReferralEarningsSummaryCard({
             </AppText>
             {summary && summary.paidCount > 0 ? (
               <AppText variant="caption" color="textSecondary">
-                {summary.paidCount} {summary.paidCount === 1 ? 'commission' : 'commissions'}
+                {summary.paidCount} {summary.paidCount === 1 ? 'earning' : 'earnings'}
               </AppText>
             ) : null}
           </View>

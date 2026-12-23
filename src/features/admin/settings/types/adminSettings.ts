@@ -1,8 +1,7 @@
 /** V1 admin-managed setting document types (Phase 1 contract). */
 export type AdminCommissionRateSettingType =
   | 'affiliate-commission'
-  | 'seller-referral-commission'
-  | 'buyer-referral-commission';
+  | 'affiliate-seller-commission';
 
 export type AdminSettingsV1SettingType = AdminCommissionRateSettingType | 'shops';
 

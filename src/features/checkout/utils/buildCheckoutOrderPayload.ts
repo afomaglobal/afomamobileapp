@@ -10,11 +10,14 @@ import type { CheckoutPaymentMethod } from '../constants/checkoutPaymentMethods'
 import type { CheckoutShippingOption } from '../hooks/useCheckoutShippingRates';
 import type { ShippingAddress } from '../types/shippingAddress';
 import { buildShippingUserInfo } from './buildShippingUserInfo';
+import { isCartLineShippable } from './cartShipping';
 import { sellerDeliverySnapshot } from './formatShippingOption';
 import {
   resolvePayPalMobileCancelUrl,
   resolvePayPalMobileReturnUrl,
 } from './resolvePayPalMobileReturnUrl';
+
+export { isCartLineShippable };
 
 export interface CheckoutOrderTotals {
   subTotal: number;
@@ -107,18 +110,6 @@ export function buildCheckoutCartLines(
     const selectedOption = sellerId ? optionsBySeller.get(sellerId) : undefined;
     return applySelectedShippingToLine(line, selectedOption);
   });
-}
-
-/** Physical goods that require carrier shipping quotes (not digital or booked services). */
-export function isCartLineShippable(line: CartLineItem): boolean {
-  const type = line.productData?.productType;
-  if (type === 'Downloadable' || type === 'Service') {
-    return false;
-  }
-  if (line.bookingDetails?.startsAt || line.bookingDetails?.bookingRef) {
-    return false;
-  }
-  return true;
 }
 
 export function cartHasShippableItems(cart: CartMap): boolean {

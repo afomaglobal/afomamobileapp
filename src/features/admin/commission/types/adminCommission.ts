@@ -39,6 +39,7 @@ export interface AdminCommissionCartItem {
 
 export interface AdminCommissionOrderRef {
   _id?: string;
+  orderNumber?: string;
   orderId?: string;
   cart?: AdminCommissionCartItem[];
   [key: string]: unknown;

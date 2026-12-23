@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -10,10 +10,11 @@ import type { AuthStackParamList } from '../../../app/navigation/types';
 import { ApiError } from '../../../services/api/errors';
 import { colors, radius, spacing } from '../../../design-system';
 import {
-  buildSellerReferralId,
+  registerAffiliate,
   registerBuyer,
   registerSeller,
 } from '../api/registrationApi';
+import { loadAffiliate, lookUpAffiliate } from '../../affiliate/utils/affiliateLink';
 import { AuthErrorText } from '../components/AuthForm';
 import { AuthFlowScreen } from '../components/AuthFlowScreen';
 import { RegistrationAgreeField } from '../components/RegistrationAgreeField';
@@ -27,21 +28,50 @@ import {
 import { useRegistrationCountryOptions } from '../utils/registrationCountries';
 import { validateRegistrationForm } from '../utils/registrationValidation';
 
+const CODE_UNKNOWN = 'No affiliate has this code. Check it, or leave it empty.';
+
 type Props = NativeStackScreenProps<AuthStackParamList, 'RegisterAccount'>;
 
 export function RegisterAccountScreen({ navigation, route }: Props) {
   const { accountType } = route.params;
   const isSeller = accountType === 'seller';
+  const isAffiliate = accountType === 'affiliate';
   const countryOptions = useRegistrationCountryOptions();
 
   const [values, setValues] = useState<RegistrationFormValues>(createEmptyRegistrationFormValues);
   const [fieldErrors, setFieldErrors] = useState<RegistrationFormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  /** Whose affiliate code is in the form. */
+  const [invitedBy, setInvitedBy] = useState('');
+
+  // Came through an affiliate's link in the last 30 days.
+  useEffect(() => {
+    if (!isSeller) return;
+    void loadAffiliate().then((affiliate) => {
+      if (!affiliate) return;
+      setValues((current) => (current.affiliateCode ? current : { ...current, affiliateCode: affiliate.code }));
+      setInvitedBy(affiliate.firstName ?? '');
+    });
+  }, [isSeller]);
+
+  const checkAffiliateCode = async () => {
+    if (!values.affiliateCode.trim() || invitedBy) return;
+    const { affiliate, unknown } = await lookUpAffiliate(values.affiliateCode);
+    setInvitedBy(affiliate?.firstName ?? '');
+    if (unknown) setFieldErrors((current) => ({ ...current, affiliateCode: CODE_UNKNOWN }));
+  };
 
   const screenCopy = useMemo(
     () =>
-      isSeller
+      isAffiliate
+        ? {
+            title: 'Become an affiliate',
+            subtitle:
+              'Share your own link and coupon codes, and earn a commission on the orders and shops they bring. We review each application before you can start.',
+            submitLabel: 'Send Application',
+          }
+        : isSeller
         ? {
             title: 'Register as seller',
             subtitle:
@@ -53,10 +83,11 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
             subtitle: 'Create your buyer account to shop, track orders, and save addresses.',
             submitLabel: 'Create account',
           },
-    [isSeller],
+    [isAffiliate, isSeller],
   );
 
   const handleChange = <K extends RegistrationFormField>(field: K, nextValue: RegistrationFormValues[K]) => {
+    if (field === 'affiliateCode') setInvitedBy('');
     setValues((current) => ({ ...current, [field]: nextValue }));
     setFieldErrors((current) => {
       if (!current[field]) {
@@ -91,12 +122,8 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
           userRole: 'seller',
           status: 'Approved',
           countryCode: values.countryCode,
-          ...(values.referralSource.trim()
-            ? {
-                referral_source: values.referralSource.trim(),
-                referral_id: buildSellerReferralId(values.referralSource, values.referralId),
-              }
-            : {}),
+          ...(values.referralSource.trim() ? { referral_source: values.referralSource.trim() } : {}),
+          ...(values.affiliateCode.trim() ? { affiliateCode: values.affiliateCode.trim() } : {}),
           ...(values.socialMedia.trim() ? { social_media: values.socialMedia.trim() } : {}),
           ...(values.socialMediaHandle.trim()
             ? { social_media_handle: values.socialMediaHandle.trim() }
@@ -111,6 +138,20 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         // New sellers start on a free trial; no plan choice or payment happens in the app.
         navigation.replace('RegistrationSuccess', { accountType: 'seller' });
         return;
+      } else if (isAffiliate) {
+        await registerAffiliate({
+          firstName: values.firstName.trim(),
+          lastName: values.lastName.trim(),
+          email: values.email.trim().toLowerCase(),
+          userRole: 'affiliate',
+          country: values.country,
+          countryCode: values.countryCode,
+          ...(values.referralSource.trim() ? { referral_source: values.referralSource.trim() } : {}),
+          ...(values.socialMedia.trim() ? { social_media: values.socialMedia.trim() } : {}),
+          ...(values.socialMediaHandle.trim()
+            ? { social_media_handle: values.socialMediaHandle.trim() }
+            : {}),
+        });
       } else {
         const response = await registerBuyer({
           firstName: values.firstName.trim(),
@@ -142,6 +183,12 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         setSubmitError('An account with this email already exists.');
         setFieldErrors((current) => ({ ...current, email: 'Email is already in use.' }));
         return;
+      }
+
+      // The server knows no affiliate with that code.
+      if (error instanceof ApiError && /affiliate has this code/i.test(error.message)) {
+        setInvitedBy('');
+        setFieldErrors((current) => ({ ...current, affiliateCode: CODE_UNKNOWN }));
       }
 
       setSubmitError(
@@ -194,7 +241,7 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         autoCorrect={false}
         editable={!loading}
       />
-      {isSeller ? (
+      {isSeller || isAffiliate ? (
         <CountryStateFields
           value={{
             country: values.country,
@@ -222,7 +269,10 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         errors={fieldErrors}
         onChange={handleChange}
         disabled={loading}
-        showSocialFields={isSeller}
+        showSocialFields={isSeller || isAffiliate}
+        askAffiliate={isSeller}
+        invitedBy={invitedBy}
+        onAffiliateCodeBlur={() => void checkAffiliateCode()}
       />
 
       {isSeller ? (

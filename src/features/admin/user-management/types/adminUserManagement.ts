@@ -16,6 +16,8 @@ export interface AdminUserListItem extends GeoFields {
   DOB?: string;
   gender?: string;
   userRole?: AdminManagedUserRole;
+  /** Affiliates only; missing = approved. */
+  affiliateStatus?: 'Pending' | 'Approved' | 'Disapproved';
   /** Elevated admin permissions for managed admin users — not the acting admin's gate. */
   fullAccess?: boolean;
   userProfile?: string;

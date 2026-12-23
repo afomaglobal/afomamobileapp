@@ -5,6 +5,7 @@ import type { AdminProductCardActionId } from '../../product-management/componen
 import type { AdminStackParamList } from '../../navigation/adminTypes';
 import type { AdminUserListItem } from '../types/adminUserManagement';
 import { buildAdminUserCardActions } from '../utils/adminUserCardActions';
+import { useAffiliateReview } from './useAffiliateReview';
 import { formatAdminUserDisplayName } from '../utils/adminUserRoleOptions';
 
 type AdminNavigation = NavigationProp<AdminStackParamList>;
@@ -13,15 +14,20 @@ interface UseAdminUserCardActionsOptions {
   deleteUser: (userId: string) => Promise<boolean>;
   deletingUserId: string | null;
   reportActionError: (message: string) => void;
+  refresh: () => Promise<void>;
 }
 
 export function useAdminUserCardActions(
   navigation: AdminNavigation,
-  { deleteUser, deletingUserId, reportActionError }: UseAdminUserCardActionsOptions,
+  { deleteUser, deletingUserId, reportActionError, refresh }: UseAdminUserCardActionsOptions,
 ) {
   const [menuUser, setMenuUser] = useState<AdminUserListItem | null>(null);
 
-  const menuActions = useMemo(() => buildAdminUserCardActions(), []);
+  const menuActions = useMemo(() => buildAdminUserCardActions(menuUser), [menuUser]);
+  const reviewAffiliate = useAffiliateReview({
+    onDone: () => void refresh(),
+    onError: reportActionError,
+  });
 
   const openMenu = useCallback((user: AdminUserListItem) => {
     setMenuUser(user);
@@ -106,6 +112,12 @@ export function useAdminUserCardActions(
         case 'edit':
           handleEdit(user);
           break;
+        case 'approvalApproved':
+          reviewAffiliate(user, 'Approved');
+          break;
+        case 'approvalDisapproved':
+          reviewAffiliate(user, 'Disapproved');
+          break;
         case 'delete':
           handleDelete(user);
           break;
@@ -113,7 +125,7 @@ export function useAdminUserCardActions(
           break;
       }
     },
-    [closeMenu, handleDelete, handleEdit, handleView, menuUser],
+    [closeMenu, handleDelete, handleEdit, handleView, menuUser, reviewAffiliate],
   );
 
   return {
