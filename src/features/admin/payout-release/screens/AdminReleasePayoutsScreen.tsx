@@ -21,6 +21,8 @@ import {
   canRelease,
   releaseAll,
   releaseByDefault,
+  releaseLabel,
+  releaseOverview,
   releaseQuestion,
   releaseSummary,
   releaseTotals,
@@ -43,25 +45,6 @@ const problemText = (error: unknown): string =>
   error instanceof ApiError && error.statusCode
     ? getErrorMessage(error)
     : "We got no answer, so we can't tell if this was sent. Refresh the list before trying again.";
-
-/** One line of a sum; `sum` is the line under it. */
-function TotalLine({ label, note, value, sum = false }: { label: string; note?: string; value: string; sum?: boolean }) {
-  return (
-    <View style={[styles.titleRow, sum && styles.sumRow]}>
-      <View style={styles.name}>
-        <AppText variant={sum ? 'label' : 'bodySmall'} color={sum ? undefined : 'textSecondary'}>
-          {label}
-        </AppText>
-        {note ? (
-          <AppText variant="caption" color="textSecondary">
-            {note}
-          </AppText>
-        ) : null}
-      </View>
-      <AppText variant={sum ? 'label' : 'bodySmall'}>{value}</AppText>
-    </View>
-  );
-}
 
 /** Everyone who can be paid now. The admin selects who to pay; the payouts are sent one by one. */
 export function AdminReleasePayoutsScreen() {
@@ -110,6 +93,7 @@ export function AdminReleasePayoutsScreen() {
   const chosen = people.filter((p) => picked.has(p.id));
   const totals = releaseTotals(people, picked, data?.balances);
   const short = totals.filter((t) => t.short).map((t) => t.currency);
+  const overview = releaseOverview(people, picked, data?.balances);
   const open = rows.filter(canRelease);
   const allPicked = open.length > 0 && open.every((p) => picked.has(p.id));
   const isReleasing = progress !== null;
@@ -228,53 +212,34 @@ export function AdminReleasePayoutsScreen() {
         Everyone who can be paid now: sellers, affiliates and earlier referrals, for delivered orders.
       </AppText>
 
-      {totals.map((t) => (
-        <AppCard key={t.currency} variant="flat" style={[styles.card, t.short && styles.attention]}>
-          <View style={styles.sendingRow}>
-            <AppText variant="label">Sending now</AppText>
-            <AppText variant="h3">{formatCodeMoney(t.sending, t.currency)}</AppText>
-          </View>
-          <TotalLine label="Not sending yet" note={t.why} value={formatCodeMoney(t.later, t.currency)} />
-          <TotalLine sum label="Total owed" value={formatCodeMoney(t.owed, t.currency)} />
-          {t.available !== null && t.left !== null ? (
-            <>
-              <AppText variant="caption" color="textSecondary" style={styles.accountTitle}>
-                Your Korapay account
+      {people.length ? (
+        <AppCard variant="flat" style={[styles.card, short.length > 0 && styles.attention]}>
+          <AppText variant="label">{overview.title}</AppText>
+          {overview.sums.map((sum) => (
+            <AppText key={sum} variant="h2">
+              {sum}
+            </AppText>
+          ))}
+          {overview.money.map((m) => (
+            <View key={m.currency} style={styles.money} accessibilityRole={m.ok ? undefined : 'alert'}>
+              <Ionicons
+                name={m.ok ? 'checkmark-circle' : 'alert-circle'}
+                size={20}
+                color={m.ok ? colors.success : colors.warningText}
+              />
+              <AppText variant="bodySmall" style={[styles.name, m.ok ? styles.enough : styles.warningText]}>
+                {m.text}
               </AppText>
-              <TotalLine label="Available now" value={formatCodeMoney(t.available, t.currency)} />
-              <TotalLine label="Sending now" value={`- ${formatCodeMoney(t.sending, t.currency)}`} />
-              {t.short ? (
-                <TotalLine sum label="Missing" value={formatCodeMoney(-t.left, t.currency)} />
-              ) : (
-                <TotalLine
-                  sum
-                  label="Left after sending"
-                  note="Before Korapay's fee per transfer"
-                  value={formatCodeMoney(t.left, t.currency)}
-                />
-              )}
-              {t.pending ? (
-                <AppText variant="caption" color="textSecondary">
-                  {formatCodeMoney(t.pending, t.currency)} more from customers is on its way to this account.
-                </AppText>
-              ) : null}
-            </>
-          ) : null}
+            </View>
+          ))}
+          {overview.notes.map((note) => (
+            <AppText key={note} variant="bodySmall" color="textSecondary">
+              {note}
+            </AppText>
+          ))}
         </AppCard>
-      ))}
+      ) : null}
 
-      {data && !data.balances ? (
-        <AppText variant="bodySmall" style={styles.notice}>
-          Korapay's balance could not be loaded. You can still release payouts; Korapay refuses a transfer when there isn't
-          enough money.
-        </AppText>
-      ) : null}
-      {short.length ? (
-        <AppText variant="bodySmall" accessibilityRole="alert" style={styles.notice}>
-          Not enough money in Korapay for what you selected in {short.join(', ')}. Select fewer people, or add money first.
-          Korapay also takes a small fee per transfer.
-        </AppText>
-      ) : null}
       {failed.length ? (
         <View style={styles.notice} accessibilityRole="alert">
           <AppText variant="label">Not Sent</AppText>
@@ -374,7 +339,7 @@ export function AdminReleasePayoutsScreen() {
           </>
         ) : (
           <AppButton
-            label={`Release ${chosen.length} ${chosen.length === 1 ? 'Payout' : 'Payouts'}`}
+            label={releaseLabel(chosen)}
             disabled={!chosen.length || isLoading}
             onPress={ask}
             fullWidth
@@ -396,9 +361,8 @@ const styles = StyleSheet.create({
   copy: { flex: 1, gap: spacing.xs },
   titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.md },
   name: { flex: 1 },
-  sendingRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'baseline', columnGap: spacing.md },
-  sumRow: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.xs },
-  accountTitle: { marginTop: spacing.md },
+  money: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  enough: { color: colors.success, fontWeight: '600' },
   warningText: { color: colors.warningText, fontWeight: '600' },
   orders: { alignSelf: 'flex-end', paddingVertical: spacing.xs },
   notice: { backgroundColor: colors.warningBg, color: colors.warningText, padding: spacing.md, borderRadius: 8, gap: spacing.xs },

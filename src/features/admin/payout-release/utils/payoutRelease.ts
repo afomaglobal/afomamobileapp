@@ -28,77 +28,86 @@ export function whereTo({ method, account, currency, linkSentAt }: ReleasePayee)
   return linkSentAt ? `Link sent ${dayAndTime(linkSentAt)}, not used yet` : "No payout account yet: we'll email a link";
 }
 
-/** Per currency, so that sending + later = owed, and available - sending = left. */
 export interface ReleaseTotal {
   currency: string;
   /** What the selected transfers take from Korapay's balance now. */
   sending: number;
-  later: number;
-  /** Who is in `later`: "1 on hold, 2 not selected". */
-  why: string;
-  owed: number;
-  /** This and `left` are null when Korapay didn't say. */
+  /** Null when Korapay didn't say. */
   available: number | null;
-  left: number | null;
-  pending: number | null;
-  short: boolean;
+  /** How much is missing, or 0. */
+  short: number;
 }
 
 const cents = (n: number): number => Math.round(n * 100) / 100;
 
-/** Why someone's money isn't sent now, in words that follow a count: "2 on hold". */
-function reasonNotSent({ method, linkSentAt, warnings }: ReleasePayee): string {
-  if (method === 'link') {
-    return linkSentAt ? 'with a link not used yet' : 'without a payout account';
-  }
-  if (method === 'hold') {
-    return 'on hold';
-  }
-  if (method === 'byHand') {
-    return 'to pay by hand';
-  }
-  if (method === 'noEmail') {
-    return 'without an email address';
-  }
-  return warnings.length ? 'to check first' : 'not selected';
-}
-
+/** What the selected transfers take from Korapay, per currency. */
 export function releaseTotals(
   people: ReleasePayee[],
   picked: ReadonlySet<string>,
   balances?: KorapayBalances | null,
 ): ReleaseTotal[] {
-  const totals = new Map<string, { sending: number; later: number; reasons: Map<string, number> }>();
-  for (const person of people) {
-    const total = totals.get(person.currency) ?? { sending: 0, later: 0, reasons: new Map<string, number>() };
-    const amount = Number(person.amount) || 0;
-    if (person.method === 'transfer' && picked.has(person.id)) {
-      total.sending = cents(total.sending + amount);
-    } else {
-      total.later = cents(total.later + amount);
-      const reason = reasonNotSent(person);
-      total.reasons.set(reason, (total.reasons.get(reason) ?? 0) + 1);
+  const totals = new Map<string, number>();
+  for (const { id, currency, amount, method } of people) {
+    if (method === 'transfer' && picked.has(id)) {
+      totals.set(currency, cents((totals.get(currency) ?? 0) + (Number(amount) || 0)));
     }
-    totals.set(person.currency, total);
   }
-  return [...totals].map(([currency, { sending, later, reasons }]) => {
-    const balance = balances?.[currency];
-    const left = balance ? cents(balance.available - sending) : null;
-    return {
-      currency,
-      sending,
-      later,
-      why: [...reasons].map(([reason, count]) => `${count} ${reason}`).join(', '),
-      owed: cents(sending + later),
-      available: balance ? balance.available : null,
-      left,
-      pending: balance ? balance.pending : null,
-      short: left !== null && left < 0,
-    };
+  return [...totals].map(([currency, sending]) => {
+    const available = balances?.[currency]?.available ?? null;
+    return { currency, sending, available, short: available === null ? 0 : Math.max(0, cents(sending - available)) };
   });
 }
 
 const countPeople = (n: number): string => `${n} ${n === 1 ? 'person' : 'people'}`;
+
+export interface ReleaseOverview {
+  title: string;
+  sums: string[];
+  money: { currency: string; ok: boolean; text: string }[];
+  notes: string[];
+}
+
+function moneyText({ currency, available, short }: ReleaseTotal): string {
+  if (available === null) {
+    return `We couldn't see how much ${currency} is in Korapay. Without enough money, Korapay refuses the payout.`;
+  }
+  return short
+    ? `Not enough money in Korapay. Add ${formatCodeMoney(short, currency)} and a little for fees, or untick some people.`
+    : `Enough money in Korapay. You have ${formatCodeMoney(available, currency)}.`;
+}
+
+/** The box above the list, in words: who is paid, how much, is there enough money, and who isn't paid. */
+export function releaseOverview(
+  people: ReleasePayee[],
+  picked: ReadonlySet<string>,
+  balances?: KorapayBalances | null,
+): ReleaseOverview {
+  const chosen = people.filter((p) => picked.has(p.id));
+  const paid = chosen.filter((p) => p.method === 'transfer').length;
+  const links = chosen.length - paid;
+  const others = people.length - chosen.length;
+  const totals = releaseTotals(people, picked, balances);
+  return {
+    title: paid ? `You're paying ${countPeople(paid)}` : 'Nobody is paid yet',
+    sums: totals.map((t) => formatCodeMoney(t.sending, t.currency)),
+    money: totals.map((t) => ({ currency: t.currency, ok: t.available !== null && !t.short, text: moneyText(t) })),
+    notes: [
+      links ? `${countPeople(links)} will get an email to add a payout account. No money is sent to them yet.` : '',
+      others ? `${countPeople(others)} in the list ${others === 1 ? 'is' : 'are'} not ticked, so not paid now.` : '',
+    ].filter(Boolean),
+  };
+}
+
+/** The button: "Pay 2 People", "Email 1 Person" or "Pay 2 and Email 1", the same numbers as in the box. */
+export function releaseLabel(chosen: ReleasePayee[]): string {
+  const pay = chosen.filter((p) => p.method === 'transfer').length;
+  const email = chosen.length - pay;
+  if (pay && email) {
+    return `Pay ${pay} and Email ${email}`;
+  }
+  const count = pay || email;
+  return `${email ? 'Email' : 'Pay'} ${count} ${count === 1 ? 'Person' : 'People'}`;
+}
 
 /** What the admin is asked before anything is sent. */
 export function releaseQuestion(chosen: ReleasePayee[]): string {

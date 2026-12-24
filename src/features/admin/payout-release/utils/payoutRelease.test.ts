@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { ReleasePayee } from '../types/payoutRelease';
-import { canRelease, releaseAll, releaseByDefault, releaseQuestion, releaseSummary, releaseTotals, whereTo } from './payoutRelease';
+import { canRelease, releaseAll, releaseByDefault, releaseLabel, releaseOverview, releaseQuestion, releaseSummary, releaseTotals, whereTo } from './payoutRelease';
 
 const account = { type: 'bank_account' as const, providerName: 'Access Bank', ending: '6789', holderName: 'Sade Bello', currency: 'NGN' };
 const person = (id: string, over: Partial<ReleasePayee> = {}): ReleasePayee => ({
@@ -28,23 +28,42 @@ test('only people who can simply be paid are selected from the start', () => {
 test('totals are per currency, and links do not take from the balance', () => {
   const people = [person('a'), person('b', { method: 'link' }), person('c', { currency: 'KES', amount: 50 })];
   const all = new Set(['a', 'b', 'c']);
-  const short = (available: number) => releaseTotals(people, all, { NGN: { available, pending: 5 } }).map((t) => [t.currency, t.owed, t.sending, t.available, t.short]);
-  assert.deepEqual(short(1000), [['NGN', 2000, 1000, 1000, false], ['KES', 50, 50, null, false]]);
-  assert.equal(short(999)[0][4], true);
-  assert.equal(releaseTotals(people, all, null)[0].short, false);
-  const [t] = releaseTotals(
-    [person('a', { amount: 149662.13 }), person('b', { amount: 100000, method: 'link' }), person('c', { amount: 38907.81, warnings: ['Same phone'] })],
-    new Set(['a']),
-    { NGN: { available: 9929183.38, pending: 0 } },
-  );
-  assert.deepEqual(
-    [t.sending, t.later, t.owed, t.left, t.why],
-    [149662.13, 138907.81, 288569.94, 9779521.25, '1 without a payout account, 1 to check first'],
-  );
+  assert.deepEqual(releaseTotals(people, all, { NGN: { available: 999.5, pending: 5 } }), [
+    { currency: 'NGN', sending: 1000, available: 999.5, short: 0.5 },
+    { currency: 'KES', sending: 50, available: null, short: 0 },
+  ]);
+  assert.equal(releaseTotals(people, all, { NGN: { available: 1000, pending: 0 } })[0].short, 0);
   assert.equal(
     releaseQuestion(people),
     'Send NGN 1,000 + KES 50 to 2 people? 1 person has no payout account yet and will get an email with a link to set it up.',
   );
+});
+
+test('the button has the same numbers as the box', () => {
+  const [a, b] = [person('a'), person('b', { method: 'link' })];
+  assert.deepEqual([[a, a, b], [a], [b], []].map(releaseLabel), ['Pay 2 and Email 1', 'Pay 1 Person', 'Email 1 Person', 'Pay 0 People']);
+});
+
+test('the box says in words who is paid, how much, and who is not', () => {
+  const people = [person('a', { amount: 9000 }), person('b', { method: 'link' }), person('c'), person('d', { method: 'hold' })];
+  const picked = new Set(['a', 'b']);
+  const enough = releaseOverview(people, picked, { NGN: { available: 10000, pending: 0 } });
+  assert.deepEqual(enough, {
+    title: "You're paying 1 person",
+    sums: ['NGN 9,000'],
+    money: [{ currency: 'NGN', ok: true, text: 'Enough money in Korapay. You have NGN 10,000.' }],
+    notes: [
+      '1 person will get an email to add a payout account. No money is sent to them yet.',
+      '2 people in the list are not ticked, so not paid now.',
+    ],
+  });
+  const text = (balances: Parameters<typeof releaseOverview>[2]) => releaseOverview(people, picked, balances).money[0];
+  assert.match(text({ NGN: { available: 5000, pending: 0 } }).text, /^Not enough money in Korapay\. Add NGN 4,000/);
+  assert.match(text(null).text, /couldn't see how much NGN/);
+  assert.equal(text(null).ok, false);
+  assert.deepEqual(releaseOverview(people, new Set(), null), {
+    title: 'Nobody is paid yet', sums: [], money: [], notes: ['4 people in the list are not ticked, so not paid now.'],
+  });
 });
 
 test('one after the other; a problem with one does not stop the rest', async () => {
