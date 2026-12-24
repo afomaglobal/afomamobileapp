@@ -68,7 +68,7 @@ import {
 import { useGuestCheckoutIdentity } from '../hooks/useGuestCheckoutIdentity';
 import type { CheckoutOrderParams } from '../utils/buildCheckoutOrderPayload';
 import { useCheckoutQuote } from '../hooks/useCheckoutQuote';
-import { isUsablePhone } from '../utils/deliveryAddressDisplay';
+import { completePhone } from '../../../utils/phoneNumber';
 import { maskEmail } from '../utils/maskEmail';
 import { resolveCapturedOrderId } from '../utils/resolveCapturedOrderId';
 import {
@@ -122,7 +122,7 @@ function PaymentScreenBody({ route }: Props) {
   const { shippingAddress, isLoadingAuthAddress } = useCheckoutShippingAddress(user);
   // The cart asks for a missing phone; signing in on the way here can skip that.
   const needsPhone =
-    isAuthenticated && !isLoadingAuthAddress && !isUsablePhone(shippingAddress.phone);
+    isAuthenticated && !isLoadingAuthAddress && !completePhone(shippingAddress.phone, shippingAddress.countryCode || shippingAddress.country);
   const { resolveIdentityForAddress, establishGuestCheckout, isEstablishingGuest, guestError } =
     useGuestCheckoutIdentity(user);
   const checkoutPayment = useCheckoutPayment();

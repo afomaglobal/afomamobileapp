@@ -1,24 +1,25 @@
+import { PhoneField } from '../../../components/forms/PhoneField';
 import { useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { AppButton } from '../../../components/ui/AppButton';
-import { AppInput } from '../../../components/ui/AppInput';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, shadows, spacing } from '../../../design-system';
 import { getErrorMessage } from '../../../services/api/errors';
 import { updateUserPhone } from '../../../services/api/usersApi';
 import { updateStoredProfile } from '../../../services/auth/authSession';
-import { isUsablePhone } from '../../checkout/utils/deliveryAddressDisplay';
+import { completePhone, PHONE_ERROR } from '../../../utils/phoneNumber';
 
 interface CartPhoneModalProps {
   userId: string;
+  country?: string;
   onSaved: (phone: string) => void;
   onClose: () => void;
 }
 
 /** Asks a signed-in buyer without a phone number for one, and saves it to their account. */
-export function CartPhoneModal({ userId, onSaved, onClose }: CartPhoneModalProps) {
+export function CartPhoneModal({ userId, country, onSaved, onClose }: CartPhoneModalProps) {
   const [phone, setPhone] = useState('');
   const [error, setError] = useState<string>();
   const [isSaving, setIsSaving] = useState(false);
@@ -30,9 +31,9 @@ export function CartPhoneModal({ userId, onSaved, onClose }: CartPhoneModalProps
   };
 
   const handleSave = async () => {
-    const value = phone.trim();
-    if (!isUsablePhone(value)) {
-      setError('Enter a valid phone number.');
+    const value = completePhone(phone);
+    if (!value) {
+      setError(PHONE_ERROR);
       return;
     }
 
@@ -67,20 +68,16 @@ export function CartPhoneModal({ userId, onSaved, onClose }: CartPhoneModalProps
           <AppText variant="h3" style={styles.title}>
             Add your phone number
           </AppText>
-          <AppInput
+          <PhoneField
             label="Phone number *"
             value={phone}
-            onChangeText={(text) => {
-              setPhone(text);
+            onChange={(next) => {
+              setPhone(next);
               setError(undefined);
             }}
-            placeholder="Phone number with country code"
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            textContentType="telephoneNumber"
-            autoCorrect={false}
+            country={country}
             autoFocus
-            editable={!isSaving}
+            disabled={isSaving}
             error={error}
           />
           <AppText variant="bodySmall" color="textSecondary">

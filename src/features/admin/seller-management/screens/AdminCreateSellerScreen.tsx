@@ -1,3 +1,4 @@
+import { PhoneField } from '../../../../components/forms/PhoneField';
 import { AddressAutocompleteInput } from '../../../../components/forms/AddressAutocompleteInput';
 import { useCallback } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
@@ -104,14 +105,13 @@ export function AdminCreateSellerScreen({ navigation }: Props) {
             error={fieldErrors.password}
             placeholder="Minimum 5 characters"
           />
-          <AppInput
+          <PhoneField
             tone="surface"
             label="Contact number *"
             value={values.phone}
-            onChangeText={(value) => updateField('phone', value)}
+            onChange={(phone) => updateField('phone', phone)}
+            country={values.countryCode || values.country}
             error={fieldErrors.phone}
-            keyboardType="phone-pad"
-            placeholder="+1234567890"
           />
         </View>
       </AppCard>

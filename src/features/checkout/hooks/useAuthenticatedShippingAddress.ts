@@ -1,3 +1,4 @@
+import { completePhone } from '../../../utils/phoneNumber';
 import { pickGeoFields } from '../../../utils/geoFields';
 import { useCallback, useEffect, useState } from 'react';
 
@@ -82,7 +83,10 @@ export function useAuthenticatedShippingAddress(user: AuthUser | null, authUserI
           mergeShippingAddress(current, {
             ...mappedSelected,
             email: mappedSelected.email || user.email?.trim() || current.email,
-            phone: mappedSelected.phone || accountPhone,
+            phone:
+              completePhone(mappedSelected.phone, mappedSelected.countryCode || mappedSelected.country) ||
+              accountPhone ||
+              mappedSelected.phone,
           }),
         );
         return;

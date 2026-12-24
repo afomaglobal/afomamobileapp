@@ -35,6 +35,7 @@ export interface OrderUserInfo {
   lname?: string;
   email?: string;
   country?: string;
+  countryCode?: string;
   state?: string;
   city?: string;
   streetAddress?: string;

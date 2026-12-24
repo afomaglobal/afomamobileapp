@@ -1,10 +1,11 @@
+import { optionalPhoneError } from '../../../utils/phoneNumber';
 import { pickGeoFields, type GeoFields } from '../../../utils/geoFields';
 import type { StoredUserProfile } from '../../auth/types';
 import type { UpdateUserProfileRequest, UserProfileResponse } from '../../../services/api/usersApi';
 import { resolveUserProfileImageUrl } from '../../../utils/resolveUserProfileImageUrl';
 import { resolveAddressRegionCodes } from '../../checkout/utils/resolveAddressRegionCodes';
 import { resolveCountryStateSelection } from '../../../utils/regionOptions';
-import { isValidEmail, validateOptionalPhone } from '../../auth/utils/validation';
+import { isValidEmail } from '../../auth/utils/validation';
 
 export type AccountDetailsFormField =
   | 'firstName'
@@ -160,6 +161,7 @@ function isValidDobInput(value: string): boolean {
 /** Profile fields required for save; mailing address optional (App Store 5.1.1(v), checkout collects shipping). */
 export function validateAccountDetailsForm(
   values: AccountDetailsFormValues,
+  savedPhone?: string,
 ): AccountDetailsFormErrors {
   const errors: AccountDetailsFormErrors = {};
 
@@ -177,7 +179,7 @@ export function validateAccountDetailsForm(
     errors.email = 'Invalid email address';
   }
 
-  const phoneError = validateOptionalPhone(values.phone);
+  const phoneError = optionalPhoneError(values.phone, values.countryCode || values.country, savedPhone);
   if (phoneError) {
     errors.phone = phoneError;
   }

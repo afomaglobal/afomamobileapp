@@ -1,3 +1,4 @@
+import { completePhone, PHONE_ERROR } from '../../../../utils/phoneNumber';
 import { pickGeoFields } from '../../../../utils/geoFields';
 import type {
   AdminCreateSellerFormValues,
@@ -37,6 +38,8 @@ export function validateAdminCreateSellerForm(
 
   if (!values.phone.trim()) {
     errors.phone = 'Required';
+  } else if (!completePhone(values.phone, values.countryCode || values.country)) {
+    errors.phone = PHONE_ERROR;
   }
 
   if (!values.storeTitle.trim()) {

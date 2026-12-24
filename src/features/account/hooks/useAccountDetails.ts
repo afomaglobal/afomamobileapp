@@ -1,5 +1,5 @@
 import { omitKeys, setAddressField, setAddressRegion } from '../../../utils/geoFields';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { ApiError, getErrorMessage } from '../../../services/api/errors';
 import { getAccessToken, primeAccessTokenInMemory } from '../../../services/storage/secureStorage';
@@ -44,6 +44,7 @@ function formatAccountLoadError(err: unknown): string {
 export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | null) {
   const { refreshSession, user: authUser } = useAuth();
   const accessToken = authUser?.accessToken?.trim() || cachedUser?.accessToken?.trim() || '';
+  const savedPhoneRef = useRef(cachedUser?.phone ?? cachedUser?.moNumber);
   const [values, setValues] = useState<AccountDetailsFormValues>(() =>
     cachedUser ? accountDetailsFormFromCachedUser(cachedUser) : emptyAccountDetailsFormValues(),
   );
@@ -85,7 +86,9 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
           throw firstErr;
         }
       }
-      setValues(accountDetailsFormFromProfile(profile, cachedUser));
+      const loaded = accountDetailsFormFromProfile(profile, cachedUser);
+      savedPhoneRef.current = loaded.phone;
+      setValues(loaded);
     } catch (err) {
       const isAuthFailure =
         err instanceof ApiError &&
@@ -102,7 +105,9 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
           }
           await sleep(200);
           const profile = await fetchProfile();
-          setValues(accountDetailsFormFromProfile(profile, cachedUser));
+          const loaded = accountDetailsFormFromProfile(profile, cachedUser);
+          savedPhoneRef.current = loaded.phone;
+          setValues(loaded);
           return;
         } catch (retryErr) {
           setLoadError(formatAccountLoadError(retryErr));
@@ -162,7 +167,7 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
       return false;
     }
 
-    const validationErrors = validateAccountDetailsForm(values);
+    const validationErrors = validateAccountDetailsForm(values, savedPhoneRef.current);
     setFieldErrors(validationErrors);
     setSaveError(null);
     setSaveSuccessMessage(null);

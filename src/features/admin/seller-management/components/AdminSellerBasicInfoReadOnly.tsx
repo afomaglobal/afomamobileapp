@@ -1,3 +1,4 @@
+import { formatPhone } from '../../../../utils/phoneNumber';
 import { StyleSheet, View } from 'react-native';
 
 import { AppText } from '../../../../components/ui/AppText';
@@ -32,7 +33,7 @@ export function AdminSellerBasicInfoReadOnly({ seller }: AdminSellerBasicInfoRea
       <ReadOnlyField label="Email" value={formatAdminSellerField(seller.email)} />
       <ReadOnlyField label="Gender" value={formatAdminSellerGender(seller.gender)} />
       <ReadOnlyField label="Date of birth" value={formatAdminSellerDob(seller.DOB)} />
-      <ReadOnlyField label="Contact number" value={formatAdminSellerField(seller.phone)} />
+      <ReadOnlyField label="Contact number" value={formatAdminSellerField(formatPhone(seller.phone, seller.countryCode || seller.country))} />
     </View>
   );
 }

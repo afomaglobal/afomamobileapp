@@ -1,3 +1,4 @@
+import { formatPhone } from '../../../../utils/phoneNumber';
 import type { AdminUserListItem } from '../types/adminUserManagement';
 import { formatAdminUserDisplayName, formatAdminUserRoleLabel } from './adminUserRoleOptions';
 
@@ -73,7 +74,7 @@ export function getAdminUserAccountFields(user: AdminUserListItem): AdminUserDet
     requiredField('First name', user.firstName),
     requiredField('Last name', user.lastName),
     requiredField('Email', user.email),
-    optionalField('Phone', user.phone),
+    optionalField('Phone', formatPhone(user.phone, user.countryCode || user.country)),
     optionalField('Date of birth', formatUserDob(user.DOB)),
     optionalField('Gender', formatUserGender(user.gender)),
   ].filter((field): field is AdminUserDetailField => field !== null);

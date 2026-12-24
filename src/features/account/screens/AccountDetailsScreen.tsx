@@ -1,3 +1,4 @@
+import { PhoneField } from '../../../components/forms/PhoneField';
 import { AddressAutocompleteInput } from '../../../components/forms/AddressAutocompleteInput';
 import { useMemo, useRef } from 'react';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -172,15 +173,15 @@ export function AccountDetailsScreen(_props: Props) {
               autoCorrect={false}
               editable={!isSaving}
             />
-            <AppInput
+            <PhoneField
               tone="surface"
               label="Contact number (optional)"
               value={values.phone}
-              onChangeText={(text) => updateField('phone', text)}
+              onChange={(phone) => updateField('phone', phone)}
+              country={values.countryCode || values.country}
               onFocus={onFieldFocus}
               error={fieldErrors.phone}
-              keyboardType="phone-pad"
-              editable={!isSaving}
+              disabled={isSaving}
             />
             <AccountGenderSelector
               tone="surface"

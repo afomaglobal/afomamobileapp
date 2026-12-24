@@ -1,3 +1,4 @@
+import { formatPhone } from '../../../../../utils/phoneNumber';
 import { AdminProductDetailCardShell, AdminProductDetailMetricRow } from '../../../product-management/components/detail/AdminProductDetailCardShell';
 import type { AdminSellerListItem } from '../../types/adminSellerManagement';
 import {
@@ -6,7 +7,7 @@ import {
 } from '../../utils/adminSellerDisplay';
 
 export function AdminSellerDetailInfoCard({ seller }: { seller: AdminSellerListItem }) {
-  const phone = seller.phone?.trim() || '—';
+  const phone = formatPhone(seller.phone, seller.countryCode || seller.country) || '—';
   const location = formatAdminSellerLocation(seller);
   const joined = formatAdminSellerJoinedDate(seller.createdAt);
   const affiliate = typeof seller.affiliate === 'object' ? seller.affiliate : null;

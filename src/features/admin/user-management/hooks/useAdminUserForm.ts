@@ -48,6 +48,7 @@ export function useAdminUserForm({
 }: UseAdminUserFormOptions) {
   const isEditMode = mode === 'edit';
   const isDirtyRef = useRef(false);
+  const savedPhoneRef = useRef<string | undefined>(undefined);
 
   const [values, setValues] = useState<AdminUserFormValues>(() =>
     resolveInitialFormValues(mode, initialUser),
@@ -71,6 +72,7 @@ export function useAdminUserForm({
 
     if (initialUser) {
       const patched = applyAdminUserSessionPatch(initialUser) ?? initialUser;
+      savedPhoneRef.current = patched.phone;
       setValues(mapAdminUserToFormValues(patched));
     } else {
       setValues(ADMIN_USER_CREATE_INITIAL_VALUES);
@@ -94,6 +96,7 @@ export function useAdminUserForm({
         const merged = applyAdminUserSessionPatch(response) ?? response;
 
         if (!isDirtyRef.current) {
+          savedPhoneRef.current = merged.phone;
           setValues(mapAdminUserToFormValues(merged));
         }
       } catch (err) {
@@ -374,7 +377,7 @@ export function useAdminUserForm({
       return null;
     }
 
-    const errors = validateAdminUserForm(values);
+    const errors = validateAdminUserForm(values, savedPhoneRef.current);
     setFieldErrors(errors);
 
     if (Object.keys(errors).length > 0) {

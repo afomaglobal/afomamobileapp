@@ -1,3 +1,4 @@
+import { formatPhone } from '../../../../utils/phoneNumber';
 import { AdminProductDetailCardShell, AdminProductDetailMetricRow } from '../../../admin/product-management/components/detail/AdminProductDetailCardShell';
 import type { SellerProfile } from '../../types/sellerProfile';
 import { formatSellerLocation, formatSellerShopSlug } from '../utils/sellerProfileDisplay';
@@ -7,7 +8,7 @@ export interface SellerShopProfileInfoCardProps {
 }
 
 export function SellerShopProfileInfoCard({ profile }: SellerShopProfileInfoCardProps) {
-  const phone = profile?.phone?.trim() || '—';
+  const phone = formatPhone(profile?.phone, profile?.countryCode || profile?.country) || '—';
   const location = formatSellerLocation(profile);
   const shopSlug = formatSellerShopSlug(profile);
 

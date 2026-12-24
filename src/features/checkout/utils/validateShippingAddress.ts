@@ -1,3 +1,4 @@
+import { completePhone, PHONE_ERROR } from '../../../utils/phoneNumber';
 import { setAddressField } from '../../../utils/geoFields';
 import type {
   ShippingAddress,
@@ -38,8 +39,8 @@ export function validateCheckoutContactAddress(address: ShippingAddress): {
   const phoneError = isRequired(address.phone, 'Phone');
   if (phoneError) {
     errors.phone = phoneError;
-  } else if (address.phone.replace(/\D/g, '').length < 7) {
-    errors.phone = 'Enter a valid phone number.';
+  } else if (!completePhone(address.phone, address.countryCode || address.country)) {
+    errors.phone = PHONE_ERROR;
   }
 
   const filteredErrors = Object.fromEntries(
@@ -75,8 +76,8 @@ export function validateShippingAddress(address: ShippingAddress): {
   const phoneError = isRequired(address.phone, 'Phone');
   if (phoneError) {
     errors.phone = phoneError;
-  } else if (address.phone.replace(/\D/g, '').length < 7) {
-    errors.phone = 'Enter a valid phone number.';
+  } else if (!completePhone(address.phone, address.countryCode || address.country)) {
+    errors.phone = PHONE_ERROR;
   }
 
   errors.streetAddress = isRequired(address.streetAddress, 'Street address');

@@ -1,3 +1,4 @@
+import { PhoneField } from '../../../../components/forms/PhoneField';
 import { useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -108,11 +109,10 @@ export function SellerPickupSheet({
               value={draft.contactName}
               onChangeText={(text) => updateField('contactName', text)}
             />
-            <AppInput
+            <PhoneField
               label="Phone"
               value={draft.contactPhone}
-              onChangeText={(text) => updateField('contactPhone', text)}
-              keyboardType="phone-pad"
+              onChange={(phone) => updateField('contactPhone', phone)}
             />
 
             {error ? (

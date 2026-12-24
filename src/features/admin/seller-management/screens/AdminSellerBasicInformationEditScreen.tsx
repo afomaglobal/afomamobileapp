@@ -1,3 +1,4 @@
+import { PhoneField } from '../../../../components/forms/PhoneField';
 import { useCallback } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -109,12 +110,13 @@ export function AdminSellerBasicInformationEditScreen({ navigation, route }: Pro
             error={fieldErrors.dob}
             placeholder="YYYY-MM-DD"
           />
-          <AppInput
+          <PhoneField
             tone="surface"
             label="Contact number"
             value={values.phone}
-            onChangeText={(value) => updateField('phone', value)}
-            keyboardType="phone-pad"
+            onChange={(phone) => updateField('phone', phone)}
+            country={displaySeller?.countryCode || displaySeller?.country}
+            error={fieldErrors.phone}
           />
         </View>
       </AppCard>

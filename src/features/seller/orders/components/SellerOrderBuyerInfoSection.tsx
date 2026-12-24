@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppButton } from '../../../../components/ui/AppButton';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../../design-system';
+import { completePhone } from '../../../../utils/phoneNumber';
 import { OrderDetailCollapsibleSection } from '../../../orders/components/OrderDetailCollapsibleSection';
 import {
   formatCustomerEmail,
@@ -103,6 +104,11 @@ export function SellerOrderBuyerInfoSection({
               {phone}
             </AppText>
           </View>
+          {completePhone(phone) ? null : (
+            <AppText variant="caption" color="error">
+              This number looks incomplete.
+            </AppText>
+          )}
         </FieldBlock>
       ) : null}
 

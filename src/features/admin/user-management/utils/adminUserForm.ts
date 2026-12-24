@@ -1,3 +1,4 @@
+import { optionalPhoneError } from '../../../../utils/phoneNumber';
 import { pickGeoFields } from '../../../../utils/geoFields';
 import { isValidEmail } from '../../../auth/utils/validation';
 import { resolveAddressRegionCodes } from '../../../checkout/utils/resolveAddressRegionCodes';
@@ -57,7 +58,7 @@ function isValidDobInput(value: string): boolean {
 }
 
 /** Web create-user / userform Yup parity for admin user create + edit. */
-export function validateAdminUserForm(values: AdminUserFormValues): AdminUserFormFieldErrors {
+export function validateAdminUserForm(values: AdminUserFormValues, savedPhone?: string): AdminUserFormFieldErrors {
   const errors: AdminUserFormFieldErrors = {};
 
   if (!values.firstName.trim()) {
@@ -74,8 +75,11 @@ export function validateAdminUserForm(values: AdminUserFormValues): AdminUserFor
     errors.email = 'Invalid email address';
   }
 
-  if (!values.phone.trim()) {
-    errors.phone = 'Required';
+  const phoneError = values.phone.trim()
+    ? optionalPhoneError(values.phone, values.countryCode || values.country, savedPhone)
+    : 'Required';
+  if (phoneError) {
+    errors.phone = phoneError;
   }
 
   if (!values.userRole) {

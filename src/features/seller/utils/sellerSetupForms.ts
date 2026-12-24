@@ -1,3 +1,4 @@
+import { optionalPhoneError } from '../../../utils/phoneNumber';
 import { pickGeoFields, type GeoFields } from '../../../utils/geoFields';
 import type { SellerProfile, SellerSetupSectionId } from '../types/sellerProfile';
 import { SELLER_CUSTOM_RETURN_POLICY_VALUE } from './sellerPolicyOptions';
@@ -163,13 +164,18 @@ export function currencyFormFromProfile(profile?: SellerProfile | null): Currenc
   };
 }
 
-export function validateBasicInfoForm(values: BasicInfoFormValues): Partial<Record<keyof BasicInfoFormValues, string>> {
+export function validateBasicInfoForm(
+  values: BasicInfoFormValues,
+  profile?: SellerProfile | null,
+): Partial<Record<keyof BasicInfoFormValues, string>> {
   const errors: Partial<Record<keyof BasicInfoFormValues, string>> = {};
   if (!values.firstName.trim()) errors.firstName = 'Required';
   else if (!ALPHABETS_PATTERN.test(values.firstName.trim())) errors.firstName = 'Only alphabets allowed';
   if (!values.lastName.trim()) errors.lastName = 'Required';
   if (!values.email.trim()) errors.email = 'Required';
   else if (!EMAIL_PATTERN.test(values.email.trim())) errors.email = 'Invalid email';
+  const phoneError = optionalPhoneError(values.phone, profile?.countryCode || profile?.country, profile?.phone);
+  if (phoneError) errors.phone = phoneError;
   // Gender and date of birth are optional (App Store 5.1.1): selling does not need them.
   return errors;
 }

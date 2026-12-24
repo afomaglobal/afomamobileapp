@@ -1,3 +1,4 @@
+import { completePhone, PHONE_ERROR } from '../../../../utils/phoneNumber';
 import type { CartLineItem } from '../../../../services/types/cart';
 import type { SellerOrderDetail } from '../types/sellerOrder';
 import type {
@@ -184,6 +185,9 @@ export function validatePickupForm(values: SellerPickupFormValues): string | nul
 
   if (!values.contactPhone.trim()) {
     return 'Contact phone is required.';
+  }
+  if (!completePhone(values.contactPhone)) {
+    return PHONE_ERROR;
   }
 
   return null;

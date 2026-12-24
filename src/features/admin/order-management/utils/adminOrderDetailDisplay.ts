@@ -1,3 +1,4 @@
+import { formatPhone } from '../../../../utils/phoneNumber';
 import type { CartLineItem } from '../../../../services/types/cart';
 import type { AdminOrderDetail, AdminOrderListItem } from '../types/adminOrderManagement';
 import {
@@ -180,7 +181,7 @@ export function getAdminCustomerPhone(order: AdminOrderListItem | AdminOrderDeta
 
   for (const candidate of candidates) {
     if (typeof candidate === 'string' && candidate.trim()) {
-      return candidate.trim();
+      return formatPhone(candidate, order.userInfo?.countryCode || order.userInfo?.country);
     }
   }
 

@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { AppButton } from '../../../../components/ui/AppButton';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../design-system';
+import { completePhone } from '../../../../utils/phoneNumber';
 import { OrderDetailCollapsibleSection } from '../../../orders/components/OrderDetailCollapsibleSection';
 import {
   formatCustomerEmail,
@@ -85,6 +86,11 @@ export function AdminOrderBuyerInfoSection({
           <AppText variant="bodySmall" style={styles.bodyText}>
             {phone}
           </AppText>
+          {completePhone(phone) ? null : (
+            <AppText variant="caption" color="error">
+              This number looks incomplete.
+            </AppText>
+          )}
         </FieldBlock>
       ) : null}
 

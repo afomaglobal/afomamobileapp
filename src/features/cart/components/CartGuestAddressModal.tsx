@@ -1,3 +1,5 @@
+import type { PhoneCodePicker } from '../../../components/forms/PhoneField';
+import { phoneCodeOptions } from '../../../utils/phoneNumber';
 import { useEffect, useMemo, useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import {
@@ -50,6 +52,7 @@ export function CartGuestAddressModal({
 }: CartGuestAddressModalProps) {
   const insets = useSafeAreaInsets();
   const [activeRegionPicker, setActiveRegionPicker] = useState<RegionPicker | null>(null);
+  const [codePicker, setCodePicker] = useState<PhoneCodePicker | null>(null);
 
   const countryStateValue = useMemo(
     () =>
@@ -71,6 +74,7 @@ export function CartGuestAddressModal({
   useEffect(() => {
     if (!visible) {
       setActiveRegionPicker(null);
+      setCodePicker(null);
     }
   }, [visible]);
 
@@ -136,6 +140,7 @@ export function CartGuestAddressModal({
               hostedCountryStatePickers
               onOpenCountryPicker={() => setActiveRegionPicker('country')}
               onOpenStatePicker={() => setActiveRegionPicker('state')}
+              onOpenCodePicker={setCodePicker}
             />
 
             {errorMessage ? (
@@ -157,6 +162,18 @@ export function CartGuestAddressModal({
               />
             </View>
           </KeyboardStickyView>
+
+          <SelectOptionsSheet
+            presentation="embedded"
+            visible={Boolean(codePicker)}
+            title="Country code"
+            options={phoneCodeOptions()}
+            value={codePicker?.value ?? ''}
+            onSelect={(iso2) => codePicker?.onSelect(iso2)}
+            onClose={() => setCodePicker(null)}
+            searchable
+            searchPlaceholder="Search countries"
+          />
 
           <SelectOptionsSheet
             presentation="embedded"

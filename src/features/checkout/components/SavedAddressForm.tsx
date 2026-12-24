@@ -1,3 +1,4 @@
+import { PhoneField, type PhoneFieldProps } from '../../../components/forms/PhoneField';
 import { CountryFirstAddressFields } from './CountryFirstAddressFields';
 import { StyleSheet, View } from 'react-native';
 
@@ -18,6 +19,7 @@ interface SavedAddressFormProps {
   hostedCountryStatePickers?: boolean;
   onOpenCountryPicker?: () => void;
   onOpenStatePicker?: () => void;
+  onOpenCodePicker?: PhoneFieldProps['onOpenCodePicker'];
 }
 
 export function SavedAddressForm({
@@ -30,6 +32,7 @@ export function SavedAddressForm({
   hostedCountryStatePickers = false,
   onOpenCountryPicker,
   onOpenStatePicker,
+  onOpenCodePicker,
 }: SavedAddressFormProps) {
   return (
     <View style={styles.container}>
@@ -68,15 +71,15 @@ export function SavedAddressForm({
         onOpenStatePicker={onOpenStatePicker}
         disabled={disabled}
       />
-      <AppInput
+      <PhoneField
         tone={tone}
         label="Phone number *"
         value={value.phone}
-        onChangeText={(text) => onChange('phone', text)}
+        onChange={(phone) => onChange('phone', phone)}
+        country={value.countryCode || value.country}
         error={errors.phone}
-        keyboardType="phone-pad"
-        autoCorrect={false}
-        editable={!disabled}
+        disabled={disabled}
+        onOpenCodePicker={onOpenCodePicker}
       />
     </View>
   );

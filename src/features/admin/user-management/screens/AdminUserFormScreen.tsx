@@ -1,3 +1,4 @@
+import { PhoneField } from '../../../../components/forms/PhoneField';
 import { AddressAutocompleteInput } from '../../../../components/forms/AddressAutocompleteInput';
 import { useCallback, useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -172,14 +173,13 @@ export function AdminUserFormScreen({ navigation, route }: Props) {
                   keyboardType="email-address"
                   autoCapitalize="none"
                 />
-                <AppInput
+                <PhoneField
                   tone="surface"
                   label="Phone *"
                   value={form.values.phone}
-                  onChangeText={(value) => form.updateField('phone', value)}
+                  onChange={(phone) => form.updateField('phone', phone)}
+                  country={form.values.countryCode || form.values.country}
                   error={form.fieldErrors.phone}
-                  keyboardType="phone-pad"
-                  placeholder="+1234567890"
                 />
                 <DateField
                   tone="surface"

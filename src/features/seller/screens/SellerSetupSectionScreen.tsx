@@ -1,3 +1,4 @@
+import { PhoneField } from '../../../components/forms/PhoneField';
 import { AddressAutocompleteInput } from '../../../components/forms/AddressAutocompleteInput';
 import { setAddressField, setAddressRegion } from '../../../utils/geoFields';
 import { useEffect, useRef, useState } from 'react';
@@ -171,7 +172,7 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
 
     switch (section) {
       case 'basicInfo':
-        validationErrors = validateBasicInfoForm(values as BasicInfoFormValues);
+        validationErrors = validateBasicInfoForm(values as BasicInfoFormValues, profile);
         break;
       case 'address':
         validationErrors = validateSellerAddressForm(values as SellerAddressFormValues);
@@ -316,7 +317,7 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Email *" value={form.email} onChangeText={(v) => updateField('email', v)} onFocus={onFieldFocus} error={fieldErrors.email} keyboardType="email-address" autoCapitalize="none" />
             <AccountGenderSelector tone={SELLER_SETUP_FIELD_TONE} label="Gender (optional)" allowClear value={form.gender} onChange={(v) => updateField('gender', v)} error={fieldErrors.gender} />
             <DateField tone={SELLER_SETUP_FIELD_TONE} label="Date of birth (optional)" value={form.dob} onChange={(v) => updateField('dob', v)} error={fieldErrors.dob} placeholder="Pick a date" />
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Phone" value={form.phone} onChangeText={(v) => updateField('phone', v)} onFocus={onFieldFocus} keyboardType="phone-pad" />
+            <PhoneField tone={SELLER_SETUP_FIELD_TONE} label="Phone" value={form.phone} onChange={(v) => updateField('phone', v)} country={profile?.countryCode || profile?.country} onFocus={onFieldFocus} error={fieldErrors.phone} />
           </>
         );
       }

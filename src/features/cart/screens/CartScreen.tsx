@@ -550,6 +550,7 @@ export function CartScreen({ route, navigation }: Props) {
       {contactPrompt.phoneModalVisible && authUserId ? (
         <CartPhoneModal
           userId={authUserId}
+          country={user?.countryCode || user?.country}
           onClose={contactPrompt.closePhoneModal}
           onSaved={(phone) => {
             contactPrompt.closePhoneModal();

@@ -1,5 +1,5 @@
 import type { ShippingAddress } from '../../checkout/types/shippingAddress';
-import { isUsablePhone } from '../../checkout/utils/deliveryAddressDisplay';
+import { completePhone } from '../../../utils/phoneNumber';
 import { validateShippingAddress } from '../../checkout/utils/validateShippingAddress';
 
 /**
@@ -16,5 +16,5 @@ export function getMissingContact(
       return 'address';
     }
   }
-  return isUsablePhone(address.phone) ? null : 'phone';
+  return completePhone(address.phone, address.countryCode || address.country) ? null : 'phone';
 }

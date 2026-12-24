@@ -65,7 +65,7 @@ export function useAdminSellerBasicInfoSave(sellerId?: string, seller?: AdminSel
       return null;
     }
 
-    const errors = validateAdminSellerBasicInfoForm(values);
+    const errors = validateAdminSellerBasicInfoForm(values, seller);
     setFieldErrors(errors);
 
     if (Object.keys(errors).length > 0) {

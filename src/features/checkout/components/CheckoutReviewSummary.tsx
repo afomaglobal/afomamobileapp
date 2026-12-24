@@ -1,3 +1,4 @@
+import { formatPhone } from '../../../utils/phoneNumber';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
@@ -66,7 +67,7 @@ export function CheckoutReviewSummary({
   currency,
   onEditShipping,
 }: CheckoutReviewSummaryProps) {
-  const contactLines = [email?.trim(), phone?.trim()].filter(Boolean).join('\n');
+  const contactLines = [email?.trim(), formatPhone(phone, address?.countryCode || address?.country)].filter(Boolean).join('\n');
   const primaryShipping = shippingOptions[0];
   const shippingLabel = shippingOptions.length
     ? shippingOptions.map((option) => option.label).join('\n')

@@ -1,3 +1,5 @@
+import type { PhoneCodePicker } from '../../../components/forms/PhoneField';
+import { phoneCodeOptions } from '../../../utils/phoneNumber';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import {
@@ -54,6 +56,7 @@ export function SavedAddressFormSheet({
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
   const [activeRegionPicker, setActiveRegionPicker] = useState<RegionPicker | null>(null);
+  const [codePicker, setCodePicker] = useState<PhoneCodePicker | null>(null);
   const sheetMaxHeight = Math.round(windowHeight * 0.88);
   const scrollMaxHeight = Math.max(
     160,
@@ -80,6 +83,7 @@ export function SavedAddressFormSheet({
   useEffect(() => {
     if (!visible) {
       setActiveRegionPicker(null);
+      setCodePicker(null);
     }
   }, [visible]);
 
@@ -151,6 +155,7 @@ export function SavedAddressFormSheet({
             hostedCountryStatePickers
             onOpenCountryPicker={() => setActiveRegionPicker('country')}
             onOpenStatePicker={() => setActiveRegionPicker('state')}
+            onOpenCodePicker={setCodePicker}
           />
 
           {errorMessage ? (
@@ -160,6 +165,17 @@ export function SavedAddressFormSheet({
           ) : null}
         </KeyboardAwareScrollView>
       </BottomSheet>
+
+      <SelectOptionsSheet
+        visible={Boolean(codePicker)}
+        title="Country code"
+        options={phoneCodeOptions()}
+        value={codePicker?.value ?? ''}
+        onSelect={(iso2) => codePicker?.onSelect(iso2)}
+        onClose={() => setCodePicker(null)}
+        searchable
+        searchPlaceholder="Search countries"
+      />
 
       <SelectOptionsSheet
         visible={activeRegionPicker === 'country'}

@@ -1,3 +1,4 @@
+import { optionalPhoneError } from '../../../../utils/phoneNumber';
 import type {
   AdminSellerBasicInfoFormValues,
   AdminSellerListItem,
@@ -21,6 +22,7 @@ export function adminBasicInfoFormFromSeller(
 
 export function validateAdminSellerBasicInfoForm(
   values: AdminSellerBasicInfoFormValues,
+  seller?: AdminSellerListItem | null,
 ): Partial<Record<keyof AdminSellerBasicInfoFormValues, string>> {
   const errors: Partial<Record<keyof AdminSellerBasicInfoFormValues, string>> = {};
 
@@ -39,6 +41,9 @@ export function validateAdminSellerBasicInfoForm(
   } else if (!EMAIL_PATTERN.test(values.email.trim())) {
     errors.email = 'Invalid email';
   }
+
+  const phoneError = optionalPhoneError(values.phone, seller?.countryCode || seller?.country, seller?.phone);
+  if (phoneError) errors.phone = phoneError;
 
   return errors;
 }

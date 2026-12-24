@@ -1,3 +1,4 @@
+import { PhoneField, type PhoneFieldProps } from '../../../components/forms/PhoneField';
 import { CountryFirstAddressFields } from './CountryFirstAddressFields';
 import {
   StyleSheet,
@@ -22,6 +23,7 @@ interface ShippingAddressFormProps {
   hostedCountryStatePickers?: boolean;
   onOpenCountryPicker?: () => void;
   onOpenStatePicker?: () => void;
+  onOpenCodePicker?: PhoneFieldProps['onOpenCodePicker'];
   onFieldFocus?: TextInputProps['onFocus'];
 }
 
@@ -34,6 +36,7 @@ export function ShippingAddressForm({
   hostedCountryStatePickers = false,
   onOpenCountryPicker,
   onOpenStatePicker,
+  onOpenCodePicker,
   onFieldFocus,
 }: ShippingAddressFormProps) {
   return (
@@ -81,16 +84,15 @@ export function ShippingAddressForm({
         onFieldFocus={onFieldFocus}
       />
 
-      <AppInput
+      <PhoneField
         tone={tone}
         label="Phone Number *"
         value={value.phone}
-        onChangeText={(text) => onChange('phone', text)}
-        placeholder="Phone number"
-        keyboardType="phone-pad"
-        autoCorrect={false}
+        onChange={(phone) => onChange('phone', phone)}
+        country={value.countryCode || value.country}
         error={errors.phone}
         onFocus={onFieldFocus}
+        onOpenCodePicker={onOpenCodePicker}
       />
     </View>
   );

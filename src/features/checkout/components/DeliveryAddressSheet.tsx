@@ -1,3 +1,5 @@
+import { completePhone, PHONE_ERROR } from '../../../utils/phoneNumber';
+import { PhoneField } from '../../../components/forms/PhoneField';
 import { omitKeys, setAddressField } from '../../../utils/geoFields';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -33,7 +35,6 @@ import {
 } from '../types/deliveryAddress';
 import {
   formatDeliveryAddressLine,
-  isUsablePhone,
   validateSavedAddressForm,
 } from '../utils/deliveryAddressDisplay';
 
@@ -196,15 +197,16 @@ export function DeliveryAddressSheet({
     user?.moNumber ||
     ''
   ).trim();
-  const needsPhone = Boolean(selectedAddress) && !isUsablePhone(knownPhone);
-  const phoneIsValid = isUsablePhone(phoneInput);
+  const phoneCountry = selectedAddress?.countryCode || selectedAddress?.country;
+  const needsPhone = Boolean(selectedAddress) && !completePhone(knownPhone, phoneCountry);
+  const phoneIsValid = completePhone(phoneInput, phoneCountry);
 
   const handleUseAddress = async () => {
     if (!selectedAddress || (needsPhone && !phoneIsValid)) {
       return;
     }
 
-    const phone = needsPhone ? phoneInput.trim() : knownPhone;
+    const phone = needsPhone ? completePhone(phoneInput, phoneCountry) : knownPhone;
     const address = phone ? { ...selectedAddress, phone, moNumber: phone } : selectedAddress;
     await selectAddress(address);
     await onSelectAddress(address);
@@ -348,14 +350,12 @@ export function DeliveryAddressSheet({
                 </View>
 
                 {needsPhone ? (
-                  <AppInput
+                  <PhoneField
                     label="Phone number for delivery *"
                     value={phoneInput}
-                    onChangeText={setPhoneInput}
-                    placeholder="Phone number"
-                    keyboardType="phone-pad"
-                    autoCorrect={false}
-                    error={phoneInput && !phoneIsValid ? 'Enter a valid phone number.' : undefined}
+                    onChange={setPhoneInput}
+                    country={selectedAddress?.countryCode || selectedAddress?.country}
+                    error={phoneInput && !phoneIsValid ? PHONE_ERROR : undefined}
                   />
                 ) : null}
 
