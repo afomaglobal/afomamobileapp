@@ -44,7 +44,7 @@ function formatAccountLoadError(err: unknown): string {
 export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | null) {
   const { refreshSession, user: authUser } = useAuth();
   const accessToken = authUser?.accessToken?.trim() || cachedUser?.accessToken?.trim() || '';
-  const savedPhoneRef = useRef(cachedUser?.phone ?? cachedUser?.moNumber);
+  const savedRef = useRef(cachedUser ? accountDetailsFormFromCachedUser(cachedUser) : undefined);
   const [values, setValues] = useState<AccountDetailsFormValues>(() =>
     cachedUser ? accountDetailsFormFromCachedUser(cachedUser) : emptyAccountDetailsFormValues(),
   );
@@ -87,7 +87,7 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
         }
       }
       const loaded = accountDetailsFormFromProfile(profile, cachedUser);
-      savedPhoneRef.current = loaded.phone;
+      savedRef.current = loaded;
       setValues(loaded);
     } catch (err) {
       const isAuthFailure =
@@ -106,7 +106,7 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
           await sleep(200);
           const profile = await fetchProfile();
           const loaded = accountDetailsFormFromProfile(profile, cachedUser);
-          savedPhoneRef.current = loaded.phone;
+          savedRef.current = loaded;
           setValues(loaded);
           return;
         } catch (retryErr) {
@@ -167,7 +167,7 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
       return false;
     }
 
-    const validationErrors = validateAccountDetailsForm(values, savedPhoneRef.current);
+    const validationErrors = validateAccountDetailsForm(values, savedRef.current, cachedUser?.userRole);
     setFieldErrors(validationErrors);
     setSaveError(null);
     setSaveSuccessMessage(null);
@@ -186,7 +186,8 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
       await updateStoredProfile(storedProfile);
       await refreshSession();
 
-      setValues(accountDetailsFormFromProfile(response, storedProfile));
+      savedRef.current = accountDetailsFormFromProfile(response, storedProfile);
+      setValues(savedRef.current);
       setSaveSuccessMessage('Account details updated successfully.');
       return true;
     } catch (err) {

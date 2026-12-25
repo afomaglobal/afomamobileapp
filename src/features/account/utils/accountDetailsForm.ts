@@ -158,12 +158,39 @@ function isValidDobInput(value: string): boolean {
   return !Number.isNaN(date.getTime());
 }
 
-/** Profile fields required for save; mailing address optional (App Store 5.1.1(v), checkout collects shipping). */
+const ADDRESS_FIELDS = ['country', 'state', 'city', 'streetAddress', 'zipCode'] as const;
+const ADDRESS_ERRORS: Record<(typeof ADDRESS_FIELDS)[number], string> = {
+  country: 'Choose a country',
+  state: 'Choose your state',
+  city: 'Enter your city',
+  streetAddress: 'Enter your street address',
+  zipCode: 'Enter your postcode',
+};
+
+/**
+ * The address may be left empty (App Store 5.1.1(v), checkout collects shipping), but a buyer who
+ * adds or changes one gives all of it, same as web. The country alone is not an address: sign-up
+ * saves it. An older incomplete address doesn't stop someone changing only their name.
+ */
+function addressErrors(
+  values: AccountDetailsFormValues,
+  saved?: Partial<AccountDetailsFormValues>,
+): AccountDetailsFormErrors {
+  const started = ADDRESS_FIELDS.some((field) => field !== 'country' && values[field].trim());
+  const changed = ADDRESS_FIELDS.some((field) => values[field].trim() !== (saved?.[field] ?? '').trim());
+  if (!started || !changed) return {};
+  return Object.fromEntries(
+    ADDRESS_FIELDS.filter((field) => !values[field].trim()).map((field) => [field, ADDRESS_ERRORS[field]]),
+  );
+}
+
+/** `saved`: what the form was filled with. An affiliate's address stays optional, same as web. */
 export function validateAccountDetailsForm(
   values: AccountDetailsFormValues,
-  savedPhone?: string,
+  saved?: Partial<AccountDetailsFormValues>,
+  userRole?: string,
 ): AccountDetailsFormErrors {
-  const errors: AccountDetailsFormErrors = {};
+  const errors: AccountDetailsFormErrors = userRole === 'affiliate' ? {} : addressErrors(values, saved);
 
   if (!values.firstName.trim()) {
     errors.firstName = 'Required';
@@ -179,7 +206,7 @@ export function validateAccountDetailsForm(
     errors.email = 'Invalid email address';
   }
 
-  const phoneError = optionalPhoneError(values.phone, values.countryCode || values.country, savedPhone);
+  const phoneError = optionalPhoneError(values.phone, values.countryCode || values.country, saved?.phone);
   if (phoneError) {
     errors.phone = phoneError;
   }

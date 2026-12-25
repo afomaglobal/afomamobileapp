@@ -196,7 +196,7 @@ export function AccountDetailsScreen(_props: Props) {
           Checkout asks for delivery details when you place an order.
           {user?.userRole === 'affiliate'
             ? " You are paid in your country's currency. If you change it, update your payout account too."
-            : ''}
+            : ' If you add an address, fill in every field.'}
         </AppText>
         <View style={styles.fields}>
           <CountryStateFields
