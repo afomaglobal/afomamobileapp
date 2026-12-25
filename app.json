@@ -88,6 +88,11 @@
               "scheme": "https",
               "host": "afomamarketplace.com",
               "pathPrefix": "/shop/"
+            },
+            {
+              "scheme": "https",
+              "host": "afomamarketplace.com",
+              "pathPrefix": "/s/"
             }
           ],
           "category": [

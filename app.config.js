@@ -24,6 +24,7 @@ const linkFilters = (host) => [
     data: [
       { scheme: 'https', host, pathPrefix: '/product/' },
       { scheme: 'https', host, pathPrefix: '/shop/' },
+      { scheme: 'https', host, pathPrefix: '/s/' },
     ],
     category: ['BROWSABLE', 'DEFAULT'],
   },

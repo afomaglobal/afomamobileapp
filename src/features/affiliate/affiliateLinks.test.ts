@@ -25,14 +25,17 @@ const { apiClient } = require('../../services/api/client') as typeof import('../
 const { registerSeller } = require('../auth/api/registrationApi') as typeof import('../auth/api/registrationApi');
 const { sanitizeAdminCommissionRateInput } = require('../admin/settings/utils/adminCommissionRateInput') as typeof import('../admin/settings/utils/adminCommissionRateInput');
 const { validateAdminCommissionRateValue } = require('../admin/settings/utils/adminSettingsContent') as typeof import('../admin/settings/utils/adminSettingsContent');
-const { fetchAffiliateLinks } = require('./api/affiliateApi') as typeof import('./api/affiliateApi');
-const { affiliateCodeInUrl, affiliateUrl, loadAffiliate, lookUpAffiliate, rememberAffiliateFromUrl } =
+const { fetchAffiliateLinks, fetchShortLink } = require('./api/affiliateApi') as typeof import('./api/affiliateApi');
+const { affiliateCodeInUrl, affiliateUrl, fullLink, loadAffiliate, lookUpAffiliate, rememberAffiliateFromUrl, shortCodeInUrl } =
   require('./utils/affiliateLink') as typeof import('./utils/affiliateLink');
+
+const { linkToShare } = require('../products/utils/shareProduct') as typeof import('../products/utils/shareProduct');
 
 const SITE = affiliateUrl('/', 'NGOZI')!.replace('/?ref=NGOZI', '');
 const CODES: Record<string, string> = { NGOZI: 'Ngozi', BOLA: 'Bola' };
 let sent: Array<{ method?: string; url?: string; body?: unknown }> = [];
 let down = false;
+let short: unknown;
 let refusal: { status: number; data: unknown } | undefined;
 apiClient.interceptors.request.clear(); // reads the phone's sign-in
 apiClient.defaults.adapter = async (config) => {
@@ -40,6 +43,8 @@ apiClient.defaults.adapter = async (config) => {
   const code = config.url?.match(/^\/affiliates\/code\/(.+)$/)?.[1];
   const answer = down
     ? { status: 500, data: {} }
+    : config.url?.includes('/short') && !refusal
+    ? { status: short ? 200 : 404, data: short ?? {} }
     : refusal ?? (code && !CODES[code] ? { status: 404, data: { message: 'No affiliate' } } : { status: 200, data: code ? { code, firstName: CODES[code] } : {} });
   const response = { ...answer, statusText: '', headers: {}, config };
   if (answer.status >= 400) throw Object.assign(new Error('failed'), { isAxiosError: true, config, response });
@@ -49,6 +54,7 @@ beforeEach(() => {
   saved.clear();
   sent = [];
   down = false;
+  short = undefined;
   refusal = undefined;
 });
 
@@ -121,4 +127,47 @@ test('admin rates: sales up to 9%, subscriptions up to 50%', () => {
   assert.equal(sanitizeAdminCommissionRateInput('80', 'affiliate-seller-commission'), '50');
   assert.match(String(validateAdminCommissionRateValue(10, 'affiliate-commission')), /0 and 9%/);
   assert.equal(validateAdminCommissionRateValue(50, 'affiliate-seller-commission'), null);
+});
+
+test('a short link is known by its address', () => {
+  for (const url of ['/s/x7kq2mz', '/s/X7KQ2MZ/', '/s/x7kq2mz?fbclid=1']) assert.equal(shortCodeInUrl(SITE + url), 'x7kq2mz', url);
+  for (const url of [null, '', `${SITE}/shop/x7kq2mz`, `${SITE}/s/`, `${SITE}/s/x7kq2mz/more`, 'https://example.com/s/x7kq2mz', 'afoma://s/x7kq2mz']) assert.equal(shortCodeInUrl(url), null, String(url));
+});
+
+test('opening a short link: goes to the page, remembers the affiliate, and counts once', async () => {
+  short = { path: '/product/mug', affiliateCode: 'NGOZI' };
+  const [page, again] = await Promise.all([fullLink(`${SITE}/s/x7kq2ma`), fullLink(`${SITE}/s/x7kq2ma`)]);
+  assert.deepEqual([page, again], [`${SITE}/product/mug?ref=NGOZI`, `${SITE}/product/mug?ref=NGOZI`]);
+  assert.equal(sent.length, 1);
+  await rememberAffiliateFromUrl(page);
+  assert.equal((await loadAffiliate())?.code, 'NGOZI');
+});
+
+test('a short link of an affiliate who lost their approval, an unknown one, and any other link', async () => {
+  short = { path: '/shop/ada', affiliateCode: null };
+  assert.equal(await fullLink(`${SITE}/s/x7kq2mb`), `${SITE}/shop/ada`);
+  short = undefined;
+  assert.equal(await fullLink(`${SITE}/s/x7kq2mc`), null);
+  assert.equal(await fullLink('afoma://cart'), 'afoma://cart');
+  assert.equal(await fullLink(null), null);
+  assert.equal(sent.length, 2);
+});
+
+test('sharing: affiliates share their short link, everyone else the address', async () => {
+  const page = `${SITE}/product/mug`;
+  short = { code: 'x7kq2mz', clicks: 2 };
+  assert.equal(await linkToShare(page, true), `${SITE}/s/x7kq2mz`);
+  assert.deepEqual(sent[0], { method: 'post', url: '/affiliates/me/short-links', body: { path: '/product/mug' } });
+  assert.equal(await linkToShare(page), page);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(await fetchShortLink(`${page}?ref=BOLA#top`), { link: `${SITE}/s/x7kq2mz`, clicks: 2 });
+});
+
+test("sharing: not approved shares the address; when it can't be made, that is said", async () => {
+  const page = `${SITE}/product/mug`;
+  refusal = { status: 403, data: { code: 'AFFILIATE_NOT_APPROVED' } };
+  assert.equal(await linkToShare(page, true), page);
+  refusal = undefined;
+  down = true;
+  await assert.rejects(linkToShare(page, true));
 });

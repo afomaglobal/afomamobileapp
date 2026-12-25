@@ -30,6 +30,7 @@ import { ShopHero } from '../components/ShopHero';
 import { ShopReviewsList } from '../components/ShopReviewsList';
 import { ShopScreenSkeleton } from '../components/ShopScreenSkeleton';
 import { ShopTabBar } from '../components/ShopTabBar';
+import { useAuth } from '../../auth/hooks/useAuth';
 import { promptShopShare } from '../../products/utils/shareProduct';
 import { useShopScreen, type ShopTab } from '../hooks/useShopScreen';
 import { getSellerStoreTitle } from '../utils/sellerDisplay';
@@ -64,6 +65,7 @@ export function SellerShopScreen({ route, navigation }: Props) {
     loadMoreProducts,
   } = useShopScreen(slug);
 
+  const { user } = useAuth();
   const sellerId = seller._id;
   const [followerCount, setFollowerCount] = useState<number | null>(null);
   useEffect(() => {
@@ -124,8 +126,9 @@ export function SellerShopScreen({ route, navigation }: Props) {
     promptShopShare({
       title: getSellerStoreTitle(seller),
       url: shareUrl,
+      isAffiliate: user?.userRole === 'affiliate',
     });
-  }, [seller, slug]);
+  }, [seller, slug, user?.userRole]);
 
   const refreshControl = (
     <RefreshControl refreshing={isRefreshing} onRefresh={() => void retry()} tintColor={colors.primary} />

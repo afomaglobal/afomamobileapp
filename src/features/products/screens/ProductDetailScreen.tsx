@@ -403,8 +403,9 @@ export function ProductDetailScreen({ route, navigation }: Props) {
     promptProductShare({
       title: getProductDisplayName(product),
       url: shareUrl,
+      isAffiliate: user?.userRole === 'affiliate',
     });
-  }, [product]);
+  }, [product, user?.userRole]);
 
   const { reportListing, reportReview } = useContentReport({
     isAuthenticated,

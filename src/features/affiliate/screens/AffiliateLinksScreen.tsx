@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Platform, RefreshControl, ScrollView, Share, StyleSheet, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -8,6 +8,7 @@ import { AppButton } from '../../../components/ui/AppButton';
 import { AppInput } from '../../../components/ui/AppInput';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../design-system';
+import { fetchShortLink } from '../api/affiliateApi';
 import { useMyAffiliate } from '../hooks/useMyAffiliate';
 import { affiliateUrl } from '../utils/affiliateLink';
 
@@ -48,6 +49,25 @@ function LinkCard({ title, note, link }: { title: string; note?: string; link: s
   );
 }
 
+/** Short link to a product or shop, asked when the typing stops. Until then, or without one, the long link works. */
+function useShortLink(pageLink: string | null) {
+  const [answer, setAnswer] = useState<{ pageLink: string; link: string; clicks: number } | null>(null);
+  useEffect(() => {
+    if (!pageLink) return undefined;
+    let current = true;
+    const timer = setTimeout(() => {
+      fetchShortLink(pageLink)
+        .then((short) => current && short && setAnswer({ pageLink, ...short }))
+        .catch(() => undefined);
+    }, 400);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [pageLink]);
+  return answer?.pageLink === pageLink ? answer : null;
+}
+
 /** The affiliate's own link, and links to any product or shop (web: /affiliate/links). */
 export function AffiliateLinksScreen() {
   const insets = useSafeAreaInsets();
@@ -57,6 +77,7 @@ export function AffiliateLinksScreen() {
   const code = data?.code;
   const { sale = 0, shop = 0 } = data?.rates ?? {};
   const pageLink = code ? affiliateUrl(address, code) : null;
+  const short = useShortLink(pageLink);
 
   return (
     <ScrollView
@@ -101,7 +122,13 @@ export function AffiliateLinksScreen() {
             autoCapitalize="none"
             autoCorrect={false}
           />
-          {pageLink ? <LinkCard title="Your link to this page" link={pageLink} /> : null}
+          {pageLink ? (
+            <LinkCard
+              title="Your link to this page"
+              note={short?.clicks ? `Opened ${short.clicks} ${short.clicks === 1 ? 'time' : 'times'}.` : undefined}
+              link={short?.link ?? pageLink}
+            />
+          ) : null}
         </>
       ) : null}
     </ScrollView>

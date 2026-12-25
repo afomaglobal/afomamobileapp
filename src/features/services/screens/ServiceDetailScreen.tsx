@@ -644,9 +644,11 @@ export function ServiceDetailScreen({ navigation, route }: Props) {
 
       url: shareUrl,
 
+      isAffiliate: user?.userRole === 'affiliate',
+
     });
 
-  }, [service]);
+  }, [service, user?.userRole]);
 
 
 
