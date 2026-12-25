@@ -30,3 +30,7 @@ export function applyCustomerOrderSessionPatch<T extends OrderSummary>(
 export function peekCustomerOrderSessionPatches(): Map<string, Partial<OrderSummary>> {
   return new Map(sessionPatches);
 }
+
+export function clearCustomerOrderSessionPatch(orderId: string): void {
+  sessionPatches.delete(orderId);
+}

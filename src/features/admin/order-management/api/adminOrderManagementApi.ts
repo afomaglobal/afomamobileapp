@@ -1,8 +1,4 @@
-import { apiDelete, apiGet, apiPut } from '../../../../services/api/request';
-import type {
-  AdminLineFulfillmentMutationValue,
-  AdminOrderStatusMutationValue,
-} from '../types/adminOrderOperations';
+import { apiDelete, apiGet } from '../../../../services/api/request';
 import type {
   AdminOrderDetail,
   AdminOrderListItem,
@@ -60,33 +56,6 @@ export async function getAdminOrderById(orderId: string): Promise<AdminOrderDeta
     `/orders/${encodeURIComponent(orderId)}`,
     undefined,
     'Failed to load order',
-  );
-}
-
-/** PUT /orders/update/status/{orderId} */
-export async function updateAdminOrderStatus(
-  orderId: string,
-  status: AdminOrderStatusMutationValue | string,
-): Promise<void> {
-  await apiPut<void>(
-    `/orders/update/status/${encodeURIComponent(orderId)}`,
-    { status },
-    undefined,
-    'Failed to update order status',
-  );
-}
-
-/** PUT /orders/{orderId}/products/{productId}/shipping */
-export async function updateAdminOrderLineShippingStatus(
-  orderId: string,
-  productId: string,
-  shippingStatus: AdminLineFulfillmentMutationValue | string,
-): Promise<void> {
-  await apiPut<void>(
-    `/orders/${encodeURIComponent(orderId)}/products/${encodeURIComponent(productId)}/shipping`,
-    { shippingStatus },
-    undefined,
-    'Failed to update fulfillment status',
   );
 }
 

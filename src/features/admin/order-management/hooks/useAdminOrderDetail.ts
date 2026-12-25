@@ -8,6 +8,7 @@ import {
   applyAdminOrderSessionPatch,
   setAdminOrderSessionPatch,
 } from '../state/adminOrderSessionPatch';
+import { toAdminOrderListPatch } from '../utils/adminOrderOperations';
 
 export function useAdminOrderDetail(
   orderId: string | undefined,
@@ -65,8 +66,11 @@ export function useAdminOrderDetail(
           return;
         }
 
-        const merged = applyAdminOrderSessionPatch(response) ?? response;
-        setOrder(merged);
+        // The server's answer is newer than what was remembered. The list still has to hear of a change.
+        if (applyAdminOrderSessionPatch(response) !== response) {
+          setAdminOrderSessionPatch(orderId, toAdminOrderListPatch(response));
+        }
+        setOrder(response);
         hasCachedOrderRef.current = true;
       } catch (err) {
         if (requestVersion !== requestVersionRef.current) {
@@ -101,9 +105,13 @@ export function useAdminOrderDetail(
     await loadOrder('refresh');
   }, [loadOrder]);
 
-  const syncSessionPatch = useCallback(() => {
-    setOrder((current) => applyAdminOrderSessionPatch(current) ?? current);
-  }, []);
+  /** After a change: read the order again, and have the list do the same when it is back on screen. */
+  const reloadChanged = useCallback(async () => {
+    if (orderId) {
+      setAdminOrderSessionPatch(orderId, {});
+    }
+    await loadOrder('refresh');
+  }, [loadOrder, orderId]);
 
   const applyOrderUpdate = useCallback(
     (updatedOrder: AdminOrderDetail) => {
@@ -126,7 +134,7 @@ export function useAdminOrderDetail(
     error,
     isNotFound,
     refresh,
-    syncSessionPatch,
+    reloadChanged,
     applyOrderUpdate,
   };
 }

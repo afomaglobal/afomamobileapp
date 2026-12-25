@@ -1,5 +1,5 @@
 import type { Product } from '../types/product';
-import type { OrderSummary } from '../types/order';
+import type { CustomerOrdersListResponse, OrderSummary } from '../types/order';
 import type { Review } from '../types/review';
 import type { Seller } from '../types/seller';
 import type { SellerProfile } from '../../features/seller/types/sellerProfile';
@@ -8,11 +8,12 @@ import type { ChatSummary } from '../../features/chat/types/chat';
 import type { BellNotification } from '../../features/notifications/types';
 import type { AffiliateCommissionRecord } from '../types/commission';
 
+/** The first page of the buyer's orders, by user. */
 export interface OrdersListCacheEntry {
   orders: OrderSummary[];
   totalOrders: number;
   totalPages: number;
-  currentPage: number;
+  counts?: CustomerOrdersListResponse['counts'];
 }
 
 export interface ShopCacheEntry {
@@ -40,18 +41,12 @@ const ordersListCache = new Map<string, OrdersListCacheEntry>();
 const chatInboxCache = new Map<string, ChatSummary[]>();
 const bellNotificationsCache = new Map<string, BellNotification[]>();
 
-const ORDERS_LIST_CACHE_VERSION = 2;
-
-export function buildOrdersListCacheKey(userId: string, page: number): string {
-  return `${userId}:${page}:v${ORDERS_LIST_CACHE_VERSION}`;
+export function getOrdersListCache(userId: string): OrdersListCacheEntry | undefined {
+  return ordersListCache.get(userId);
 }
 
-export function getOrdersListCache(key: string): OrdersListCacheEntry | undefined {
-  return ordersListCache.get(key);
-}
-
-export function setOrdersListCache(key: string, entry: OrdersListCacheEntry): void {
-  ordersListCache.set(key, entry);
+export function setOrdersListCache(userId: string, entry: OrdersListCacheEntry): void {
+  ordersListCache.set(userId, entry);
 }
 
 export function getChatInboxCache(userId: string): ChatSummary[] | undefined {

@@ -1,6 +1,4 @@
-import { apiGet, apiPost, apiRequest } from '../../../../services/api/request';
-import type { ShipmentDetailsResponse } from '../../../seller/orders/types/sellerOrderShipping';
-import type { GenerateShippingLabelPayload } from '../../../seller/orders/types/sellerOrderShipping';
+import { apiPost } from '../../../../services/api/request';
 
 export interface AdminPayShipmentPayload {
   id: string;
@@ -33,32 +31,5 @@ export async function bookAdminOrderCourier(
     payload,
     undefined,
     "We couldn't tell if it was booked. Check the order again.",
-  );
-}
-
-/** GET /shipping/shipment-details/{shipmentId} */
-export async function getAdminShipmentDetails(
-  shipmentId: string,
-): Promise<ShipmentDetailsResponse> {
-  return apiGet<ShipmentDetailsResponse>(
-    `/shipping/shipment-details/${encodeURIComponent(shipmentId)}`,
-    undefined,
-    'Failed to load shipment details',
-  );
-}
-
-/** POST /shipping/generate-label — returns HTML label markup for NGShipping. */
-export async function generateAdminShippingLabel(
-  payload: GenerateShippingLabelPayload,
-): Promise<string> {
-  return apiRequest<string>(
-    {
-      method: 'POST',
-      url: '/shipping/generate-label',
-      data: payload,
-      responseType: 'text',
-      transformResponse: [(data) => data],
-    },
-    'Failed to generate shipping label',
   );
 }

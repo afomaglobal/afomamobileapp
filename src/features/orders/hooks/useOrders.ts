@@ -1,311 +1,130 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 
-import {
-  buildOrdersListCacheKey,
-  getOrdersListCache,
-  setOrdersListCache,
-  type OrdersListCacheEntry,
-} from '../../../services/cache/screenCache';
 import { getErrorMessage } from '../../../services/api/errors';
 import { getOrdersByUserId } from '../../../services/api/ordersApi';
+import { getOrdersListCache, setOrdersListCache } from '../../../services/cache/screenCache';
 import type { OrderSummary } from '../../../services/types/order';
-import { getOrderListPreviewDebug } from '../utils/orderListDisplay';
+import { clearCustomerOrderSessionPatch, peekCustomerOrderSessionPatches } from '../state/customerOrderSessionPatch';
+import type { OrderCounts, OrderFilter } from '../utils/orderList';
 
-export const ORDERS_PAGE_SIZE = 10;
+const ORDERS_PAGE_SIZE = 10;
+const SEARCH_DEBOUNCE_MS = 300;
 
-type LoadMode = 'initial' | 'page' | 'retry';
-
-interface LoadOrdersOptions {
-  revertPageOnError?: number;
-  /** In-memory snapshot when leaving a page without a cache entry for the target page. */
-  fallbackSnapshot?: OrdersListCacheEntry;
-}
-
-function hydrateOrdersState(userId?: string) {
-  if (!userId) {
-    return {
-      orders: [] as OrderSummary[],
-      totalOrders: 0,
-      totalPages: 1,
-      currentPage: 1,
-      hasLoadedOnce: false,
-      isRefreshing: false,
-    };
-  }
-
-  const cached = getOrdersListCache(buildOrdersListCacheKey(userId, 1));
-  if (!cached) {
-    return {
-      orders: [] as OrderSummary[],
-      totalOrders: 0,
-      totalPages: 1,
-      currentPage: 1,
-      hasLoadedOnce: false,
-      isRefreshing: true,
-    };
-  }
-
-  return {
-    orders: cached.orders,
-    totalOrders: cached.totalOrders,
-    totalPages: cached.totalPages,
-    currentPage: cached.currentPage,
-    hasLoadedOnce: true,
-    isRefreshing: true,
-  };
-}
-
-function applyCacheEntry(entry: OrdersListCacheEntry) {
-  return {
-    orders: entry.orders,
-    totalOrders: entry.totalOrders,
-    totalPages: entry.totalPages,
-    currentPage: entry.currentPage,
-  };
-}
-
+/** The buyer's own orders. The server searches, filters and counts, over all pages. */
 export function useOrders(userId?: string) {
-  const initialState = useMemo(() => hydrateOrdersState(userId), [userId]);
+  const [saved] = useState(() => (userId ? getOrdersListCache(userId) : undefined));
+  const [orders, setOrders] = useState<OrderSummary[]>(saved?.orders ?? []);
+  const [totalOrders, setTotalOrders] = useState(saved?.totalOrders ?? 0);
+  const [totalPages, setTotalPages] = useState(saved?.totalPages ?? 1);
+  const [counts, setCounts] = useState<OrderCounts | undefined>(saved?.counts);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filter, setFilter] = useState<OrderFilter>('all');
+  const [searchInput, setSearchInput] = useState('');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [isLoading, setIsLoading] = useState(Boolean(userId));
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const requestVersionRef = useRef(0);
 
-  const [orders, setOrders] = useState<OrderSummary[]>(initialState.orders);
-  const [totalOrders, setTotalOrders] = useState(initialState.totalOrders);
-  const [totalPages, setTotalPages] = useState(initialState.totalPages);
-  const [currentPage, setCurrentPage] = useState(initialState.currentPage);
-  const [hasLoadedOnce, setHasLoadedOnce] = useState(initialState.hasLoadedOnce);
-  const [isRefreshing, setIsRefreshing] = useState(initialState.isRefreshing);
-  const [isPageLoading, setIsPageLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const timer = setTimeout(() => setSearchTerm(searchInput.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
-  const loadOrders = useCallback(
-    async (page: number, mode: LoadMode, options?: LoadOrdersOptions) => {
-      if (!userId) {
-        setOrders([]);
-        setTotalOrders(0);
-        setTotalPages(1);
-        setCurrentPage(1);
-        setHasLoadedOnce(false);
-        setError(null);
-        setIsRefreshing(false);
-        setIsPageLoading(false);
-        return;
-      }
-
-      const cacheKey = buildOrdersListCacheKey(userId, page);
-      const cachedEntry = getOrdersListCache(cacheKey);
-      const requestVersion = requestVersionRef.current + 1;
-      requestVersionRef.current = requestVersion;
-
-      if (mode === 'page') {
-        setIsPageLoading(true);
-        setCurrentPage(page);
-        if (cachedEntry) {
-          const next = applyCacheEntry(cachedEntry);
-          setOrders(next.orders);
-          setTotalOrders(next.totalOrders);
-          setTotalPages(next.totalPages);
-          setCurrentPage(next.currentPage);
-          setHasLoadedOnce(true);
-        } else {
-          setOrders([]);
-        }
-      } else if (cachedEntry) {
-        const next = applyCacheEntry(cachedEntry);
-        setOrders(next.orders);
-        setTotalOrders(next.totalOrders);
-        setTotalPages(next.totalPages);
-        setCurrentPage(next.currentPage);
-        setHasLoadedOnce(true);
-        setIsRefreshing(true);
-      } else {
-        setIsRefreshing(true);
-      }
-
+  const loadPage = useCallback(
+    async (page: number) => {
+      if (!userId) return;
+      const requestVersion = ++requestVersionRef.current;
+      const isCurrent = () => requestVersion === requestVersionRef.current;
+      setIsLoading(true);
       setError(null);
-
       try {
-        const response = await getOrdersByUserId(userId, {
-          page,
-          limit: ORDERS_PAGE_SIZE,
-        });
-
-        if (requestVersion !== requestVersionRef.current) {
-          return;
-        }
-
-        const nextOrders = Array.isArray(response.orders) ? response.orders : [];
-        const nextTotalOrders = response.totalOrders ?? nextOrders.length;
-        const nextTotalPages = Math.max(
-          1,
-          response.totalPages ?? Math.ceil(nextTotalOrders / ORDERS_PAGE_SIZE),
-        );
-        const resolvedPage = Math.min(page, nextTotalPages);
-        const entry = {
-          orders: nextOrders,
-          totalOrders: nextTotalOrders,
-          totalPages: nextTotalPages,
-          currentPage: resolvedPage,
-        };
-
-        setOrdersListCache(buildOrdersListCacheKey(userId, resolvedPage), entry);
-        setOrders(nextOrders);
-        setTotalOrders(nextTotalOrders);
-        setTotalPages(nextTotalPages);
-        setCurrentPage(resolvedPage);
-        setHasLoadedOnce(true);
-        setError(null);
-
-        if (__DEV__ && nextOrders[0]) {
-          console.log('[useOrders] list preview path', {
-            userId,
-            page: resolvedPage,
-            orderCount: nextOrders.length,
-            sample: getOrderListPreviewDebug(nextOrders[0]),
+        const load = (wanted: number) =>
+          getOrdersByUserId(userId, {
+            page: wanted,
+            limit: ORDERS_PAGE_SIZE,
+            summary: 1,
+            group: filter === 'all' ? undefined : filter,
+            search: searchTerm || undefined,
           });
+        let shownPage = page;
+        let response = await load(page);
+        const lastPage = Math.max(1, response.totalPages ?? 1);
+        if (page > lastPage) {
+          shownPage = lastPage;
+          response = await load(lastPage);
         }
-      } catch (err) {
-        if (requestVersion !== requestVersionRef.current) {
-          return;
-        }
+        if (!isCurrent()) return;
 
-        const message = getErrorMessage(err, 'Failed to load orders');
-
-        if (mode === 'page') {
-          if (cachedEntry) {
-            const next = applyCacheEntry(cachedEntry);
-            setOrders(next.orders);
-            setTotalOrders(next.totalOrders);
-            setTotalPages(next.totalPages);
-            setCurrentPage(next.currentPage);
-            setHasLoadedOnce(true);
-          } else if (options?.revertPageOnError != null) {
-            const revertPage = options.revertPageOnError;
-            setCurrentPage(revertPage);
-
-            const cachedPrevious = getOrdersListCache(
-              buildOrdersListCacheKey(userId, revertPage),
-            );
-            const restoreEntry =
-              cachedPrevious ??
-              (options.fallbackSnapshot?.currentPage === revertPage
-                ? options.fallbackSnapshot
-                : undefined);
-
-            if (restoreEntry) {
-              const next = applyCacheEntry(restoreEntry);
-              setOrders(next.orders);
-              setTotalOrders(next.totalOrders);
-              setTotalPages(next.totalPages);
-              setCurrentPage(next.currentPage);
-              setHasLoadedOnce(true);
-            }
-          }
-
-          setError(message);
-          return;
-        }
-
-        const fallbackEntry = cachedEntry ?? getOrdersListCache(cacheKey);
-        if (fallbackEntry?.orders.length) {
-          const next = applyCacheEntry(fallbackEntry);
-          setOrders(next.orders);
-          setTotalOrders(next.totalOrders);
-          setTotalPages(next.totalPages);
-          setCurrentPage(next.currentPage);
-          setHasLoadedOnce(true);
-          setError(getErrorMessage(err, 'Unable to refresh orders. Showing saved results.'));
-          return;
-        }
-
-        setError(message);
+        const entry = {
+          orders: Array.isArray(response.orders) ? response.orders : [],
+          totalOrders: response.totalOrders ?? 0,
+          totalPages: Math.max(1, response.totalPages ?? 1),
+          counts: response.counts,
+        };
+        // The server's answer is newer than what was remembered from earlier changes.
+        entry.orders.forEach((order) => order._id && clearCustomerOrderSessionPatch(order._id));
+        setOrders(entry.orders);
+        setTotalOrders(entry.totalOrders);
+        setTotalPages(entry.totalPages);
+        setCounts(entry.counts);
+        setCurrentPage(shownPage);
+        if (shownPage === 1 && filter === 'all' && !searchTerm) setOrdersListCache(userId, entry);
+      } catch (problem) {
+        if (isCurrent()) setError(getErrorMessage(problem, 'Failed to load orders'));
       } finally {
-        if (requestVersion === requestVersionRef.current) {
+        if (isCurrent()) {
+          setIsLoading(false);
           setIsRefreshing(false);
-          setIsPageLoading(false);
         }
       }
     },
-    [userId],
+    [filter, searchTerm, userId],
   );
 
   useEffect(() => {
-    if (!userId) {
-      setOrders([]);
-      setTotalOrders(0);
-      setTotalPages(1);
-      setCurrentPage(1);
-      setHasLoadedOnce(false);
-      setError(null);
-      setIsRefreshing(false);
-      setIsPageLoading(false);
-      return;
-    }
+    void loadPage(1);
+  }, [loadPage]);
 
-    const nextState = hydrateOrdersState(userId);
-    setOrders(nextState.orders);
-    setTotalOrders(nextState.totalOrders);
-    setTotalPages(nextState.totalPages);
-    setCurrentPage(nextState.currentPage);
-    setHasLoadedOnce(nextState.hasLoadedOnce);
-    setIsRefreshing(nextState.isRefreshing);
-    setError(null);
-    void loadOrders(1, 'initial');
-  }, [loadOrders, userId]);
-
-  const buildPageSnapshot = useCallback(
-    (): OrdersListCacheEntry => ({
-      orders,
-      totalOrders,
-      totalPages,
-      currentPage,
-    }),
-    [currentPage, orders, totalOrders, totalPages],
+  // After a change on the order's page: show it at once, then load the list with its new counts.
+  const reloadRef = useRef(() => {});
+  reloadRef.current = () => void loadPage(currentPage);
+  useFocusEffect(
+    useCallback(() => {
+      const patches = peekCustomerOrderSessionPatches();
+      if (!patches.size) return;
+      setOrders((now) =>
+        now.map((order) => {
+          const patch = patches.get(order._id ?? '');
+          return patch ? { ...order, ...patch, stage: undefined } : order;
+        }),
+      );
+      reloadRef.current();
+    }, []),
   );
-
-  const goToPreviousPage = useCallback(() => {
-    if (currentPage <= 1 || isPageLoading) {
-      return;
-    }
-
-    const targetPage = currentPage - 1;
-    void loadOrders(targetPage, 'page', {
-      revertPageOnError: currentPage,
-      fallbackSnapshot: buildPageSnapshot(),
-    });
-  }, [buildPageSnapshot, currentPage, isPageLoading, loadOrders]);
-
-  const goToNextPage = useCallback(() => {
-    if (currentPage >= totalPages || isPageLoading) {
-      return;
-    }
-
-    const targetPage = currentPage + 1;
-    void loadOrders(targetPage, 'page', {
-      revertPageOnError: currentPage,
-      fallbackSnapshot: buildPageSnapshot(),
-    });
-  }, [buildPageSnapshot, currentPage, isPageLoading, loadOrders, totalPages]);
-
-  const retry = useCallback(() => {
-    void loadOrders(currentPage, 'retry');
-  }, [currentPage, loadOrders]);
-
-  const isLoading = isRefreshing && orders.length === 0 && !isPageLoading;
 
   return {
     orders,
     totalOrders,
     totalPages,
     currentPage,
-    hasLoadedOnce,
+    counts,
+    filter,
+    setFilter,
+    searchInput,
+    setSearchInput,
+    hasActiveFilters: Boolean(searchTerm) || filter !== 'all',
     isLoading,
-    isRefreshing: isRefreshing && orders.length > 0,
-    isPageLoading,
+    isRefreshing,
     error,
-    retry,
-    goToPreviousPage,
-    goToNextPage,
-    canGoPrevious: currentPage > 1 && !isPageLoading,
-    canGoNext: currentPage < totalPages && !isPageLoading,
+    refresh: () => {
+      setIsRefreshing(true);
+      void loadPage(currentPage);
+    },
+    goToPreviousPage: () => void loadPage(currentPage - 1),
+    goToNextPage: () => void loadPage(currentPage + 1),
+    canGoPrevious: currentPage > 1 && !isLoading,
+    canGoNext: currentPage < totalPages && !isLoading,
   };
 }

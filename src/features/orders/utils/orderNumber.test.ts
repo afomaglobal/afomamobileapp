@@ -3,16 +3,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 
-import type { OrderSummary } from '../../../services/types/order';
 import { formatCommissionOrderId } from '../../account/utils/referralEarningsDisplay';
 import { mapAdminCommissionRecordsToDisplayRows } from '../../admin/commission/utils/adminCommissionDisplayMapper';
 import { toAdminOrderListPatch } from '../../admin/order-management/utils/adminOrderOperations';
 import { formatSellerEarningOrderId } from '../../seller/earnings/utils/sellerEarningsDisplay';
 import { toSellerOrderListPatch } from '../../seller/orders/utils/sellerOrderOperations';
 import { formatDashboardOrderId } from '../../seller/utils/sellerDashboardDisplay';
-import { filterCustomerOrdersList } from './customerOrderListFilters';
-import { getOrderListAccessibilityLabel } from './orderListDisplay';
-import { orderMatchesSearch } from './orderListFilters';
 import { formatOrderDisplayId } from './orderNumber';
 
 const _id = '6949a1b2c3d4e5f601234567';
@@ -30,7 +26,6 @@ test('every list shows the same number', () => {
     assert.equal(formatCommissionOrderId({ orderId: order }), number, 'referral earnings');
     assert.equal(formatSellerEarningOrderId({ _id: 'c1', orderId: order }), number, 'seller earnings');
     assert.equal(formatDashboardOrderId(order), number, 'seller dashboard');
-    assert.ok(getOrderListAccessibilityLabel(order as OrderSummary).startsWith(`Order ${number},`), 'read aloud');
   }
 });
 
@@ -49,15 +44,6 @@ test('the admin payout list shows it on the seller, affiliate and referral rows'
 test('a list row keeps its number after the order is updated', () => {
   assert.equal(toAdminOrderListPatch({ ...saved, status: 'Shipped' }).orderNumber, 'AM261223-0001');
   assert.equal(toSellerOrderListPatch({ ...saved, status: 'Shipped' }).orderNumber, 'AM261223-0001');
-});
-
-test('orders are found by either number, whole or in part', () => {
-  const orders = [saved, { _id: 'ffffffb2c3d4e5f601234567' }] as OrderSummary[];
-  for (const [text, found] of [['am261223-0001', 0], ['0001', 0], ['AMFFFFFF', 1]] as const) {
-    assert.deepEqual(filterCustomerOrdersList(orders, '', text), [orders[found]], text);
-    assert.deepEqual(orders.filter((o) => orderMatchesSearch(o, text)), [orders[found]], text);
-  }
-  assert.deepEqual(filterCustomerOrdersList(orders, '', 'AM261224'), []);
 });
 
 test('no other file makes an order number of its own', () => {

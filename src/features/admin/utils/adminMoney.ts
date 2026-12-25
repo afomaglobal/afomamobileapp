@@ -59,11 +59,12 @@ export function adminOrderCadTotals(order: OrderDetail) {
 }
 
 interface LinePricing {
+  unitAmount?: number;
   lineAmount?: number;
   netAmount?: number;
 }
 
-/** An order line total in the seller's currency, after discounts; null when they list in CAD. */
+/** An order line in the seller's currency: unit before any coupon, total after; null when they list in CAD. */
 export function adminOrderLineSeller(line: CartLineItem, order: OrderDetail) {
   // One line at a time: an order can hold sellers with different currencies.
   const single = { ...order, cart: [line] } as unknown as SellerOrderDetail;
@@ -71,7 +72,9 @@ export function adminOrderLineSeller(line: CartLineItem, order: OrderDetail) {
   if (currency === 'CAD') {
     return null;
   }
-  let total = calculateSellerOrderLineTotal(line, single);
+  const full = calculateSellerOrderLineTotal(line, single);
+  let total = full;
+  let unit = full / quantityOf(line);
   const { pricing } = line as CartLineItem & { pricing?: LinePricing };
   const priced = order as OrderDetail & { pricingVersion?: number; orderCurrency?: string };
   if (Number(priced.pricingVersion) === 2 && pricing?.netAmount != null) {
@@ -79,11 +82,12 @@ export function adminOrderLineSeller(line: CartLineItem, order: OrderDetail) {
     const lineAmount = Number(pricing.lineAmount);
     if (code(priced.orderCurrency) === currency) {
       total = net;
+      unit = Number(pricing.unitAmount) || unit;
     } else if (lineAmount > 0) {
       total *= net / lineAmount;
     }
   }
-  return total > 0 ? { total: roundFor(total, currency), currency } : null;
+  return total > 0 ? { unit: roundFor(unit, currency), total: roundFor(total, currency), currency } : null;
 }
 
 /** Items of the order in the sellers' currencies, e.g. "NGN 70,000"; "" when all list in CAD. */

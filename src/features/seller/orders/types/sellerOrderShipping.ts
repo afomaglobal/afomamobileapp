@@ -37,7 +37,6 @@ export interface PickupScheduleDetails {
   date: PickupScheduleDateParts;
   ready_at: PickupScheduleTimeParts;
   ready_until: PickupScheduleTimeParts;
-  pickup_location: string;
   contact_name: string;
   contact_phone_number: {
     number: string;
@@ -78,9 +77,6 @@ export interface SellerPickupFormValues {
   pickupDate: string;
   readyFrom: string;
   readyUntil: string;
-  pickupLocation: string;
   contactName: string;
   contactPhone: string;
 }
-
-export type SellerShippingDocumentKind = 'label' | 'invoice';

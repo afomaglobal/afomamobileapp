@@ -89,7 +89,7 @@ describe('where phones are used', () => {
   });
 
   it('seller: a pickup needs a complete contact number', () => {
-    const pickup = { pickupDate: '2026-12-28', readyFrom: '09:00', readyUntil: '17:00', pickupLocation: 'Front', contactName: 'Sade' };
+    const pickup = { pickupDate: '2026-12-28', readyFrom: '09:00', readyUntil: '17:00', contactName: 'Sade' };
     assert.equal(validatePickupForm({ ...pickup, contactPhone: '+23480312' }), PHONE_ERROR);
     assert.equal(validatePickupForm({ ...pickup, contactPhone: '+2348031234567' }), null);
   });

@@ -44,14 +44,6 @@ export function findSellerShipmentLine(order: SellerOrderDetail): CartLineItem |
   return getSellerOrderLineItems(order).find((line) => lineHasShipmentData(line));
 }
 
-export function hasSellerShipmentOperations(order?: SellerOrderDetail | null): boolean {
-  if (!order) {
-    return false;
-  }
-
-  return Boolean(findSellerShipmentLine(order));
-}
-
 export function carrierUsesIntegratedPickup(carrierName?: string): boolean {
   const normalized = carrierName?.trim();
   return normalized === 'DHL' || normalized === 'Eshipper';
@@ -101,7 +93,7 @@ export function getSellerShipmentContext(order: SellerOrderDetail): SellerShipme
   };
 }
 
-export function emptyPickupFormValues(order?: SellerOrderDetail | null): SellerPickupFormValues {
+export function emptyPickupFormValues(): SellerPickupFormValues {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
 
@@ -109,17 +101,11 @@ export function emptyPickupFormValues(order?: SellerOrderDetail | null): SellerP
   const month = String(tomorrow.getMonth() + 1).padStart(2, '0');
   const day = String(tomorrow.getDate()).padStart(2, '0');
 
-  const contactName = [order?.userInfo?.firstName, order?.userInfo?.lastName]
-    .filter(Boolean)
-    .join(' ')
-    .trim();
-
   return {
     pickupDate: `${year}-${month}-${day}`,
     readyFrom: '09:00',
     readyUntil: '17:00',
-    pickupLocation: order?.userInfo?.streetAddress?.trim() ?? '',
-    contactName,
+    contactName: '',
     contactPhone: '',
   };
 }
@@ -175,8 +161,8 @@ export function validatePickupForm(values: SellerPickupFormValues): string | nul
     return 'Enter a valid ready-until time (HH:MM).';
   }
 
-  if (!values.pickupLocation.trim()) {
-    return 'Pickup location is required.';
+  if (values.readyUntil <= values.readyFrom) {
+    return 'The second time must be later than the first.';
   }
 
   if (!values.contactName.trim()) {
@@ -207,7 +193,6 @@ export function pickupFormToDetails(values: SellerPickupFormValues): PickupSched
     date,
     ready_at: readyAt,
     ready_until: readyUntil,
-    pickup_location: values.pickupLocation.trim(),
     contact_name: values.contactName.trim(),
     contact_phone_number: {
       number: values.contactPhone.trim(),
@@ -228,22 +213,6 @@ export function getFreightcomLabelUrl(
   }
 
   return labels.find((label) => label.url)?.url;
-}
-
-export function getConsignmentDocument(
-  line: CartLineItem,
-  kind: 'label' | 'invoice',
-): string | undefined {
-  const consignment = getConsignment(line)?.[0];
-  if (!consignment) {
-    return undefined;
-  }
-
-  if (kind === 'invoice') {
-    return consignment.extra_label?.trim() || undefined;
-  }
-
-  return consignment.label?.trim() || undefined;
 }
 
 export { getSellerOrderLineItems };

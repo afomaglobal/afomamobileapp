@@ -42,25 +42,6 @@ export function formatOrderDateShort(createdAt?: string): string {
   });
 }
 
-export function formatOrderPlacedDateTime(createdAt?: string): string {
-  if (!createdAt) {
-    return '—';
-  }
-
-  const date = new Date(createdAt);
-  if (Number.isNaN(date.getTime())) {
-    return '—';
-  }
-
-  return date.toLocaleString('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
-
 export function getOrderTotal(order: OrderSummary): number | undefined {
   if (order.totalAmount != null && order.totalAmount !== '') {
     const total = Number(order.totalAmount);
@@ -116,123 +97,10 @@ export function getOrderRouteId(order: OrderSummary): string | undefined {
   return order._id;
 }
 
-export function formatShippingAddressLines(userInfo?: OrderUserInfo): string[] {
-  if (!userInfo) {
-    return ['Not added'];
-  }
-
-  const firstName = userInfo.firstName ?? userInfo.fname;
-  const lastName = userInfo.lastName ?? userInfo.lname;
-  const name = [firstName, lastName].filter(Boolean).join(' ').trim();
-
-  const lines = [
-    name || undefined,
-    userInfo.streetAddress?.trim() || undefined,
-    [userInfo.city, userInfo.state, userInfo.ZipCode ?? userInfo.zipcode]
-      .filter(Boolean)
-      .join(', ') || undefined,
-    userInfo.country?.trim() || undefined,
-  ].filter((line): line is string => Boolean(line));
-
-  return lines.length > 0 ? lines : ['Not added'];
-}
-
 export function getOrderDetailRouteId(order: OrderDetail): string | undefined {
   return order._id;
 }
 
-export const ORDER_CANCEL_WINDOW_MS = 24 * 60 * 60 * 1000;
-
-type CustomerCancelOrderInput = Pick<OrderSummary, 'status' | 'createdAt'> & {
-  cart?: CartLineItem[];
-};
-
-export function isOrderWithinCancelWindow(createdAt?: string, now = Date.now()): boolean {
-  if (!createdAt) {
-    return false;
-  }
-
-  const createdTime = new Date(createdAt).getTime();
-  if (Number.isNaN(createdTime)) {
-    return false;
-  }
-
-  return now - createdTime <= ORDER_CANCEL_WINDOW_MS;
-}
-
-function hasDispatchedOrderLine(cart?: CartLineItem[]): boolean {
-  if (!Array.isArray(cart)) {
-    return false;
-  }
-
-  return cart.some((line) => {
-    const shippingStatus = line.productData?.shippingStatus?.trim();
-    return shippingStatus === 'Dispatch' || shippingStatus === 'Dispatched';
-  });
-}
-
-function hasCancelledOrderLine(cart?: CartLineItem[]): boolean {
-  if (!Array.isArray(cart)) {
-    return false;
-  }
-
-  return cart.some((line) => line.productData?.shippingStatus === 'Cancelled');
-}
-
-/**
- * Customer cancel rules traced from web + backend cancel-shipment:
- * - Web UI disables when status is Cancelled or Shipped
- * - Backend also blocks dispatched/cancelled line items
- * - Backend 24-hour window is enforced client-side (currently commented in API)
- */
-export function canCancelCustomerOrder(order: CustomerCancelOrderInput): boolean {
-  const status = order.status?.trim();
-  if (!status || status === 'Cancelled' || status === 'Shipped') {
-    return false;
-  }
-
-  if (status === 'Dispatched') {
-    return false;
-  }
-
-  if (!isOrderWithinCancelWindow(order.createdAt)) {
-    return false;
-  }
-
-  if (hasCancelledOrderLine(order.cart) || hasDispatchedOrderLine(order.cart)) {
-    return false;
-  }
-
-  return true;
-}
-
-export function getCustomerOrderCancelDisabledReason(order: CustomerCancelOrderInput): string | null {
-  const status = order.status?.trim();
-
-  if (status === 'Cancelled') {
-    return 'This order has already been cancelled.';
-  }
-
-  if (status === 'Shipped') {
-    return 'Shipped orders cannot be cancelled.';
-  }
-
-  if (status === 'Dispatched' || hasDispatchedOrderLine(order.cart)) {
-    return 'This order cannot be cancelled because products have already been dispatched.';
-  }
-
-  if (hasCancelledOrderLine(order.cart)) {
-    return 'This order has already been cancelled.';
-  }
-
-  if (!isOrderWithinCancelWindow(order.createdAt)) {
-    return 'Cancellation is only available within 24 hours of placing your order.';
-  }
-
-  return null;
-}
-
-/** @deprecated Use canCancelCustomerOrder(order) for customer flows. */
 export function canCancelOrder(status?: string): boolean {
   const normalized = status?.trim();
   return normalized !== 'Shipped' && normalized !== 'Cancelled';
@@ -256,16 +124,6 @@ export function formatSellerDisplayId(line: CartLineItem): string | undefined {
 
   const value = String(uuid).trim();
   return value || undefined;
-}
-
-export function formatLineVariations(line: CartLineItem): string[] {
-  if (!line.selectedVariations?.length) {
-    return [];
-  }
-
-  return line.selectedVariations
-    .filter((variation) => variation.attributeName && variation.attributeValue)
-    .map((variation) => `${variation.attributeName}: ${variation.attributeValue}`);
 }
 
 export function isDownloadableLine(line: CartLineItem): boolean {
@@ -296,10 +154,6 @@ export function formatBillingAddressLines(billing?: OrderBillingAddress): string
   ].filter((line): line is string => Boolean(line));
 
   return lines;
-}
-
-export function formatCustomerEmail(userInfo?: OrderUserInfo): string | undefined {
-  return userInfo?.email?.trim() || undefined;
 }
 
 export function formatCustomerName(userInfo?: OrderUserInfo): string | undefined {

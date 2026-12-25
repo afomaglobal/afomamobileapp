@@ -19,6 +19,7 @@ export interface Review {
   sellerId?: string;
   replyReviewId?: string | Review;
   UserId?: string | {
+    _id?: string;
     firstName?: string;
     lastName?: string;
     city?: string;
@@ -40,12 +41,16 @@ export type ProductReviewsResponse = Review[];
 export type ProductAverageReviewResponse = Record<string, unknown>;
 
 export interface CreateReviewRequest {
-  heading: string;
-  comment: string;
-  value?: number;
-  quality?: number;
-  price?: number;
-  // TODO: product/order linkage fields required by backend
+  /** The options that were bought, or '' (features/orders/utils/orderReview.ts). */
+  variationId: string;
+  productId: string;
+  sellerId: string;
+  UserId: string;
+  title: string;
+  reviewText: string;
+  value: number;
+  quality: number;
+  price: number;
 }
 
 export interface UpdateReviewStatusRequest {

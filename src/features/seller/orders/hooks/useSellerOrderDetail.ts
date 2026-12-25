@@ -8,6 +8,7 @@ import {
   applySellerOrderSessionPatch,
   setSellerOrderSessionPatch,
 } from '../state/sellerOrderSessionPatch';
+import { toSellerOrderListPatch } from '../utils/sellerOrderOperations';
 
 export function useSellerOrderDetail(
   sellerId: string | undefined,
@@ -66,8 +67,11 @@ export function useSellerOrderDetail(
           return;
         }
 
-        const merged = applySellerOrderSessionPatch(response) ?? response;
-        setOrder(merged);
+        // The server's answer is newer than what was remembered. The list still has to hear of a change.
+        if (applySellerOrderSessionPatch(response) !== response) {
+          setSellerOrderSessionPatch(orderId, toSellerOrderListPatch(response));
+        }
+        setOrder(response);
         hasCachedOrderRef.current = true;
       } catch (err) {
         if (requestVersion !== requestVersionRef.current) {
@@ -102,32 +106,13 @@ export function useSellerOrderDetail(
     await loadOrder('refresh');
   }, [loadOrder]);
 
-  const syncSessionPatch = useCallback(() => {
-    setOrder((current) => applySellerOrderSessionPatch(current) ?? current);
-  }, []);
-
-  const applyOrderUpdate = useCallback(
-    (updatedOrder: SellerOrderDetail) => {
-      if (!orderId) {
-        return;
-      }
-
-      setSellerOrderSessionPatch(orderId, {
-        _id: updatedOrder._id,
-        status: updatedOrder.status,
-        paymentStatus: updatedOrder.paymentStatus,
-        createdAt: updatedOrder.createdAt,
-        userInfo: updatedOrder.userInfo,
-        cart: updatedOrder.filteredCart?.length
-          ? updatedOrder.filteredCart
-          : updatedOrder.cart,
-        currency: updatedOrder.currency,
-        conversionRate: updatedOrder.conversionRate,
-      });
-      setOrder(updatedOrder);
-    },
-    [orderId],
-  );
+  /** After a change: read the order again, and have the list do the same when it is back on screen. */
+  const reloadChanged = useCallback(async () => {
+    if (orderId) {
+      setSellerOrderSessionPatch(orderId, {});
+    }
+    await loadOrder('refresh');
+  }, [loadOrder, orderId]);
 
   return {
     order,
@@ -136,7 +121,6 @@ export function useSellerOrderDetail(
     error,
     isNotFound,
     refresh,
-    syncSessionPatch,
-    applyOrderUpdate,
+    reloadChanged,
   };
 }

@@ -1,10 +1,7 @@
 import { formatPhone } from '../../../../utils/phoneNumber';
 import type { CartLineItem } from '../../../../services/types/cart';
 import type { AdminOrderDetail, AdminOrderListItem } from '../types/adminOrderManagement';
-import {
-  formatSellerLineFulfillmentStatus,
-  getSellerOrderCarrierLabel,
-} from '../../../seller/orders/utils/sellerOrderMappers';
+import { getSellerOrderCarrierLabel } from '../../../seller/orders/utils/sellerOrderMappers';
 import {
   findSellerShipmentLine,
   getSellerShipmentContext,
@@ -21,27 +18,6 @@ type ExtendedCartLine = CartLineItem & {
   }>;
   NGShipping?: boolean;
 };
-
-export function formatAdminPaymentStatus(paymentStatus?: string): string {
-  if (paymentStatus === 'PaymentDone') {
-    return 'Done';
-  }
-
-  if (paymentStatus === 'PaymentPending') {
-    return 'Pending';
-  }
-
-  return paymentStatus?.trim() || '—';
-}
-
-export function formatAdminLineFulfillmentStatus(line: CartLineItem): string {
-  const productType = line.productData?.productType;
-  if (productType === 'Downloadable') {
-    return '—';
-  }
-
-  return formatSellerLineFulfillmentStatus(line.productData?.shippingStatus);
-}
 
 export interface AdminLabelAvailabilityItem {
   label: string;
@@ -153,19 +129,6 @@ export function getAdminCustomerUserId(order: AdminOrderListItem): string | unde
 
   const value = String(userId).trim();
   return value || undefined;
-}
-
-export function getAdminCustomerInitials(name?: string): string {
-  const parts = name?.trim().split(/\s+/).filter(Boolean) ?? [];
-  if (!parts.length) {
-    return '?';
-  }
-
-  if (parts.length === 1) {
-    return parts[0].slice(0, 2).toUpperCase();
-  }
-
-  return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
 }
 
 export function getAdminCustomerPhone(order: AdminOrderListItem | AdminOrderDetail): string | undefined {

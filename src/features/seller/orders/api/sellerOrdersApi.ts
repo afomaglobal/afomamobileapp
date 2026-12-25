@@ -1,10 +1,9 @@
-import { apiGet, apiPut } from '../../../../services/api/request';
+import { apiGet } from '../../../../services/api/request';
 import type {
   GetSellerOrdersParams,
   SellerOrderDetail,
   SellerOrderDetailResponse,
   SellerOrdersListResponse,
-  SellerLineFulfillmentStatus,
 } from '../types/sellerOrder';
 
 export async function getSellerOrdersPage(
@@ -34,29 +33,4 @@ export async function getSellerOrderDetail(
   }
 
   return order;
-}
-
-export async function updateSellerOrderLineShippingStatus(
-  orderId: string,
-  productId: string,
-  shippingStatus: SellerLineFulfillmentStatus,
-): Promise<void> {
-  await apiPut<void>(
-    `/orders/${encodeURIComponent(orderId)}/products/${encodeURIComponent(productId)}/shipping`,
-    { shippingStatus },
-    undefined,
-    'Failed to update fulfillment status',
-  );
-}
-
-export async function updateSellerOrderStatus(
-  orderId: string,
-  status: string,
-): Promise<SellerOrderDetail> {
-  return apiPut<SellerOrderDetail>(
-    `/orders/update/status/${encodeURIComponent(orderId)}`,
-    { status },
-    undefined,
-    'Failed to update order status',
-  );
 }

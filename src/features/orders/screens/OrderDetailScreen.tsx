@@ -1,87 +1,130 @@
 import { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Clipboard from 'expo-clipboard';
 
-import { ErrorState } from '../../../components/ecommerce/ErrorState';
-import { AppDivider } from '../../../components/ui/AppDivider';
 import { AppText } from '../../../components/ui/AppText';
-import { colors, radius, spacing } from '../../../design-system';
 import type { ShoppingStackParamList } from '../../../app/navigation/types';
 import {
   marketplaceScrollProps,
   useMarketplaceScrollHandler,
 } from '../../../app/navigation/marketplaceChrome';
-import { AdminOrderBuyerInfoSection } from '../../admin/order-management/components/AdminOrderBuyerInfoSection';
-import { AdminOrderPaymentSummaryCard } from '../../admin/order-management/components/AdminOrderPaymentSummaryCard';
-import type { AdminOrderDetail } from '../../admin/order-management/types/adminOrderManagement';
+import type { CartLineItem } from '../../../services/types/cart';
+import { formatCodeMoney } from '../../../utils/currencyFormat';
+import { useAuth } from '../../auth/hooks/useAuth';
 import { useRequireAuth } from '../../auth/hooks/useRequireAuth';
 import { authReturnTo } from '../../auth/utils/authNavigation';
-import { CustomerOrderActionsSection } from '../components/CustomerOrderActionsSection';
-import { CustomerOrderDetailHero } from '../components/CustomerOrderDetailHero';
-import { CustomerOrderDetailLineRow } from '../components/CustomerOrderDetailLineRow';
-import { OrderDetailCollapsibleSection } from '../components/OrderDetailCollapsibleSection';
-import { OrderDetailInfoRow } from '../components/OrderDetailInfoRow';
+import { resolveBackendUserDocumentId } from '../../auth/utils/resolveBackendUserDocumentId';
+import {
+  AddressCard,
+  ButtonRow,
+  InfoCard,
+  ItemsCard,
+  MoneyRows,
+  OrderButton,
+  OrderPage,
+  OrderTitle,
+  ProgressCard,
+  type ItemView,
+} from '../components/OrderCards';
+import { ReviewSheet } from '../components/ReviewSheet';
 import { useCancelOrder } from '../hooks/useCancelOrder';
 import { useOrderDetail } from '../hooks/useOrderDetail';
 import { useOrderReceipt } from '../hooks/useOrderReceipt';
-import {
-  canCancelCustomerOrder,
-  getCustomerOrderCancelDisabledReason,
-} from '../utils/orderDisplay';
-import {
-  getOrderShippingMethodLabel,
-  getOrderTrackingNumber,
-} from '../utils/orderDetailDisplay';
+import { getDownloadableProductUrl } from '../utils/orderDisplay';
 import {
   calculateOrderGrandTotal,
+  calculateOrderItemLineTotal,
   calculateOrderItemsSubTotal,
+  calculateOrderItemUnitPrice,
   calculateOrderServiceFees,
   calculateOrderShippingTotal,
+  calculateOrderTotalCad,
   formatOrderMoney,
+  getOrderCurrency,
 } from '../utils/orderPricing';
-import type { CartLineItem } from '../../../services/types/cart';
+import {
+  addressLines,
+  buyerName,
+  cancelRule,
+  isParcel,
+  itemState,
+  orderProgress,
+  paymentText,
+  shopNameOf,
+  shopsOf,
+  type PageOrder,
+} from '../utils/orderProgress';
+import { canReview } from '../utils/orderReview';
 
 type Props = NativeStackScreenProps<ShoppingStackParamList, 'OrderDetail'>;
 
+/** What the buyer sees and can do for one item. */
+function viewOf(line: CartLineItem, order: PageOrder, onReview: (line: CartLineItem) => void): ItemView {
+  const coupon = Number((line as { pricing?: { discountAmount?: number } }).pricing?.discountAmount) || 0;
+  const name = line.productData?.productName ?? 'Item';
+  const review = canReview(line, order);
+  const file = itemState(line, order).key === 'ready' && getDownloadableProductUrl(line);
+  return {
+    unit: formatOrderMoney(order, calculateOrderItemUnitPrice(line, order)),
+    total: formatOrderMoney(order, calculateOrderItemLineTotal(line, order)),
+    facts: [coupon > 0 && `Coupon: -${formatOrderMoney(order, coupon)}`, line.remark && `Your note: ${line.remark}`],
+    action: file || review ? (
+      <ButtonRow>
+        {file ? (
+          <OrderButton
+            label="Download"
+            accessibilityLabel={`Download: ${name}`}
+            onPress={() => void Linking.openURL(file).catch(() => undefined)}
+          />
+        ) : null}
+        {review ? (
+          <OrderButton label="Write Review" accessibilityLabel={`Write Review: ${name}`} onPress={() => onReview(line)} />
+        ) : null}
+      </ButtonRow>
+    ) : null,
+  };
+}
+
+function PaymentCard({ order }: { order: PageOrder }) {
+  const fee = calculateOrderServiceFees(order);
+  const shipping = calculateOrderShippingTotal(order);
+  const cad = getOrderCurrency(order).toUpperCase() === 'CAD' ? 0 : calculateOrderTotalCad(order);
+  const money = (amount: number) => formatOrderMoney(order, amount);
+  return (
+    <InfoCard icon="card-outline" title="Payment">
+      <MoneyRows
+        rows={[
+          ['Items', money(calculateOrderItemsSubTotal(order))],
+          ...(order.cart?.some(isParcel) || shipping > 0 ? [['Shipping', money(shipping)]] : []),
+          ...(fee > 0 ? [['Service fee', money(fee)]] : []),
+        ]}
+        total={[money(calculateOrderGrandTotal(order))]}
+      />
+      <AppText variant="bodySmall">
+        {[paymentText(order), cad > 0 && `${formatCodeMoney(cad)} in total`].filter(Boolean).join(' · ')}
+      </AppText>
+    </InfoCard>
+  );
+}
+
 export function OrderDetailScreen({ route, navigation }: Props) {
   const { orderId, initialOrder } = route.params;
-  const insets = useSafeAreaInsets();
   const onMarketplaceScroll = useMarketplaceScrollHandler();
-  const returnTo = useMemo(
-    () => authReturnTo.orderDetail(orderId, initialOrder),
-    [initialOrder, orderId],
-  );
+  const returnTo = useMemo(() => authReturnTo.orderDetail(orderId, initialOrder), [initialOrder, orderId]);
   const { isAuthorized } = useRequireAuth(returnTo);
-  const {
-    order,
-    isLoading,
-    isRefreshing,
-    error,
-    isNotFound,
-    refresh,
-    syncSessionPatch,
-    applyOrderUpdate,
-  } = useOrderDetail(isAuthorized ? orderId : '', initialOrder);
-  const [cancelSuccessMessage, setCancelSuccessMessage] = useState<string | null>(null);
-
-  const handleCancelSuccess = useCallback(() => {
-    setCancelSuccessMessage('Order cancelled successfully.');
-    applyOrderUpdate({
-      ...(order ?? initialOrder ?? {}),
-      _id: orderId,
-      status: 'Cancelled',
-    });
-    void refresh();
-  }, [applyOrderUpdate, initialOrder, order, orderId, refresh]);
-
-  const { cancelOrder, isCancelling, cancelError, clearCancelError } = useCancelOrder(
-    orderId,
-    handleCancelSuccess,
+  const { user } = useAuth();
+  const [reviewing, setReviewing] = useState<CartLineItem | null>(null);
+  const { order, isRefreshing, error, isNotFound, refresh, syncSessionPatch, applyOrderUpdate } = useOrderDetail(
+    isAuthorized ? orderId : '',
+    initialOrder,
   );
+  const shown: PageOrder | undefined = order ?? initialOrder;
 
+  const { cancelOrder, isCancelling, cancelError, clearCancelError } = useCancelOrder(orderId, () => {
+    applyOrderUpdate({ ...(shown ?? {}), _id: orderId, status: 'Cancelled' });
+    void refresh();
+  });
   const { downloadReceipt, isDownloadingReceipt } = useOrderReceipt(orderId);
 
   useFocusEffect(
@@ -90,258 +133,63 @@ export function OrderDetailScreen({ route, navigation }: Props) {
     }, [syncSessionPatch]),
   );
 
-  const displayOrder = (order ?? initialOrder) as AdminOrderDetail | undefined;
-
-  const handleCancelPress = useCallback(() => {
-    if (!displayOrder || !canCancelCustomerOrder(displayOrder) || isCancelling) {
-      return;
-    }
-
-    Alert.alert(
-      'Cancel Order',
-      'Are you sure you want to cancel this order?',
-      [
-        { text: 'Keep Order', style: 'cancel' },
-        {
-          text: 'Yes, Cancel',
-          style: 'destructive',
-          onPress: () => {
-            clearCancelError();
-            void cancelOrder();
-          },
+  const { allowed, reason } = cancelRule(shown ?? {});
+  const address = shown?.cart?.some(isParcel) ? [buyerName(shown.userInfo), ...addressLines(shown.userInfo)].filter(Boolean) : [];
+  const askCancel = () =>
+    Alert.alert('Cancel Order', 'Are you sure you want to cancel this whole order?', [
+      { text: 'Keep Order', style: 'cancel' },
+      {
+        text: 'Yes, Cancel',
+        style: 'destructive',
+        onPress: () => {
+          clearCancelError();
+          void cancelOrder();
         },
-      ],
-    );
-  }, [cancelOrder, clearCancelError, displayOrder, isCancelling]);
-
-  const handleCopyTracking = useCallback(async (trackingNumber: string) => {
-    await Clipboard.setStringAsync(trackingNumber);
-    Alert.alert('Copied', 'Tracking number copied to clipboard.');
-  }, []);
-
-  const handleContactSeller = useCallback(() => {
-    navigation.navigate('ChatList');
-  }, [navigation]);
-
-  if (!isAuthorized) {
-    return <View style={[styles.screen, { paddingTop: insets.top }]} />;
-  }
-
-  if (error && !displayOrder) {
-    return (
-      <View style={[styles.centeredState, { paddingBottom: insets.bottom }]}>
-        <ErrorState
-          message={isNotFound ? 'Order not found.' : error}
-          onAction={() => void refresh()}
-          style={styles.errorState}
-        />
-      </View>
-    );
-  }
-
-  if (!displayOrder) {
-    return (
-      <View style={[styles.centeredState, { paddingBottom: insets.bottom }]}>
-        <ActivityIndicator size="small" color={colors.primary} />
-        <AppText variant="bodySmall" color="textSecondary">
-          Loading order...
-        </AppText>
-      </View>
-    );
-  }
-
-  const subtotal = calculateOrderItemsSubTotal(displayOrder);
-  const serviceFees = calculateOrderServiceFees(displayOrder);
-  const shipping = calculateOrderShippingTotal(displayOrder);
-  const total = calculateOrderGrandTotal(displayOrder);
-  const lineItems = displayOrder.cart ?? [];
-  const itemCount = lineItems.reduce((sum, line) => sum + (line.orderQuantiy ?? 0), 0);
-  const shippingMethod = getOrderShippingMethodLabel(displayOrder);
-  const trackingNumber = getOrderTrackingNumber(displayOrder);
-  const hasShippingSection = Boolean(shippingMethod || trackingNumber || shipping > 0);
-  const cancellable = canCancelCustomerOrder(displayOrder);
-  const cancelDisabledReason = getCustomerOrderCancelDisabledReason(displayOrder);
+      },
+    ]);
 
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
-      showsVerticalScrollIndicator={false}
+    <OrderPage
+      ready={isAuthorized && Boolean(shown)}
+      error={error}
+      isNotFound={isNotFound}
+      isRefreshing={isRefreshing}
+      onRefresh={() => void refresh()}
       onScroll={onMarketplaceScroll}
-      refreshControl={
-        <RefreshControl
-          refreshing={isRefreshing}
-          onRefresh={() => void refresh()}
-          tintColor={colors.primary}
-        />
-      }
       {...marketplaceScrollProps}
     >
-      <CustomerOrderDetailHero order={displayOrder} orderId={orderId} />
-
-      {isLoading ? (
-        <View style={styles.inlineLoading}>
-          <ActivityIndicator size="small" color={colors.primary} />
-          <AppText variant="caption" color="textSecondary">
-            Refreshing order details...
-          </AppText>
-        </View>
-      ) : null}
-
-      {error ? (
-        <ErrorState message={error} onAction={() => void refresh()} style={styles.inlineError} />
-      ) : null}
-
-      {cancelSuccessMessage ? (
-        <View style={styles.successBanner}>
-          <AppText variant="bodySmall" color="success">
-            {cancelSuccessMessage}
-          </AppText>
-        </View>
-      ) : null}
-
-      {cancelError ? (
-        <ErrorState
-          message={cancelError}
-          actionLabel="Dismiss"
-          onAction={clearCancelError}
-          style={styles.inlineError}
-        />
-      ) : null}
-
-      <AdminOrderBuyerInfoSection order={displayOrder} />
-
-      {hasShippingSection ? (
-        <OrderDetailCollapsibleSection
-          title="Shipping Info"
-          icon="navigate-outline"
-          collapsedPreview={
-            trackingNumber ? (
-              <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-                {trackingNumber}
-              </AppText>
-            ) : shippingMethod ? (
-              <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-                {shippingMethod}
-              </AppText>
-            ) : (
-              <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-                {formatOrderMoney(displayOrder, shipping)}
-              </AppText>
-            )
-          }
-        >
-          {shippingMethod ? (
-            <AppText variant="bodySmall" color="textSecondary">
-              Method: {shippingMethod}
-            </AppText>
-          ) : null}
-          {shipping > 0 ? (
-            <AppText variant="bodySmall" color="textSecondary">
-              Shipping: {formatOrderMoney(displayOrder, shipping)}
-            </AppText>
-          ) : null}
-          {trackingNumber ? (
-            <OrderDetailInfoRow
-              label="Tracking Number"
-              value={trackingNumber}
-              valueColor={colors.primary}
-              onCopy={() => void handleCopyTracking(trackingNumber)}
+      {shown ? (
+        <>
+          <OrderTitle order={shown}>
+            <ButtonRow>
+              <OrderButton label="Contact Seller" onPress={() => navigation.navigate('ChatList')} />
+              {shown.paymentStatus === 'PaymentDone' ? (
+                <OrderButton label="Download Receipt" kind="main" loading={isDownloadingReceipt} onPress={() => void downloadReceipt()} />
+              ) : null}
+            </ButtonRow>
+          </OrderTitle>
+          <ProgressCard progress={orderProgress(shown)} />
+          {shopsOf(shown).map((shop) => (
+            <ItemsCard
+              key={shop.id}
+              title={shopNameOf(shop.seller) || 'Shop'}
+              lines={shop.lines}
+              order={shown}
+              viewOf={(line) => viewOf(line, shown, setReviewing)}
             />
+          ))}
+          {address.length ? <AddressCard lines={address} /> : null}
+          <PaymentCard order={shown} />
+          {cancelError ? (
+            <AppText variant="bodySmall" color="error" accessibilityRole="alert">
+              {cancelError}
+            </AppText>
           ) : null}
-        </OrderDetailCollapsibleSection>
+          {allowed ? <OrderButton label="Cancel Order" kind="danger" loading={isCancelling} onPress={askCancel} /> : null}
+          {reason ? <AppText variant="bodySmall">{reason}</AppText> : null}
+          <ReviewSheet line={reviewing} userId={resolveBackendUserDocumentId(user)} onClose={() => setReviewing(null)} />
+        </>
       ) : null}
-
-      <OrderDetailCollapsibleSection
-        title={`Order Items (${lineItems.length})`}
-        icon="cube-outline"
-        collapsedPreview={
-          <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-            {formatOrderMoney(displayOrder, subtotal)}
-          </AppText>
-        }
-      >
-        {lineItems.length ? (
-          <View style={styles.productList}>
-            {lineItems.map((line: CartLineItem, index: number) => (
-              <View key={`${line.productData?._id ?? 'line'}-${index}`}>
-                <CustomerOrderDetailLineRow order={displayOrder} line={line} />
-                {index < lineItems.length - 1 ? <AppDivider style={styles.itemDivider} /> : null}
-              </View>
-            ))}
-          </View>
-        ) : (
-          <AppText variant="bodySmall" color="textMuted">
-            No products found for this order.
-          </AppText>
-        )}
-      </OrderDetailCollapsibleSection>
-
-      <AdminOrderPaymentSummaryCard
-        order={displayOrder}
-        itemCount={itemCount}
-        subtotal={subtotal}
-        shipping={shipping}
-        serviceFees={serviceFees}
-        total={total}
-      />
-
-      <CustomerOrderActionsSection
-        canCancel={cancellable}
-        cancelDisabledReason={cancelDisabledReason ?? undefined}
-        isCancelling={isCancelling}
-        onContactSeller={handleContactSeller}
-        onCancelOrder={handleCancelPress}
-        onDownloadReceipt={
-          displayOrder.paymentStatus === 'PaymentDone' ? () => void downloadReceipt() : undefined
-        }
-        isDownloadingReceipt={isDownloadingReceipt}
-      />
-    </ScrollView>
+    </OrderPage>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  centeredState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    backgroundColor: colors.background,
-    paddingHorizontal: spacing.lg,
-  },
-  errorState: {
-    alignSelf: 'stretch',
-    marginHorizontal: 0,
-  },
-  inlineLoading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  inlineError: {
-    alignSelf: 'stretch',
-    marginHorizontal: 0,
-  },
-  successBanner: {
-    backgroundColor: colors.successBg,
-    borderRadius: radius.medium,
-    borderWidth: 1,
-    borderColor: colors.successSoft,
-    padding: spacing.md,
-  },
-  productList: {
-    gap: spacing.xs,
-  },
-  itemDivider: {
-    marginVertical: spacing.xs,
-  },
-});

@@ -1,3 +1,4 @@
+import type { OrderCounts, OrderGroup } from '../../features/orders/utils/orderList';
 import type { CartLineItem } from './cart';
 
 /**
@@ -19,10 +20,14 @@ export interface OrderSummary {
   serviceFees?: number | string;
   /** Present on GET /orders/getOrders/ByUserId/{userId} list responses. */
   cart?: CartLineItem[];
+  /** With `summary`: which filter the order is under. */
+  stage?: OrderGroup | null;
 }
 
 export interface CustomerOrdersListResponse {
   orders?: OrderSummary[];
+  /** With `summary`: how many orders each filter has. */
+  counts?: OrderCounts;
   totalOrders?: number;
   totalPages?: number;
 }

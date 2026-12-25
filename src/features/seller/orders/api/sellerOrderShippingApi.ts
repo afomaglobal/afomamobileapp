@@ -1,5 +1,4 @@
 import { apiGet, apiPost, apiRequest } from '../../../../services/api/request';
-import type { SellerOrderDetail } from '../types/sellerOrder';
 import type {
   CreatePickupSchedulePayload,
   CreatePickupScheduleResponse,
@@ -14,6 +13,16 @@ export async function getShipmentDetails(shipmentId: string): Promise<ShipmentDe
     undefined,
     'Failed to load shipment details',
   );
+}
+
+/** GET /shipping/fez-label/{orderId}/{trackingNumber} — the PDF's address; Fez makes it some time after booking. */
+export async function getFezLabelUrl(orderId: string, trackingNumber: string): Promise<string> {
+  const { url } = await apiGet<{ url: string }>(
+    `/shipping/fez-label/${encodeURIComponent(orderId)}/${encodeURIComponent(trackingNumber)}`,
+    undefined,
+    "We couldn't open the label. Please try again.",
+  );
+  return url;
 }
 
 /** POST /shipping/create-schedule */
@@ -45,18 +54,3 @@ export async function generateShippingLabel(
 }
 
 export type { CreatePickupSchedulePayload, GenerateShippingLabelPayload };
-
-/** Convenience builder used by the pickup sheet hook. */
-export function buildPickupSchedulePayload(params: {
-  order: SellerOrderDetail;
-  shipmentId?: string;
-  pickupDetails: CreatePickupSchedulePayload['pickup_details'];
-}): CreatePickupSchedulePayload {
-  return {
-    shipment_data: {
-      ...(params.shipmentId ? { shipment_id: params.shipmentId } : {}),
-      shipment: params.order,
-    },
-    pickup_details: params.pickupDetails,
-  };
-}

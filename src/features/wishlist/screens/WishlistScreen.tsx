@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +10,6 @@ import { usePricing } from '../../../app/providers/PricingProvider';
 import { EmptyState } from '../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../components/ecommerce/ErrorState';
 import { ProductCard } from '../../../components/ecommerce/ProductCard';
-import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, spacing } from '../../../design-system';
 import { getErrorMessage } from '../../../services/api/errors';
@@ -20,6 +19,7 @@ import { useAuth } from '../../auth/hooks/useAuth';
 import { useRequireAuth } from '../../auth/hooks/useRequireAuth';
 import { authReturnTo } from '../../auth/utils/authNavigation';
 import { resolveAuthUserId } from '../../auth/utils/resolveAuthUserId';
+import { OrderButton } from '../../orders/components/OrderCards';
 import { useCart } from '../../cart/hooks/useCart';
 import { addProductToCart } from '../../cart/utils/addProductToCart';
 import { ProductGridSkeleton } from '../../products/components/ProductGridSkeleton';
@@ -46,6 +46,10 @@ function getPriceDrop({ product, savedPrice }: WishlistRow): number {
 
 export function WishlistScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const columns = width >= 900 ? 4 : width >= 600 ? 3 : 2;
+  // A fixed width, so a last card on its own is as wide as the others.
+  const cellWidth = Math.floor((width - 2 * spacing.md - (columns - 1) * spacing.md) / columns);
   const { isAuthorized } = useRequireAuth(RETURN_TO);
   const { user } = useAuth();
   const userId = resolveAuthUserId(user);
@@ -93,15 +97,15 @@ export function WishlistScreen({ navigation }: Props) {
       return { label: 'Book', onPress: open };
     }
     if (isProductOutOfStockForListing(product)) {
-      return { label: 'View product', onPress: open };
+      return { label: 'View Product', onPress: open };
     }
     if (product.productType === 'Customizable') {
-      return { label: 'Choose options', onPress: open };
+      return { label: 'Choose Options', onPress: open };
     }
     if (cartProductIds.has(String(product._id))) {
-      return { label: 'View in cart', onPress: () => navigateToCartTab(navigation) };
+      return { label: 'View in Cart', onPress: () => navigateToCartTab(navigation) };
     }
-    return { label: 'Add to cart', onPress: () => void handleAdd(product), isAdd: true };
+    return { label: 'Add to Cart', onPress: () => void handleAdd(product), isAdd: true };
   };
 
   if (!isAuthorized) {
@@ -114,7 +118,7 @@ export function WishlistScreen({ navigation }: Props) {
         {status === 'error' ? (
           <ErrorState message="We couldn't load your wishlist." onAction={reload} />
         ) : (
-          <ProductGridSkeleton count={4} horizontalPadding={spacing.lg} />
+          <ProductGridSkeleton count={4} horizontalPadding={spacing.md} />
         )}
       </View>
     );
@@ -125,23 +129,31 @@ export function WishlistScreen({ navigation }: Props) {
       style={styles.screen}
       contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
       data={items}
-      numColumns={2}
+      key={columns}
+      numColumns={columns}
       columnWrapperStyle={styles.row}
       keyExtractor={(item) => String(item.product._id)}
       refreshing={status === 'loading'}
       onRefresh={reload}
+      ListHeaderComponent={
+        items.length ? (
+          <AppText variant="bodySmall" color="textSecondary" style={styles.count}>
+            {items.length === 1 ? '1 saved item' : `${items.length} saved items`}
+          </AppText>
+        ) : null
+      }
       ListEmptyComponent={
         <EmptyState
           title="Your wishlist is empty"
           message="Tap the heart on any product to save it here for later."
-          actionLabel="Browse products"
+          actionLabel="Browse Products"
           onAction={() => navigateToCategoryTab(navigation)}
         />
       }
       renderItem={({ item: { product, priceDrop } }) => {
         const { label, onPress, isAdd } = getAction(product);
         return (
-          <View style={styles.cell}>
+          <View style={[styles.cell, { width: cellWidth }]}>
             <ProductCard
               product={product}
               onPress={(pressed) => navigateToCatalogListing(navigation, pressed)}
@@ -149,14 +161,14 @@ export function WishlistScreen({ navigation }: Props) {
               layout="marketplace"
               showSeller
             />
-            {/* Always takes its line, so cards in a row stay the same size. "Out of stock" is on the card. */}
-            <AppText variant="caption" color="success" numberOfLines={1}>
+            {/* Kept at the bottom, so the buttons of a row line up. "Out of stock" is on the card. */}
+            <AppText variant="caption" color="success" numberOfLines={1} style={styles.priceDrop}>
               {priceDrop ? `Price down ${priceDrop}%` : ' '}
             </AppText>
-            <AppButton
+            <OrderButton
               label={label}
-              variant={isAdd ? 'primary' : 'outline'}
-              fullWidth
+              kind={isAdd ? 'main' : 'quiet'}
+              accessibilityLabel={`${label}: ${product.productName ?? 'Item'}`}
               loading={addingId === String(product._id)}
               onPress={onPress}
             />
@@ -173,15 +185,19 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    padding: spacing.lg,
+    padding: spacing.md,
+  },
+  count: {
+    marginBottom: spacing.md,
   },
   row: {
     gap: spacing.md,
     marginBottom: spacing.lg,
   },
   cell: {
-    flex: 1,
-    maxWidth: '50%',
     gap: spacing.xs,
+  },
+  priceDrop: {
+    marginTop: 'auto',
   },
 });

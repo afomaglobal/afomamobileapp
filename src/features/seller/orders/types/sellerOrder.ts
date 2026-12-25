@@ -4,12 +4,6 @@ import type { OrderCounts, OrderFilter, OrderGroup } from '../../../orders/utils
 
 export type SellerOrderFilter = OrderFilter | 'appointments';
 
-export type SellerLineFulfillmentStatus =
-  | 'Processing'
-  | 'Dispatch'
-  | 'Returned'
-  | 'Cancelled';
-
 export interface SellerOrdersListResponse {
   orders?: SellerOrderSummary[];
   totalOrders?: number;

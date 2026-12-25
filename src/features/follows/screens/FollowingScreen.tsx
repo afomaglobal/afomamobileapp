@@ -1,14 +1,16 @@
 import { useCallback } from 'react';
-import { FlatList, Image, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { navigateToShop } from '../../../app/navigation/shoppingNavigation';
+import { navigateToCategoryTab, navigateToShop } from '../../../app/navigation/shoppingNavigation';
 import type { ShoppingStackParamList } from '../../../app/navigation/types';
+import { EmptyState } from '../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../components/ecommerce/ErrorState';
+import { ListCard, ListText } from '../../../components/list/ListCard';
 import { AppText } from '../../../components/ui/AppText';
-import { colors, radius, spacing } from '../../../design-system';
+import { colors, spacing } from '../../../design-system';
 import type { FollowedShop } from '../../../services/api/followsApi';
 import { useRequireAuth } from '../../auth/hooks/useRequireAuth';
 import { authReturnTo } from '../../auth/utils/authNavigation';
@@ -44,36 +46,18 @@ export function FollowingScreen({ navigation }: Props) {
 
   const renderShop = ({ item: { shop, isOpen } }: { item: FollowedShop }) => {
     const name = getSellerStoreTitle(shop);
-    const logo = getSellerAvatarUrl(shop);
     return (
-      <View style={styles.row}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`Open ${name}`}
-          onPress={() => navigateToShop(navigation, shop.storeSlug ?? '')}
-          style={({ pressed }) => [styles.shop, pressed && styles.pressed]}
-        >
-          {logo ? (
-            <Image source={{ uri: logo }} style={styles.logo} resizeMode="cover" />
-          ) : (
-            <View style={[styles.logo, styles.logoPlaceholder]}>
-              <AppText variant="label" color="primary">
-                {getSellerInitials(shop)}
-              </AppText>
-            </View>
-          )}
-          <View style={styles.text}>
-            <AppText variant="bodyMedium" numberOfLines={1}>
-              {name}
-            </AppText>
-            <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-              {isOpen ? (getSellerLocationLabel(shop) ?? '') : 'Closed for now'}
-            </AppText>
-          </View>
-        </Pressable>
-        {/* An unfollowed shop stays listed until the screen is left, so a slip can be undone. */}
-        <FollowShopButton sellerId={shop._id} shopName={name} />
-      </View>
+      <ListCard
+        title={name}
+        image={getSellerAvatarUrl(shop)}
+        initials={getSellerInitials(shop)}
+        accessibilityLabel={`Open ${name}`}
+        onPress={() => navigateToShop(navigation, shop.storeSlug ?? '')}
+        // An unfollowed shop stays listed until the screen is left, so a slip can be undone.
+        action={<FollowShopButton sellerId={shop._id} shopName={name} style={styles.follow} />}
+      >
+        <ListText>{isOpen ? (getSellerLocationLabel(shop) ?? '') : 'Closed for now'}</ListText>
+      </ListCard>
     );
   };
 
@@ -89,6 +73,7 @@ export function FollowingScreen({ navigation }: Props) {
       ListHeaderComponent={
         shops.length > 0 ? (
           <AppText variant="bodySmall" color="textSecondary">
+            {`${shops.length} ${shops.length === 1 ? 'shop' : 'shops'} · `}
             We tell you when a shop you follow adds something new.
           </AppText>
         ) : null
@@ -97,12 +82,12 @@ export function FollowingScreen({ navigation }: Props) {
         error ? (
           <ErrorState message={error} onAction={() => void reload()} style={styles.error} />
         ) : isLoaded ? (
-          <View style={styles.empty}>
-            <AppText variant="h3">You don&apos;t follow any shops yet</AppText>
-            <AppText variant="bodySmall" color="textSecondary" style={styles.centered}>
-              Tap Follow on a shop you like to hear about its new products.
-            </AppText>
-          </View>
+          <EmptyState
+            title="You don't follow any shops yet"
+            message="Tap Follow on a shop you like to hear about its new products."
+            actionLabel="Browse Products"
+            onAction={() => navigateToCategoryTab(navigation)}
+          />
         ) : null
       }
     />
@@ -114,51 +99,10 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  content: {
-    flexGrow: 1,
-    padding: spacing.lg,
-    gap: spacing.lg,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  shop: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  logo: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.pill,
-  },
-  logoPlaceholder: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.primarySoft,
-  },
-  text: {
-    flex: 1,
-    gap: spacing.xs,
-  },
-  empty: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-  },
-  centered: {
-    textAlign: 'center',
-  },
+  content: { flexGrow: 1, padding: spacing.md, gap: spacing.md },
+  follow: { minWidth: 104 },
   error: {
     marginHorizontal: 0,
     alignSelf: 'stretch',
-  },
-  pressed: {
-    opacity: 0.88,
   },
 });

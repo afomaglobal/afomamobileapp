@@ -1,13 +1,6 @@
 import type { CartLineItem } from '../../../../services/types/cart';
 import type { SellerOrderDetail, SellerOrderSummary } from '../types/sellerOrder';
 
-export const SELLER_LINE_FULFILLMENT_OPTIONS = [
-  { label: 'Processing', value: 'Processing' },
-  { label: 'Dispatched', value: 'Dispatch' },
-  { label: 'Returned', value: 'Returned' },
-  { label: 'Cancelled', value: 'Cancelled' },
-] as const;
-
 export function getSellerOrderLineItems(order: SellerOrderSummary | SellerOrderDetail): CartLineItem[] {
   if ('filteredCart' in order && order.filteredCart?.length) {
     return order.filteredCart;
@@ -58,57 +51,6 @@ export function formatSellerOrderStatus(status?: string): string {
   }
 
   return normalized;
-}
-
-/** Display label for per-product fulfillment status. */
-export function formatSellerLineFulfillmentStatus(status?: string): string {
-  const normalized = status?.trim();
-  if (!normalized) {
-    return '—';
-  }
-
-  if (normalized === 'Dispatch') {
-    return 'Dispatched';
-  }
-
-  if (normalized === 'OutforDelivery') {
-    return 'Out for Delivery';
-  }
-
-  if (normalized === 'Cancelled' || normalized === 'Cancel order') {
-    return 'Cancelled';
-  }
-
-  if (normalized === 'OnHold') {
-    return 'On Hold';
-  }
-
-  return normalized;
-}
-
-export function isSellerOrderCancelled(order?: SellerOrderSummary | SellerOrderDetail): boolean {
-  return order?.status === 'Cancelled';
-}
-
-export function canUpdateLineFulfillmentStatus(
-  order: SellerOrderSummary | SellerOrderDetail,
-  line: CartLineItem,
-): boolean {
-  if (isSellerOrderCancelled(order)) {
-    return false;
-  }
-
-  const productType = line.productData?.productType;
-  if (productType === 'Downloadable' || productType === 'Service') {
-    return false;
-  }
-
-  if (line.bookingDetails?.bookingRef) {
-    return false;
-  }
-
-  const shippingStatus = line.productData?.shippingStatus;
-  return shippingStatus !== 'Dispatch' && shippingStatus !== 'Cancelled';
 }
 
 export function orderStatusBadgeVariant(

@@ -33,6 +33,8 @@ export interface ListCardProps {
   status?: { label: string; tone: ListCardTone } | null;
   /** On the right: ListSwitch or ListAmount. */
   end?: ReactNode;
+  /** A button on the right that does something else than opening the item. */
+  action?: ReactNode;
   /** Under the row: ListFix. */
   note?: ReactNode;
   busy?: boolean;
@@ -54,6 +56,7 @@ export function ListCard({
   children,
   status,
   end,
+  action,
   note,
   busy = false,
   onPress,
@@ -104,6 +107,22 @@ export function ListCard({
         {end}
       </View>
     );
+    if (action) {
+      return (
+        <View style={[styles.card, styles.withAction]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={accessibilityLabel}
+            disabled={busy}
+            onPress={onPress}
+            style={({ pressed }) => [styles.grow, pressed && styles.pressed]}
+          >
+            {row}
+          </Pressable>
+          {action}
+        </View>
+      );
+    }
     if (!onPress) {
       return (
         <View accessible style={styles.card}>
@@ -351,6 +370,7 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingRight: spacing.md },
   whole: { paddingLeft: spacing.md },
+  withAction: { flexDirection: 'row', alignItems: 'center', paddingRight: spacing.md },
   pressed: { opacity: 0.7 },
   person: { width: 48, height: 48, borderRadius: radius.pill },
   initials: { backgroundColor: colors.primary, borderWidth: 0 },

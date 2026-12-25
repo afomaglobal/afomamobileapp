@@ -9,6 +9,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { KeyboardAwareScrollView, KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from './AppText';
@@ -32,10 +33,13 @@ export interface BottomSheetProps {
   dismissOnBackdropPress?: boolean;
   scrollable?: boolean;
   showHandle?: boolean;
+  /** It has text fields: the one being typed in, and the footer, stay above the keyboard. */
+  withFields?: boolean;
 }
 
 const DEFAULT_MAX_HEIGHT_RATIO = 0.82;
 const DEFAULT_CHROME_HEIGHT = 72;
+const FIELDS_FOOTER_HEIGHT = 88;
 
 export function BottomSheet({
   visible,
@@ -53,6 +57,7 @@ export function BottomSheet({
   dismissOnBackdropPress = true,
   scrollable = true,
   showHandle = true,
+  withFields = false,
 }: BottomSheetProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
@@ -67,17 +72,19 @@ export function BottomSheet({
     return null;
   }
 
+  const Scroll = withFields ? KeyboardAwareScrollView : ScrollView;
   const body = scrollable ? (
-    <ScrollView
+    <Scroll
       style={[{ maxHeight: scrollMaxHeight }, scrollStyle]}
       contentContainerStyle={contentContainerStyle}
       showsVerticalScrollIndicator={false}
       keyboardShouldPersistTaps="handled"
       nestedScrollEnabled
+      {...(withFields ? { bottomOffset: FIELDS_FOOTER_HEIGHT } : {})}
       {...scrollProps}
     >
       {children}
-    </ScrollView>
+    </Scroll>
   ) : (
     children
   );
@@ -125,7 +132,13 @@ export function BottomSheet({
           </View>
 
           {body}
-          {footer}
+          {withFields ? (
+            <KeyboardStickyView offset={{ closed: 0, opened: insets.bottom + spacing.md }} style={{ backgroundColor }}>
+              {footer}
+            </KeyboardStickyView>
+          ) : (
+            footer
+          )}
         </View>
       </View>
     </Modal>

@@ -13,6 +13,9 @@ export interface GetCustomerOrdersParams {
   page?: number;
   limit?: number;
   search?: string;
+  /** Also counts per filter, and each order's `stage`. */
+  summary?: 1;
+  group?: string;
 }
 
 /** GET /orders/getOrders/ByUserId/{userId} */

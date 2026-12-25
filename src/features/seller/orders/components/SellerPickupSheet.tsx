@@ -12,10 +12,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppButton } from '../../../../components/ui/AppButton';
 import { AppInput } from '../../../../components/ui/AppInput';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, shadows, spacing } from '../../../../design-system';
+import { ButtonRow, OrderButton } from '../../../orders/components/OrderCards';
 import type { SellerPickupFormValues } from '../types/sellerOrderShipping';
 
 export interface SellerPickupSheetProps {
@@ -72,7 +72,7 @@ export function SellerPickupSheet({
         >
           <View style={styles.handle} />
           <AppText variant="h3" style={styles.title}>
-            Schedule pickup
+            Schedule Pickup
           </AppText>
 
           <ScrollView
@@ -100,11 +100,6 @@ export function SellerPickupSheet({
               placeholder="HH:MM"
             />
             <AppInput
-              label="Pickup location"
-              value={draft.pickupLocation}
-              onChangeText={(text) => updateField('pickupLocation', text)}
-            />
-            <AppInput
               label="Contact name"
               value={draft.contactName}
               onChangeText={(text) => updateField('contactName', text)}
@@ -123,12 +118,10 @@ export function SellerPickupSheet({
           </ScrollView>
 
           <View style={styles.actions}>
-            <AppButton
-              label={isSubmitting ? 'Scheduling...' : 'Schedule pickup'}
-              loading={isSubmitting}
-              onPress={onSubmit}
-            />
-            <AppButton label="Cancel" variant="secondary" disabled={isSubmitting} onPress={onClose} />
+            <ButtonRow>
+              <OrderButton label="Close" disabled={isSubmitting} onPress={onClose} />
+              <OrderButton label="Schedule Pickup" kind="main" loading={isSubmitting} onPress={onSubmit} />
+            </ButtonRow>
           </View>
         </View>
       </KeyboardAvoidingView>
@@ -146,7 +139,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.background,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     paddingHorizontal: spacing.lg,
@@ -172,7 +165,6 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
   },
   actions: {
-    gap: spacing.sm,
     marginTop: spacing.md,
   },
 });
