@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { formatSellerAffiliateShare } from '../../../seller/earnings/utils/sellerEarningsDisplay';
-import { getReferralEarningHold, getReferralEarningLabel, getReferralEarningName } from './referralEarningsListDisplay';
+import { getReferralEarningLabel, getReferralEarningName } from './referralEarningsListDisplay';
 import { referralSummaryFromTotals } from './referralEarningsSummary';
 
 const totals = {
@@ -39,13 +39,6 @@ describe('what an earning is for', () => {
   it('a subscription fee shows the shop, not an empty order', () => {
     const row = { description: 'Subscription: Ada Crafts' };
     assert.deepEqual([getReferralEarningLabel(row), getReferralEarningName(row)], ['SUBSCRIPTION', 'Ada Crafts']);
-  });
-});
-
-describe('a share of a subscription that waits', () => {
-  it('says from when it is paid out, and nothing once it can be paid', () => {
-    assert.match(String(getReferralEarningHold({ payableFrom: '2027-01-22T10:00:00Z' })), /^Paid out from .*22.*2027/);
-    assert.equal(getReferralEarningHold({}), null);
   });
 });
 

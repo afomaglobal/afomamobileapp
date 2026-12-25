@@ -14,14 +14,15 @@ function buildAdminOrderListParams(query: AdminOrderListQuery): Record<string, s
   const params: Record<string, string | number> = {
     page: query.page,
     limit: query.limit,
+    summary: 1,
   };
 
   if (query.search) {
     params.search = query.search;
   }
 
-  if (query.status) {
-    params.status = query.status;
+  if (query.group) {
+    params.group = query.group;
   }
 
   return params;
@@ -49,6 +50,7 @@ export async function getAdminOrderList(query: AdminOrderListQuery): Promise<Adm
     orders,
     totalOrders: response.totalOrders ?? orders.length,
     totalPages: response.totalPages ?? 1,
+    counts: response.counts,
   };
 }
 

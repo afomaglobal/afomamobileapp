@@ -1,17 +1,8 @@
 import type { CartLineItem } from '../../../../services/types/cart';
 import type { OrderBillingAddress, OrderUserInfo } from '../../../../services/types/order';
+import type { OrderCounts, OrderFilter, OrderGroup } from '../../../orders/utils/orderList';
 
-export type SellerOrderStatusFilter =
-  | ''
-  | 'Processing'
-  | 'Pending'
-  | 'Shipped'
-  | 'Delivered'
-  | 'Cancelled'
-  | 'OnHold'
-  | 'Abandoned'
-  | 'Returned'
-  | 'ServiceAppointments';
+export type SellerOrderFilter = OrderFilter | 'appointments';
 
 export type SellerLineFulfillmentStatus =
   | 'Processing'
@@ -24,12 +15,15 @@ export interface SellerOrdersListResponse {
   totalOrders?: number;
   totalPages?: number;
   currentPage?: number;
+  counts?: OrderCounts;
 }
 
 export interface SellerOrderSummary {
   _id?: string;
   orderNumber?: string;
   status?: string;
+  /** Where this shop's part of the order is; see ListedOrder. */
+  stage?: OrderGroup | null;
   paymentStatus?: string;
   createdAt?: string;
   userInfo?: OrderUserInfo;
@@ -46,7 +40,9 @@ export interface SellerOrderDetail extends SellerOrderSummary {
 export interface GetSellerOrdersParams {
   page?: number;
   limit?: number;
-  status?: string;
+  group?: OrderGroup;
+  /** Also the counts per filter and each order's stage. */
+  summary?: 1;
   search?: string;
   /** Only orders with a booked service. */
   appointments?: 1;

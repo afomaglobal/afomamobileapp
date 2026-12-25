@@ -25,7 +25,7 @@ import { useAdminCouponDetail } from '../hooks/useAdminCoupons';
 import { navigateToAdminCouponForm } from '../navigation/adminCouponsNavigation';
 import { buildAdminCouponDetailMenuActions } from '../utils/adminCouponCardActions';
 import { getAdminCouponCreatedById } from '../utils/adminCouponsContent';
-import { isAdminCouponExpired } from '../utils/adminCouponsDisplay';
+import { couponState } from '../../../coupons/couponList';
 import { getAdminCouponMenuTitle } from '../utils/adminCouponListDisplay';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminCouponDetail'>;
@@ -207,7 +207,7 @@ export function AdminCouponDetailScreen({ navigation, route }: Props) {
     return null;
   }
 
-  const notifyDisabled = isAdminCouponExpired(displayCoupon.expirationDate);
+  const notifyDisabled = couponState(displayCoupon) !== 'active';
 
   return (
     <>

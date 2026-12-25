@@ -1,16 +1,13 @@
 import type { Ionicons } from '@expo/vector-icons';
 
-import { colors } from '../../../../design-system';
 import type { AdminProductStatusChipTone } from '../../product-management/components/AdminProductStatusChip';
 import type { AdminReviewListItem, AdminReviewListTabId } from '../types/adminReviews';
 import {
   formatAdminReviewStatus,
-  getAdminReviewCustomerName,
   getAdminReviewProductName,
-  getAdminReviewTitle,
   isPopulatedAdminReviewProduct,
 } from './adminReviewsContent';
-import { adminReviewStatusBadgeVariant, getAdminReviewText } from './adminReviewsDisplay';
+import { adminReviewStatusBadgeVariant } from './adminReviewsDisplay';
 
 export function getAdminReviewListProductLabel(
   review: AdminReviewListItem,
@@ -24,23 +21,6 @@ export function getAdminReviewListProductLabel(
   }
 
   return getAdminReviewProductName(review);
-}
-
-export function resolveAdminReviewAccentColor(status?: string | null): string {
-  const variant = adminReviewStatusBadgeVariant(status);
-
-  if (variant === 'success') {
-    return colors.success;
-  }
-
-  if (variant === 'warning') {
-    return colors.warningText;
-  }
-  if (variant === 'danger') {
-    return colors.error;
-  }
-
-  return colors.textSecondary;
 }
 
 export function resolveAdminReviewListIcon(
@@ -79,30 +59,6 @@ export function formatAdminReviewRating(value?: number | null): string {
   }
 
   return value.toFixed(1);
-}
-
-export function filterAdminReviewsBySearch(
-  reviews: AdminReviewListItem[],
-  searchTerm: string,
-): AdminReviewListItem[] {
-  const query = searchTerm.trim().toLowerCase();
-  if (!query) {
-    return reviews;
-  }
-
-  return reviews.filter((review) => {
-    const haystack = [
-      getAdminReviewCustomerName(review),
-      getAdminReviewProductName(review),
-      getAdminReviewTitle(review),
-      getAdminReviewText(review),
-      review._id,
-    ]
-      .join(' ')
-      .toLowerCase();
-
-    return haystack.includes(query);
-  });
 }
 
 export function canOpenAdminReviewProductPreview(review: AdminReviewListItem): boolean {

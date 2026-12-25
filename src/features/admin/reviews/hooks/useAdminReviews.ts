@@ -4,274 +4,51 @@ import type { NavigationProp } from '@react-navigation/native';
 import { getErrorMessage } from '../../../../services/api/errors';
 import type { AdminProductCardActionId } from '../../product-management/components/AdminProductCardActionsMenu';
 import type { AdminStackParamList } from '../../navigation/adminTypes';
-import {
-  getAdminReviewById,
-  getAdminReviewRepliesList,
-  getAdminReviewsList,
-  updateAdminReviewStatus,
-} from '../api/adminReviewsApi';
-import type {
-  AdminReviewDetailRecord,
-  AdminReviewListItem,
-  AdminReviewListTabId,
-  AdminReviewStatusFilter,
-} from '../types/adminReviews';
-import {
-  applyAdminReviewSessionPatch,
-  peekAdminReviewSessionPatches,
-  setAdminReviewSessionPatch,
-} from '../state/adminReviewSessionPatch';
-import {
-  buildAdminReviewCardActions,
-} from '../utils/adminReviewCardActions';
-import {
-  filterAdminReviewsBySearch,
-  canOpenAdminReviewProductPreview,
-} from '../utils/adminReviewListDisplay';
-import { ADMIN_REVIEW_LIST_PAGE_SIZE } from '../utils/adminReviewListTabs';
+import { useReviewList } from '../../../reviews/useReviewList';
+import { getAdminReviewById, getAdminReviewsPage, updateAdminReviewStatus } from '../api/adminReviewsApi';
+import type { AdminReviewDetailRecord, AdminReviewListItem, AdminReviewStatus } from '../types/adminReviews';
+import { buildAdminReviewCardActions } from '../utils/adminReviewCardActions';
 import { navigateToAdminReviewProductPreview } from '../utils/adminReviewProductPreview';
-import {
-  filterAdminReviewsByStatus,
-  getAdminReviewTitle,
-  mergeAdminReviewDetail,
-  patchAdminReviewInList,
-  patchAdminReviewListItem,
-} from '../utils/adminReviewsContent';
-
-const SEARCH_DEBOUNCE_MS = 300;
+import { mergeAdminReviewDetail } from '../utils/adminReviewsContent';
 
 type AdminNavigation = NavigationProp<AdminStackParamList>;
 
-interface UseAdminReviewsOptions {
-  enabled: boolean;
-}
-
-export function useAdminReviews({ enabled }: UseAdminReviewsOptions) {
-  const [reviews, setReviews] = useState<AdminReviewListItem[]>([]);
-  const [listTab, setListTab] = useState<AdminReviewListTabId>('customer');
-  const [statusFilter, setStatusFilter] = useState<AdminReviewStatusFilter>('');
-  const [searchInput, setSearchInput] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [isLoading, setIsLoading] = useState(enabled);
-  const [isRefreshing, setIsRefreshing] = useState(false);
-  const [updatingReviewId, setUpdatingReviewId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+/** The list, and approving or disapproving one of its reviews. */
+export function useAdminReviewList(enabled: boolean) {
+  const list = useReviewList<AdminReviewListItem>({ enabled, load: getAdminReviewsPage });
+  const [busyReviewId, setBusyReviewId] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const requestVersionRef = useRef(0);
-  const reviewsRef = useRef<AdminReviewListItem[]>([]);
+  const { refresh } = list;
 
-  reviewsRef.current = reviews;
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSearchTerm(searchInput.trim());
-    }, SEARCH_DEBOUNCE_MS);
-
-    return () => clearTimeout(timer);
-  }, [searchInput]);
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [listTab, statusFilter, searchTerm]);
-
-  const filteredReviews = useMemo(() => {
-    const byStatus =
-      listTab === 'customer' ? filterAdminReviewsByStatus(reviews, statusFilter) : reviews;
-    return filterAdminReviewsBySearch(byStatus, searchTerm);
-  }, [listTab, reviews, searchTerm, statusFilter]);
-
-  const totalPages = Math.max(1, Math.ceil(filteredReviews.length / ADMIN_REVIEW_LIST_PAGE_SIZE));
-
-  const paginatedReviews = useMemo(() => {
-    const start = (currentPage - 1) * ADMIN_REVIEW_LIST_PAGE_SIZE;
-    return filteredReviews.slice(start, start + ADMIN_REVIEW_LIST_PAGE_SIZE);
-  }, [currentPage, filteredReviews]);
-
-  useEffect(() => {
-    if (currentPage > totalPages) {
-      setCurrentPage(totalPages);
-    }
-  }, [currentPage, totalPages]);
-
-  const load = useCallback(
-    async (mode: 'initial' | 'refresh') => {
-      if (!enabled) {
-        setIsLoading(false);
-        setIsRefreshing(false);
+  const decide = useCallback(
+    async (review: AdminReviewListItem, status: AdminReviewStatus) => {
+      if (!review._id) {
         return;
       }
 
-      const requestVersion = ++requestVersionRef.current;
-      const hasCachedReviews = reviewsRef.current.length > 0;
-
-      if (mode === 'initial' && !hasCachedReviews) {
-        setIsLoading(true);
-      } else if (mode === 'refresh') {
-        setIsRefreshing(true);
-      }
-
-      try {
-        const nextReviews =
-          listTab === 'seller-replies'
-            ? await getAdminReviewRepliesList()
-            : await getAdminReviewsList();
-
-        if (requestVersion !== requestVersionRef.current) {
-          return;
-        }
-
-        setReviews(nextReviews.map((review) => applyAdminReviewSessionPatch(review) ?? review));
-        setError(null);
-      } catch (loadError) {
-        if (requestVersion !== requestVersionRef.current) {
-          return;
-        }
-
-        if (!reviewsRef.current.length) {
-          setError(getErrorMessage(loadError, 'Failed to load reviews'));
-        }
-      } finally {
-        if (requestVersion === requestVersionRef.current) {
-          setIsLoading(false);
-          setIsRefreshing(false);
-        }
-      }
-    },
-    [enabled, listTab],
-  );
-
-  useEffect(() => {
-    void load('initial');
-  }, [load]);
-
-  const refresh = useCallback(async () => {
-    await load('refresh');
-  }, [load]);
-
-  const applySessionPatchesToList = useCallback(() => {
-    const patches = peekAdminReviewSessionPatches();
-    if (patches.size === 0) {
-      return;
-    }
-
-    setReviews((current) =>
-      current.map((review) => {
-        if (!review._id) {
-          return review;
-        }
-
-        const patch = patches.get(review._id);
-        if (!patch) {
-          return review;
-        }
-
-        return patchAdminReviewListItem(review, patch);
-      }),
-    );
-  }, []);
-
-  const clearActionError = useCallback(() => {
-    setActionError(null);
-  }, []);
-
-  const updateStatus = useCallback(
-    async (reviewId: string, newStatus: string): Promise<AdminReviewDetailRecord | null> => {
-      if (!reviewId || updatingReviewId) {
-        return null;
-      }
-
-      setUpdatingReviewId(reviewId);
+      setBusyReviewId(review._id);
       setActionError(null);
 
       try {
-        const { review } = await updateAdminReviewStatus(reviewId, newStatus);
-        setAdminReviewSessionPatch(reviewId, review);
-        setReviews((current) => patchAdminReviewInList(current, reviewId, review));
-        return review;
+        await updateAdminReviewStatus(review._id, status);
+        await refresh();
       } catch (err) {
         setActionError(getErrorMessage(err, 'Failed to update review status'));
-        return null;
       } finally {
-        setUpdatingReviewId(null);
+        setBusyReviewId(null);
       }
     },
-    [updatingReviewId],
+    [refresh],
   );
 
-  const applyListTab = useCallback((nextTab: AdminReviewListTabId) => {
-    setListTab(nextTab);
-    if (nextTab === 'seller-replies') {
-      setStatusFilter('');
-    }
-  }, []);
-
-  const goToPreviousPage = useCallback(() => {
-    setCurrentPage((page) => Math.max(1, page - 1));
-  }, []);
-
-  const goToNextPage = useCallback(() => {
-    setCurrentPage((page) => Math.min(totalPages, page + 1));
-  }, [totalPages]);
-
-  const hasActiveFilters =
-    Boolean(searchTerm) || (listTab === 'customer' && Boolean(statusFilter));
-
-  return {
-    reviews,
-    filteredReviews,
-    paginatedReviews,
-    listTab,
-    statusFilter,
-    searchInput,
-    setSearchInput,
-    currentPage,
-    totalPages,
-    isLoading,
-    isRefreshing,
-    updatingReviewId,
-    error,
-    actionError,
-    hasActiveFilters,
-    refresh,
-    applySessionPatchesToList,
-    updateStatus,
-    clearActionError,
-    applyListTab,
-    setStatusFilter,
-    goToPreviousPage,
-    goToNextPage,
-    canGoPrevious: currentPage > 1,
-    canGoNext: currentPage < totalPages,
-  };
-}
-
-interface UseAdminReviewCardActionsOptions {
-  listTab: AdminReviewListTabId;
-  onChangeStatus: (review: AdminReviewListItem) => void;
+  return { list, decide, busyReviewId, actionError, clearActionError: () => setActionError(null) };
 }
 
 export function useAdminReviewCardActions(
   navigation: AdminNavigation,
-  { listTab, onChangeStatus }: UseAdminReviewCardActionsOptions,
+  onDecide: (review: AdminReviewListItem, status: AdminReviewStatus) => Promise<void>,
 ) {
   const [menuReview, setMenuReview] = useState<AdminReviewListItem | null>(null);
-
-  const menuActions = useMemo(
-    () =>
-      menuReview
-        ? buildAdminReviewCardActions(canOpenAdminReviewProductPreview(menuReview))
-        : [],
-    [menuReview],
-  );
-
-  const openMenu = useCallback((review: AdminReviewListItem) => {
-    setMenuReview(review);
-  }, []);
-
-  const closeMenu = useCallback(() => {
-    setMenuReview(null);
-  }, []);
 
   const handleView = useCallback(
     (review: AdminReviewListItem) => {
@@ -282,16 +59,16 @@ export function useAdminReviewCardActions(
       navigation.navigate('AdminReviewDetail', {
         reviewId: review._id,
         initialReview: review,
-        listTab,
+        listTab: review.isReply ? 'seller-replies' : 'customer',
       });
     },
-    [listTab, navigation],
+    [navigation],
   );
 
   const handleMenuAction = useCallback(
     (actionId: AdminProductCardActionId) => {
       const review = menuReview;
-      closeMenu();
+      setMenuReview(null);
 
       if (!review) {
         return;
@@ -301,8 +78,11 @@ export function useAdminReviewCardActions(
         case 'view':
           handleView(review);
           break;
-        case 'edit':
-          onChangeStatus(review);
+        case 'approvalApproved':
+          void onDecide(review, 'Approved');
+          break;
+        case 'approvalDisapproved':
+          void onDecide(review, 'Disapproved');
           break;
         case 'preview':
           navigateToAdminReviewProductPreview(navigation, review);
@@ -311,14 +91,14 @@ export function useAdminReviewCardActions(
           break;
       }
     },
-    [closeMenu, handleView, menuReview, navigation, onChangeStatus],
+    [handleView, menuReview, navigation, onDecide],
   );
 
   return {
     menuReview,
-    menuActions,
-    openMenu,
-    closeMenu,
+    menuActions: menuReview ? buildAdminReviewCardActions(menuReview) : [],
+    openMenu: setMenuReview,
+    closeMenu: () => setMenuReview(null),
     handleView,
     handleMenuAction,
   };
@@ -399,8 +179,4 @@ export function useAdminReviewDetail({
     reload,
     applyReviewUpdate,
   };
-}
-
-export function getAdminReviewMenuTitle(review: AdminReviewListItem): string {
-  return `${getAdminReviewTitle(review)}`;
 }

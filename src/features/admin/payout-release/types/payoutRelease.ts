@@ -9,6 +9,7 @@ export interface ReleasePayee {
   check: string;
   type: ReleasePayeeType;
   name: string;
+  email: string | null;
   amount: number;
   currency: string;
   method: 'transfer' | 'link' | 'hold' | 'byHand' | 'noEmail';

@@ -1,4 +1,4 @@
-import type { AdminUserListItem, AdminUserRoleFilter } from '../types/adminUserManagement';
+import type { AdminUserListItem } from '../types/adminUserManagement';
 import { resolveUserProfileImageUrl } from '../../../../utils/resolveUserProfileImageUrl';
 import { getAdminUserInitials } from './adminUserDetailDisplay';
 import {
@@ -7,34 +7,11 @@ import {
   getAdminUserFullAccessBadgeLabel,
 } from './adminUserRoleOptions';
 
-export type AdminUserListTabId = AdminUserRoleFilter;
-
-export const ADMIN_USER_LIST_TAB_OPTIONS: Array<{ value: AdminUserListTabId; label: string }> = [
-  { value: '', label: 'All' },
-  { value: 'customer', label: 'Customer' },
-  { value: 'seller', label: 'Seller' },
-  { value: 'affiliate', label: 'Affiliate' },
-];
-
 export interface AdminUserListStatusChip {
   id: string;
   label: string;
   icon: string;
   tone: 'success' | 'info' | 'warning' | 'danger' | 'neutral';
-}
-
-export function getAdminUserListSubtitle(user: AdminUserListItem): string {
-  const phone = user.phone?.trim();
-  if (phone) {
-    return phone;
-  }
-
-  const email = user.email?.trim();
-  if (email) {
-    return email;
-  }
-
-  return formatAdminUserRoleLabel(user.userRole);
 }
 
 function resolveRoleIcon(role?: string): string {

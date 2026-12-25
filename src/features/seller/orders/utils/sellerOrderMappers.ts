@@ -1,18 +1,5 @@
 import type { CartLineItem } from '../../../../services/types/cart';
-import type { SellerOrderDetail, SellerOrderStatusFilter, SellerOrderSummary } from '../types/sellerOrder';
-
-export const SELLER_ORDER_STATUS_FILTERS: Array<{ label: string; value: SellerOrderStatusFilter }> = [
-  { label: 'All', value: '' },
-  { label: 'Processing', value: 'Processing' },
-  { label: 'Pending', value: 'Pending' },
-  { label: 'Shipped', value: 'Shipped' },
-  { label: 'Delivered', value: 'Delivered' },
-  { label: 'Cancelled', value: 'Cancelled' },
-  { label: 'On hold', value: 'OnHold' },
-  { label: 'Abandoned', value: 'Abandoned' },
-  { label: 'Returned', value: 'Returned' },
-  { label: 'Appointments', value: 'ServiceAppointments' },
-];
+import type { SellerOrderDetail, SellerOrderSummary } from '../types/sellerOrder';
 
 export const SELLER_LINE_FULFILLMENT_OPTIONS = [
   { label: 'Processing', value: 'Processing' },

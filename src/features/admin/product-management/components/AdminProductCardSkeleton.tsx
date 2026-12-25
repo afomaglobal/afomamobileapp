@@ -3,12 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import { Skeleton } from '../../../../components/ecommerce';
 import { colors, radius, shadows, spacing } from '../../../../design-system';
 
-const THUMBNAIL_SIZE = 80;
+const THUMBNAIL_SIZE = 60;
 
 export function AdminProductCardSkeleton() {
   return (
     <View style={styles.card}>
-      <View style={styles.accent} />
       <View style={styles.body}>
         <Skeleton variant="rect" width={THUMBNAIL_SIZE} height={THUMBNAIL_SIZE} style={styles.thumbnail} />
         <View style={styles.content}>
@@ -36,22 +35,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...shadows.card,
   },
-  accent: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
-    backgroundColor: colors.borderStrong,
-  },
   body: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: 10,
     paddingRight: spacing.md,
-    paddingLeft: spacing.md + 4,
-    minHeight: THUMBNAIL_SIZE + spacing.md * 2,
+    paddingLeft: spacing.md,
+    minHeight: THUMBNAIL_SIZE + 20,
   },
   thumbnail: {
     borderRadius: radius.medium,

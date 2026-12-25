@@ -59,12 +59,16 @@ export type AdminStackParamList = {
     productType: import('../product-management/types/adminProductAiPrefill').AdminProductAiListingType;
     sellerId?: string;
   };
-  AdminOrderManagement: undefined;
+  AdminOrderManagement:
+    | { initialFilter?: import('../../orders/utils/orderList').OrderFilter }
+    | undefined;
   AdminOrderDetail: {
     orderId: string;
     initialOrder?: import('../order-management/types/adminOrderManagement').AdminOrderListItem;
   };
-  AdminSellerManagement: undefined;
+  AdminSellerManagement:
+    | { initialFilter?: import('../seller-management/types/adminSellerManagement').AdminSellerListFilter }
+    | undefined;
   AdminSellerDetail: {
     sellerId: string;
     initialSeller?: AdminSellerListItem;
@@ -123,6 +127,8 @@ export type AdminStackParamList = {
   AdminCategories:
     | {
         vertical?: import('../categories/types/adminCategories').AdminCategoryVertical;
+        /** The category that is open: the list shows what is inside it. */
+        openId?: string;
         notice?: string;
       }
     | undefined;

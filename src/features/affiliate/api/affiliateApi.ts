@@ -4,6 +4,9 @@ import { toApiError } from '../../../services/api/errors';
 export interface AffiliateShop {
   _id: string;
   name: string;
+  /** Missing for a shop without a page. */
+  storeSlug?: string;
+  logo?: string;
   joinedAt: string;
   /** From its subscription fees so far, in `currency`; null when there is no rate. */
   earned: number | null;

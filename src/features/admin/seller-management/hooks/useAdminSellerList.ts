@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { getErrorMessage } from '../../../../services/api/errors';
@@ -8,17 +8,18 @@ import {
   updateAdminSellerShopVisibility,
 } from '../api/adminSellerManagementApi';
 import type {
-  AdminSellerApprovalFilter,
+  AdminSellerCounts,
+  AdminSellerListFilter,
   AdminSellerListItem,
-  AdminSellerShopFilter,
+  AdminSellerListQuery,
 } from '../types/adminSellerManagement';
-import { peekAdminSellerSessionPatches } from '../state/adminSellerSessionPatch';
+import { clearAdminSellerSessionPatch, peekAdminSellerSessionPatches } from '../state/adminSellerSessionPatch';
 import { consumeAdminSellerListRefreshRequest } from '../state/adminSellerListRefresh';
 
 const ITEMS_PER_PAGE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
 
-export function useAdminSellerList(enabled: boolean) {
+export function useAdminSellerList(enabled: boolean, initialFilter: AdminSellerListFilter = 'all') {
   const [sellers, setSellers] = useState<AdminSellerListItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -28,13 +29,18 @@ export function useAdminSellerList(enabled: boolean) {
   const [error, setError] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [approvalFilter, setApprovalFilter] = useState<AdminSellerApprovalFilter>('');
-  const [shopVisibilityFilter, setShopVisibilityFilter] = useState<AdminSellerShopFilter>('');
+  const [filter, setFilter] = useState<AdminSellerListFilter>(initialFilter);
+  const [counts, setCounts] = useState<AdminSellerCounts | undefined>();
   const [actionError, setActionError] = useState<string | null>(null);
   const [updatingSellerId, setUpdatingSellerId] = useState<string | null>(null);
   const [deletingSellerId, setDeletingSellerId] = useState<string | null>(null);
 
   const requestVersionRef = useRef(0);
+
+  // Opened again from somewhere else with another filter.
+  useEffect(() => {
+    setFilter(initialFilter);
+  }, [initialFilter]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -66,31 +72,30 @@ export function useAdminSellerList(enabled: boolean) {
 
       try {
         let resolvedPage = page;
-        let response = await getAdminSellerList({
+        const query: AdminSellerListQuery = {
           page: resolvedPage,
           limit: ITEMS_PER_PAGE,
           search: searchTerm || undefined,
-          status: approvalFilter || undefined,
-          shopStatus: shopVisibilityFilter || undefined,
-        });
+          group: filter === 'all' ? undefined : filter,
+          summary: 1,
+        };
+        let response = await getAdminSellerList(query);
 
         const maxPage = Math.max(1, response.totalPages ?? 1);
         if (resolvedPage > maxPage) {
           resolvedPage = maxPage;
-          response = await getAdminSellerList({
-            page: resolvedPage,
-            limit: ITEMS_PER_PAGE,
-            search: searchTerm || undefined,
-            status: approvalFilter || undefined,
-            shopStatus: shopVisibilityFilter || undefined,
-          });
+          response = await getAdminSellerList({ ...query, page: resolvedPage });
         }
 
         if (requestVersion !== requestVersionRef.current) {
           return;
         }
 
-        setSellers(Array.isArray(response.sellers) ? response.sellers : []);
+        const rows = response.sellers ?? [];
+        // The server's answer is newer than what was remembered from earlier changes.
+        rows.forEach((seller) => clearAdminSellerSessionPatch(seller._id));
+        setSellers(rows);
+        setCounts(response.counts);
         setTotalPages(Math.max(1, response.totalPages ?? 1));
         setTotalSellers(response.totalSellers ?? 0);
         setCurrentPage(resolvedPage);
@@ -108,7 +113,7 @@ export function useAdminSellerList(enabled: boolean) {
         }
       }
     },
-    [approvalFilter, enabled, searchTerm, shopVisibilityFilter],
+    [enabled, filter, searchTerm],
   );
 
   useEffect(() => {
@@ -135,34 +140,6 @@ export function useAdminSellerList(enabled: boolean) {
     }
     void loadPage(nextPage, 'initial');
   }, [currentPage, loadPage, totalPages]);
-
-  const applyFilters = useCallback(
-    (nextApproval: AdminSellerApprovalFilter, nextShop: AdminSellerShopFilter) => {
-      setApprovalFilter(nextApproval);
-      setShopVisibilityFilter(nextShop);
-    },
-    [],
-  );
-
-  const applyApprovalFilter = useCallback((nextApproval: AdminSellerApprovalFilter) => {
-    setApprovalFilter(nextApproval);
-    setShopVisibilityFilter('');
-  }, []);
-
-  const applyShopVisibilityFilter = useCallback((nextShop: AdminSellerShopFilter) => {
-    setShopVisibilityFilter(nextShop);
-    setApprovalFilter('');
-  }, []);
-
-  const clearFilters = useCallback(() => {
-    setApprovalFilter('');
-    setShopVisibilityFilter('');
-  }, []);
-
-  const hasActiveFilters = useMemo(
-    () => Boolean(approvalFilter || shopVisibilityFilter),
-    [approvalFilter, shopVisibilityFilter],
-  );
 
   const updateSellerInList = useCallback((sellerId: string, patch: Partial<AdminSellerListItem>) => {
     setSellers((current) =>
@@ -235,14 +212,18 @@ export function useAdminSellerList(enabled: boolean) {
     );
   }, []);
 
+  // Only when the screen is opened: changing a filter loads its own first page.
+  const openPageRef = useRef({ currentPage, loadPage });
+  openPageRef.current = { currentPage, loadPage };
   useFocusEffect(
     useCallback(() => {
       applySessionPatchesToList();
       const { refresh, resetToFirstPage } = consumeAdminSellerListRefreshRequest();
       if (refresh) {
-        void loadPage(resetToFirstPage ? 1 : currentPage, resetToFirstPage ? 'initial' : 'refresh');
+        const open = openPageRef.current;
+        void open.loadPage(resetToFirstPage ? 1 : open.currentPage, resetToFirstPage ? 'initial' : 'refresh');
       }
-    }, [applySessionPatchesToList, currentPage, loadPage]),
+    }, [applySessionPatchesToList]),
   );
 
   return {
@@ -255,13 +236,10 @@ export function useAdminSellerList(enabled: boolean) {
     error,
     searchInput,
     setSearchInput,
-    approvalFilter,
-    shopVisibilityFilter,
-    hasActiveFilters,
-    applyFilters,
-    applyApprovalFilter,
-    applyShopVisibilityFilter,
-    clearFilters,
+    filter,
+    setFilter,
+    counts,
+    hasActiveFilters: Boolean(searchTerm) || filter !== 'all',
     actionError,
     clearActionError,
     updatingSellerId,

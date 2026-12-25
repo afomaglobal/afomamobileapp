@@ -1,387 +1,185 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getErrorMessage } from '../../../../services/api/errors';
 import {
-  ADMIN_COMMISSION_LIST_PAGE_SIZE,
-  getAdminCommissionById,
-  getAdminCommissionList,
+  getAdminCommissionPage,
   getAdminCommissionTotalAmount,
   postAdminCommissionPay,
   putAdminCommissionPayoutStatus,
 } from '../api/adminCommissionApi';
 import type {
-  AdminCommissionActionError,
+  AdminCommissionCounts,
   AdminCommissionDisplayRow,
+  AdminCommissionFilter,
   AdminCommissionManagementParams,
-  AdminCommissionPayoutStatusFilter,
-  AdminCommissionRecipientRoleFilter,
-  AdminCommissionRecord,
+  AdminCommissionPayeeFilter,
   AdminCommissionStatusMutation,
 } from '../types/adminCommission';
 import { mapAdminCommissionRecordsToDisplayRows } from '../utils/adminCommissionDisplayMapper';
-import {
-  canInitiateAdminCommissionPayout,
-  canUpdateAdminCommissionPayoutStatus,
-} from '../utils/adminCommissionMutationGuards';
-import { replaceAdminCommissionInPage } from '../utils/adminCommissionRecordMerge';
 
 const SEARCH_DEBOUNCE_MS = 300;
+const PAGE_SIZE = 10;
 
-function buildListQueryKey(
-  page: number,
-  searchTerm: string,
-  payoutStatusFilter: AdminCommissionPayoutStatusFilter,
-  roleFilter: AdminCommissionRecipientRoleFilter,
-): string {
-  return `${page}|${searchTerm}|${payoutStatusFilter}|${roleFilter}`;
-}
-
-function mapPageRecords(
-  records: AdminCommissionRecord[],
-  roleFilter: AdminCommissionRecipientRoleFilter,
-): AdminCommissionDisplayRow[] {
-  return mapAdminCommissionRecordsToDisplayRows(records, roleFilter);
-}
-
-export function useAdminCommissionList(
-  enabled: boolean,
-  params?: AdminCommissionManagementParams,
-) {
-  const [rawCommissions, setRawCommissions] = useState<AdminCommissionRecord[]>([]);
-  const [displayRows, setDisplayRows] = useState<AdminCommissionDisplayRow[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
+/** One page of payouts with search, filters and counts; AFOMA's total; paying one and changing its status. */
+export function useAdminCommissionList(enabled: boolean, params?: AdminCommissionManagementParams) {
+  const [rows, setRows] = useState<AdminCommissionDisplayRow[]>([]);
+  const [counts, setCounts] = useState<AdminCommissionCounts | undefined>();
+  const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [totalCommissions, setTotalCommissions] = useState(0);
-  const [totalCommissionAmount, setTotalCommissionAmount] = useState<number | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filter, setFilter] = useState<AdminCommissionFilter>(params?.initialFilter ?? 'all');
+  const [payee, setPayee] = useState<AdminCommissionPayeeFilter>('all');
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(enabled);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [summaryError, setSummaryError] = useState<string | null>(null);
-  const [searchInput, setSearchInput] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
-  const [payoutStatusFilter, setPayoutStatusFilter] = useState<AdminCommissionPayoutStatusFilter>(
-    params?.initialPayoutStatus ?? '',
-  );
-  const [roleFilter, setRoleFilter] = useState<AdminCommissionRecipientRoleFilter>('');
-  const [initiatingCommissionId, setInitiatingCommissionId] = useState<string | null>(null);
-  const [updatingStatusCommissionId, setUpdatingStatusCommissionId] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<AdminCommissionActionError | null>(null);
-
-  const requestVersionRef = useRef(0);
-  const activeQueryKeyRef = useRef('');
-  const hasCachedRowsRef = useRef(false);
-  const rawCommissionsRef = useRef<AdminCommissionRecord[]>([]);
-  const roleFilterRef = useRef(roleFilter);
-  const initiatingLockRef = useRef<string | null>(null);
-  const updatingStatusLockRef = useRef<string | null>(null);
+  const [earned, setEarned] = useState<number | null>(null);
+  const [earnedError, setEarnedError] = useState<string | null>(null);
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const requestRef = useRef(0); // only the latest request may update the list
+  const loadedRef = useRef(false);
+  const busyRef = useRef(false); // a second tap must not pay twice
 
   useEffect(() => {
-    rawCommissionsRef.current = rawCommissions;
-  }, [rawCommissions]);
-
-  useEffect(() => {
-    roleFilterRef.current = roleFilter;
-  }, [roleFilter]);
-
-  const applyRawCommissions = useCallback(
-    (records: AdminCommissionRecord[], nextRoleFilter = roleFilterRef.current) => {
-      setRawCommissions(records);
-      setDisplayRows(mapPageRecords(records, nextRoleFilter));
-    },
-    [],
-  );
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setSearchTerm(searchInput.trim());
-    }, SEARCH_DEBOUNCE_MS);
-
+    const timer = setTimeout(() => setSearch(searchInput.trim()), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const loadSummary = useCallback(async (requestVersion: number) => {
-    try {
-      const totalResponse = await getAdminCommissionTotalAmount();
-
-      if (requestVersion !== requestVersionRef.current) {
-        return;
-      }
-
-      const amountValue = totalResponse.totalCommission;
-      setTotalCommissionAmount(
-        amountValue === undefined || amountValue === null ? null : Number(amountValue),
-      );
-      setSummaryError(null);
-    } catch (err) {
-      if (requestVersion !== requestVersionRef.current) {
-        return;
-      }
-
-      setSummaryError(getErrorMessage(err, 'Failed to load total commission'));
-    }
-  }, []);
-
   const loadPage = useCallback(
-    async (page: number, mode: 'initial' | 'refresh') => {
+    async (page: number) => {
       if (!enabled) {
-        setRawCommissions([]);
-        setDisplayRows([]);
-        setError(null);
         setIsLoading(false);
         return;
       }
-
-      const queryKey = buildListQueryKey(page, searchTerm, payoutStatusFilter, roleFilter);
-      const requestVersion = requestVersionRef.current + 1;
-      requestVersionRef.current = requestVersion;
-      activeQueryKeyRef.current = queryKey;
-
-      const hasCachedRows = hasCachedRowsRef.current;
-
-      if (mode === 'refresh') {
-        setIsRefreshing(true);
-      } else if (!hasCachedRows) {
-        setIsLoading(true);
-        setError(null);
-      }
-
+      const request = ++requestRef.current;
+      if (loadedRef.current) setIsRefreshing(true);
+      else setIsLoading(true);
+      setError(null);
       try {
-        let resolvedPage = page;
-        let listResponse = await getAdminCommissionList({
-          page: resolvedPage,
-          limit: ADMIN_COMMISSION_LIST_PAGE_SIZE,
-          search: searchTerm || undefined,
-          payoutStatus: payoutStatusFilter || undefined,
-          role: roleFilter || undefined,
-        });
-
-        const maxPage = Math.max(1, listResponse.totalPages ?? 1);
-        if (resolvedPage > maxPage) {
-          resolvedPage = maxPage;
-          listResponse = await getAdminCommissionList({
-            page: resolvedPage,
-            limit: ADMIN_COMMISSION_LIST_PAGE_SIZE,
-            search: searchTerm || undefined,
-            payoutStatus: payoutStatusFilter || undefined,
-            role: roleFilter || undefined,
-          });
+        const query = {
+          page,
+          limit: PAGE_SIZE,
+          search: search || undefined,
+          filter: filter === 'all' ? undefined : filter,
+          role: payee === 'all' ? undefined : payee,
+        };
+        let shownPage = page;
+        let found = await getAdminCommissionPage(query);
+        const lastPage = Math.max(1, found.totalPages ?? 1);
+        if (page > lastPage) {
+          // The last payout of the last page is gone, e.g. it was paid under "Pending".
+          shownPage = lastPage;
+          found = await getAdminCommissionPage({ ...query, page: lastPage });
         }
-
-        if (
-          requestVersion !== requestVersionRef.current ||
-          activeQueryKeyRef.current !== queryKey
-        ) {
-          return;
-        }
-
-        const nextRawCommissions = Array.isArray(listResponse.commissions)
-          ? listResponse.commissions
-          : [];
-
-        applyRawCommissions(nextRawCommissions, roleFilter);
-        setTotalPages(Math.max(1, listResponse.totalPages ?? 1));
-        setTotalCommissions(listResponse.totalCommissions ?? nextRawCommissions.length);
-        setCurrentPage(resolvedPage);
-        hasCachedRowsRef.current = true;
-        setError(null);
-
-        void loadSummary(requestVersion);
-      } catch (err) {
-        if (
-          requestVersion !== requestVersionRef.current ||
-          activeQueryKeyRef.current !== queryKey
-        ) {
-          return;
-        }
-
-        if (!hasCachedRowsRef.current) {
-          setRawCommissions([]);
-          setDisplayRows([]);
-        }
-
-        setError(getErrorMessage(err, 'Unable to load commissions'));
+        if (request !== requestRef.current) return;
+        setRows(mapAdminCommissionRecordsToDisplayRows(Array.isArray(found.commissions) ? found.commissions : []));
+        setCounts(found.counts);
+        setTotal(found.totalCount ?? 0);
+        setTotalPages(Math.max(1, found.totalPages ?? 1));
+        setCurrentPage(shownPage);
+        loadedRef.current = true;
+      } catch (loadError) {
+        if (request === requestRef.current) setError(getErrorMessage(loadError, 'Unable to load commissions'));
       } finally {
-        if (
-          requestVersion === requestVersionRef.current &&
-          activeQueryKeyRef.current === queryKey
-        ) {
+        if (request === requestRef.current) {
           setIsLoading(false);
           setIsRefreshing(false);
         }
       }
     },
-    [applyRawCommissions, enabled, loadSummary, payoutStatusFilter, roleFilter, searchTerm],
+    [enabled, filter, payee, search],
   );
 
+  // Another filter or search starts on its first page.
   useEffect(() => {
-    setCurrentPage(1);
-    setActionError(null);
-    void loadPage(1, hasCachedRowsRef.current ? 'refresh' : 'initial');
+    void loadPage(1);
   }, [loadPage]);
 
+  const loadEarned = useCallback(async () => {
+    if (!enabled) return;
+    try {
+      const { totalCommission } = await getAdminCommissionTotalAmount();
+      setEarned(totalCommission == null ? null : Number(totalCommission));
+      setEarnedError(null);
+    } catch (loadError) {
+      setEarnedError(getErrorMessage(loadError, 'Failed to load total commission'));
+    }
+  }, [enabled]);
+
+  useEffect(() => {
+    void loadEarned();
+  }, [loadEarned]);
+
+  const latestRef = useRef({ currentPage, loadPage });
+  latestRef.current = { currentPage, loadPage };
   const refresh = useCallback(async () => {
-    await loadPage(currentPage, 'refresh');
-  }, [currentPage, loadPage]);
+    void loadEarned();
+    await latestRef.current.loadPage(latestRef.current.currentPage);
+  }, [loadEarned]);
 
-  const retrySummary = useCallback(async () => {
-    await loadSummary(requestVersionRef.current);
-  }, [loadSummary]);
-
-  const reconcileCommissionRecord = useCallback(
-    async (commissionId: string) => {
-      try {
-        const fetched = await getAdminCommissionById(commissionId);
-        const mergedPage = replaceAdminCommissionInPage(rawCommissionsRef.current, fetched);
-        applyRawCommissions(mergedPage, roleFilterRef.current);
-      } catch {
-        await loadPage(currentPage, 'refresh');
-      }
-    },
-    [applyRawCommissions, currentPage, loadPage],
-  );
-
-  const clearActionError = useCallback(() => {
-    setActionError(null);
-  }, []);
-
-  const initiatePayout = useCallback(
-    async (row: AdminCommissionDisplayRow) => {
-      if (
-        initiatingLockRef.current === row.commissionId ||
-        !canInitiateAdminCommissionPayout(row, initiatingCommissionId)
-      ) {
-        return false;
-      }
-
-      initiatingLockRef.current = row.commissionId;
+  const save = useCallback(
+    async (row: AdminCommissionDisplayRow, send: () => Promise<unknown>, failed: string) => {
+      if (busyRef.current) return false;
+      busyRef.current = true;
+      setBusyId(row.commissionId);
       setActionError(null);
-      setInitiatingCommissionId(row.commissionId);
-
+      let done = true;
       try {
-        await postAdminCommissionPay(row.commissionId, false);
-        await reconcileCommissionRecord(row.commissionId);
-        return true;
-      } catch (err) {
-        setActionError({
-          commissionId: row.commissionId,
-          kind: 'initiate',
-          message: getErrorMessage(err, 'The payout could not be sent. Please try again.'),
-        });
-        return false;
-      } finally {
-        initiatingLockRef.current = null;
-        setInitiatingCommissionId(null);
+        await send();
+      } catch (saveError) {
+        done = false;
+        setActionError(getErrorMessage(saveError, failed));
       }
+      // Also after an error: Korapay's answer may have changed the status.
+      await refresh();
+      busyRef.current = false;
+      setBusyId(null);
+      return done;
     },
-    [initiatingCommissionId, reconcileCommissionRecord],
+    [refresh],
   );
 
-  const updatePayoutStatus = useCallback(
-    async (row: AdminCommissionDisplayRow, newPayoutStatus: AdminCommissionStatusMutation) => {
-      if (
-        updatingStatusLockRef.current === row.commissionId ||
-        !canUpdateAdminCommissionPayoutStatus(row, updatingStatusCommissionId)
-      ) {
-        return false;
-      }
-
-      if (row.payoutStatus === newPayoutStatus) {
-        return true;
-      }
-
-      updatingStatusLockRef.current = row.commissionId;
-      setActionError(null);
-      setUpdatingStatusCommissionId(row.commissionId);
-
-      try {
-        const updated = await putAdminCommissionPayoutStatus(row.commissionId, newPayoutStatus);
-        const mergedPage = replaceAdminCommissionInPage(rawCommissionsRef.current, updated);
-        applyRawCommissions(mergedPage, roleFilterRef.current);
-        void loadPage(currentPage, 'refresh');
-        return true;
-      } catch (err) {
-        setActionError({
-          commissionId: row.commissionId,
-          kind: 'status',
-          message: getErrorMessage(err, 'Failed to update payout status'),
-        });
-        return false;
-      } finally {
-        updatingStatusLockRef.current = null;
-        setUpdatingStatusCommissionId(null);
-      }
-    },
-    [applyRawCommissions, currentPage, loadPage, updatingStatusCommissionId],
+  const pay = useCallback(
+    (row: AdminCommissionDisplayRow) =>
+      save(row, () => postAdminCommissionPay(row.commissionId, false), 'The payout could not be sent. Please try again.'),
+    [save],
   );
-
-  const goToPreviousPage = useCallback(() => {
-    const nextPage = Math.max(1, currentPage - 1);
-    if (nextPage === currentPage) {
-      return;
-    }
-
-    void loadPage(nextPage, hasCachedRowsRef.current ? 'refresh' : 'initial');
-  }, [currentPage, loadPage]);
-
-  const goToNextPage = useCallback(() => {
-    const nextPage = Math.min(totalPages, currentPage + 1);
-    if (nextPage === currentPage) {
-      return;
-    }
-
-    void loadPage(nextPage, hasCachedRowsRef.current ? 'refresh' : 'initial');
-  }, [currentPage, loadPage, totalPages]);
-
-  const applyPayoutStatusFilter = useCallback((nextStatus: AdminCommissionPayoutStatusFilter) => {
-    setPayoutStatusFilter(nextStatus);
-  }, []);
-
-  const applyRoleFilter = useCallback((nextRole: AdminCommissionRecipientRoleFilter) => {
-    setRoleFilter(nextRole);
-  }, []);
-
-  const clearFilters = useCallback(() => {
-    setPayoutStatusFilter('');
-    setRoleFilter('');
-  }, []);
-
-  const hasActiveFilters = useMemo(
-    () => Boolean(payoutStatusFilter || roleFilter),
-    [payoutStatusFilter, roleFilter],
+  const updateStatus = useCallback(
+    (row: AdminCommissionDisplayRow, status: AdminCommissionStatusMutation) =>
+      save(row, () => putAdminCommissionPayoutStatus(row.commissionId, status), 'Failed to update payout status'),
+    [save],
   );
-
-  const canGoPrevious = currentPage > 1;
-  const canGoNext = currentPage < totalPages;
 
   return {
-    displayRows,
+    rows,
+    counts,
+    total,
     currentPage,
     totalPages,
-    totalCommissions,
-    totalCommissionAmount,
+    filter,
+    setFilter,
+    payee,
+    setPayee,
+    searchInput,
+    setSearchInput,
+    hasActiveFilters: Boolean(search) || filter !== 'all' || payee !== 'all',
     isLoading,
     isRefreshing,
     error,
-    summaryError,
-    searchInput,
-    setSearchInput,
-    payoutStatusFilter,
-    roleFilter,
-    hasActiveFilters,
-    applyPayoutStatusFilter,
-    applyRoleFilter,
-    clearFilters,
+    earned,
+    earnedError,
+    loadEarned,
     refresh,
-    retrySummary,
-    goToPreviousPage,
-    goToNextPage,
-    canGoPrevious,
-    canGoNext,
-    initiatingCommissionId,
-    updatingStatusCommissionId,
+    goToPreviousPage: () => void loadPage(currentPage - 1),
+    goToNextPage: () => void loadPage(currentPage + 1),
+    canGoPrevious: currentPage > 1 && !isRefreshing,
+    canGoNext: currentPage < totalPages && !isRefreshing,
+    busyId,
     actionError,
-    clearActionError,
-    initiatePayout,
-    updatePayoutStatus,
+    clearActionError: () => setActionError(null),
+    pay,
+    updateStatus,
   };
 }

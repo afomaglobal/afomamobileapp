@@ -15,6 +15,8 @@ function buildAdminProductListParams(query: AdminProductListQuery): Record<strin
   const params: Record<string, string | number> = {
     page: query.page,
     limit: query.limit,
+    // Adds the filter counts, and stock and reasons on each product.
+    summary: 1,
   };
 
   if (query.view) {
@@ -25,16 +27,8 @@ function buildAdminProductListParams(query: AdminProductListQuery): Record<strin
     params.search = query.search;
   }
 
-  if (query.productStatus) {
-    params.productStatus = query.productStatus;
-  }
-
-  if (query.inventoryStatus) {
-    params.status = query.inventoryStatus;
-  }
-
-  if (query.stockAlert) {
-    params.stockAlert = query.stockAlert;
+  if (query.group) {
+    params.group = query.group;
   }
 
   return params;
@@ -62,6 +56,7 @@ export async function getAdminProductList(
 
   return {
     products,
+    counts: response.counts,
     totalProducts: response.totalProducts ?? products.length,
     totalPages: response.totalPages ?? 1,
   };

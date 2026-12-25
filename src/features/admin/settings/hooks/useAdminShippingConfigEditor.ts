@@ -154,32 +154,29 @@ export function useAdminShippingConfigEditor({ enabled }: UseAdminShippingConfig
   const deleteTier = useCallback(async (index: number) => {
     const previousTiers = tiersRef.current;
     const nextTiers = previousTiers.filter((_, tierIndex) => tierIndex !== index);
-    const nextMatrix = rebuildMatrixForTiers(nextTiers, matrixRef.current);
-
-    setTiers(nextTiers);
-    setMatrix(nextMatrix);
-    setIsDirty(nextTiers.length > 0);
     setSaveError(null);
 
+    // The last tier takes the saved matrix with it; when that fails, the tier stays.
     if (nextTiers.length === 0 && configIdRef.current) {
+      setIsSaving(true);
       try {
         await deleteAdminShippingConfig(configIdRef.current);
         setConfigId(null);
-        setIsDirty(false);
       } catch (deleteError) {
         setSaveError(getErrorMessage(deleteError, 'Failed to delete shipping configuration'));
+        return;
+      } finally {
+        setIsSaving(false);
       }
     }
+
+    setTiers(nextTiers);
+    setMatrix(rebuildMatrixForTiers(nextTiers, matrixRef.current));
+    setIsDirty(nextTiers.length > 0);
   }, []);
 
-  const updateMatrixCell = useCallback((fromTier: string, toTier: string, value: string) => {
-    setMatrix((previous) => ({
-      ...previous,
-      [fromTier]: {
-        ...previous[fromTier],
-        [toTier]: value,
-      },
-    }));
+  const updateSurcharges = useCallback((fromTier: string, values: Record<string, string>) => {
+    setMatrix((previous) => ({ ...previous, [fromTier]: values }));
     setIsDirty(true);
     setSaveError(null);
   }, []);
@@ -218,6 +215,8 @@ export function useAdminShippingConfigEditor({ enabled }: UseAdminShippingConfig
     tiers,
     matrix,
     isLoading,
+    /** Without the saved matrix, a new tier would be saved as a second one. */
+    canAdd: hasLoaded && !error,
     hasLoaded,
     isRefreshing,
     isSaving,
@@ -227,7 +226,7 @@ export function useAdminShippingConfigEditor({ enabled }: UseAdminShippingConfig
     canSave: tiers.length > 0 && isDirty && !isSaving,
     upsertTier,
     deleteTier,
-    updateMatrixCell,
+    updateSurcharges,
     saveAll,
     refresh,
     clearSaveError: () => setSaveError(null),

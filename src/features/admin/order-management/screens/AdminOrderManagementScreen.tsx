@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '../../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../../components/ecommerce/ErrorState';
+import { filterGroup, ListDay, ListTop } from '../../../../components/list/ListTop';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../design-system';
 import type { AdminStackParamList } from '../../navigation/adminTypes';
@@ -18,8 +19,8 @@ import { useRequireAdmin } from '../../hooks/useRequireAdmin';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { OrderListPagination } from '../../../orders/components/OrderListPagination';
 import { OrderListSearchBar } from '../../../orders/components/OrderListSearchBar';
+import { orderDay, orderFilters } from '../../../orders/utils/orderList';
 import { AdminOrderCard } from '../components/AdminOrderCard';
-import { AdminOrderStatusTabs } from '../components/AdminOrderStatusTabs';
 import { useAdminOrderList } from '../hooks/useAdminOrderList';
 import type { AdminOrderListItem } from '../types/adminOrderManagement';
 
@@ -27,7 +28,7 @@ type Props = NativeStackScreenProps<AdminStackParamList, 'AdminOrderManagement'>
 
 const LIST_RETURN_TO = authReturnTo.adminOrderManagement();
 
-export function AdminOrderManagementScreen({ navigation }: Props) {
+export function AdminOrderManagementScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { isAuthorized } = useRequireAdmin(LIST_RETURN_TO);
 
@@ -41,15 +42,16 @@ export function AdminOrderManagementScreen({ navigation }: Props) {
     error,
     searchInput,
     setSearchInput,
-    statusFilter,
+    filter,
+    setFilter,
+    counts,
     hasActiveFilters,
-    applyStatusFilter,
     refresh,
     goToPreviousPage,
     goToNextPage,
     canGoPrevious,
     canGoNext,
-  } = useAdminOrderList(isAuthorized);
+  } = useAdminOrderList(isAuthorized, route.params?.initialFilter);
 
   const handleOrderPress = useCallback(
     (order: AdminOrderListItem) => {
@@ -66,28 +68,28 @@ export function AdminOrderManagementScreen({ navigation }: Props) {
   );
 
   const renderItem = useCallback(
-    ({ item }: { item: AdminOrderListItem }) => (
-      <AdminOrderCard order={item} onPress={handleOrderPress} />
-    ),
-    [handleOrderPress],
+    ({ item, index }: { item: AdminOrderListItem; index: number }) => {
+      const { day } = orderDay(item.createdAt);
+      return (
+        <>
+          {index && day === orderDay(orders[index - 1]?.createdAt).day ? null : <ListDay label={day} />}
+          <AdminOrderCard order={item} onPress={handleOrderPress} />
+        </>
+      );
+    },
+    [handleOrderPress, orders],
   );
 
   const listHeader = (
     <View style={styles.headerContent}>
-      <OrderListSearchBar
-        value={searchInput}
-        onChangeText={setSearchInput}
-        placeholder="Search by buyer name..."
-        accessibilityLabel="Search orders by buyer name"
+      <ListTop
+        search={searchInput}
+        onSearch={setSearchInput}
+        placeholder="Buyer, seller or order no."
+        searchLabel="Search orders by buyer, seller or order number"
+        groups={[filterGroup('Show', orderFilters(counts), filter, setFilter)]}
+        count={totalOrders > 0 ? `${totalOrders} ${totalOrders === 1 ? 'order' : 'orders'}` : undefined}
       />
-
-      <AdminOrderStatusTabs activeStatus={statusFilter} onStatusChange={applyStatusFilter} />
-
-      {totalOrders > 0 ? (
-        <AppText variant="bodySmall" color="textSecondary" style={styles.countText}>
-          {totalOrders} {totalOrders === 1 ? 'order' : 'orders'}
-        </AppText>
-      ) : null}
 
       {error && orders.length > 0 ? (
         <ErrorState message={error} onAction={() => void refresh()} style={styles.inlineError} />
@@ -140,7 +142,7 @@ export function AdminOrderManagementScreen({ navigation }: Props) {
             title="No orders found"
             message={
               hasActiveFilters || searchInput.trim()
-                ? 'Try adjusting your search or status tab.'
+                ? 'Try adjusting your search or filter.'
                 : 'Platform orders will appear here once customers checkout.'
             }
           />
@@ -167,18 +169,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    padding: spacing.lg,
-    gap: spacing.md,
+    padding: spacing.md,
   },
   emptyContent: {
     flexGrow: 1,
   },
   headerContent: {
     gap: spacing.md,
-    paddingBottom: spacing.xs,
-  },
-  countText: {
-    fontWeight: '600',
+    paddingBottom: spacing.md,
   },
   inlineError: {
     alignSelf: 'stretch',

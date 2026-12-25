@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { getErrorMessage } from '../../../../services/api/errors';
@@ -6,24 +6,22 @@ import {
   getAdminProductList,
   updateAdminProductsStoreVisibility,
 } from '../api/adminProductManagementApi';
+import type { ListingCounts } from '../../../../services/types/product';
+import type { ListingFilter } from '../../../seller/products/utils/sellerListings';
 import type {
-  AdminProductApprovalFilter,
-  AdminProductInventoryFilter,
   AdminProductListItem,
   AdminProductListQuery,
   AdminProductManagementParams,
-  AdminProductStockAlertFilter,
 } from '../types/adminProductManagement';
 import { consumeAdminProductListRefreshRequest } from '../state/adminProductListRefresh';
 import {
   applyAdminProductSessionPatch,
+  clearAdminProductSessionPatch,
   peekAdminProductSessionPatches,
   setAdminProductSessionPatch,
 } from '../state/adminProductSessionPatch';
-import { filterAdminProductsByStockAlert } from '../utils/adminProductStockAlert';
 
 const ITEMS_PER_PAGE = 10;
-const STOCK_ALERT_PAGE_LIMIT = 100;
 const SEARCH_DEBOUNCE_MS = 300;
 
 function listingKindToApiView(
@@ -53,36 +51,18 @@ export function useAdminProductList(
   const [error, setError] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [approvalFilter, setApprovalFilter] = useState<AdminProductApprovalFilter>(
-    initialFilters?.initialApprovalFilter ?? '',
-  );
-  const [inventoryFilter, setInventoryFilter] = useState<AdminProductInventoryFilter>(
-    initialFilters?.initialInventoryFilter ?? '',
-  );
-  const [stockAlertFilter, setStockAlertFilter] = useState<AdminProductStockAlertFilter>(
-    initialFilters?.initialStockAlertFilter ?? '',
-  );
+  const [filter, setFilter] = useState<ListingFilter>(initialFilters?.initialFilter ?? 'all');
+  const [counts, setCounts] = useState<ListingCounts | undefined>();
   const [actionError, setActionError] = useState<string | null>(null);
   const [isBulkUpdating, setIsBulkUpdating] = useState(false);
-  const [listReloadToken, setListReloadToken] = useState(0);
 
   const requestVersionRef = useRef(0);
   const hasCachedProductsRef = useRef(false);
-  const stockAlertFilterRef = useRef(stockAlertFilter);
 
+  // Opened again from somewhere else with another filter.
   useEffect(() => {
-    stockAlertFilterRef.current = stockAlertFilter;
-  }, [stockAlertFilter]);
-
-  useEffect(() => {
-    const nextStockAlert = initialFilters?.initialStockAlertFilter ?? '';
-    if (nextStockAlert === stockAlertFilterRef.current) {
-      return;
-    }
-
-    setStockAlertFilter(nextStockAlert);
-    hasCachedProductsRef.current = false;
-  }, [initialFilters?.initialStockAlertFilter]);
+    setFilter(initialFilters?.initialFilter ?? 'all');
+  }, [initialFilters?.initialFilter, listingKind]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -114,49 +94,31 @@ export function useAdminProductList(
 
       try {
         let resolvedPage = page;
-        const pageLimit = stockAlertFilter ? STOCK_ALERT_PAGE_LIMIT : ITEMS_PER_PAGE;
-        let response = await getAdminProductList({
+        const query: AdminProductListQuery = {
           page: resolvedPage,
-          limit: pageLimit,
+          limit: ITEMS_PER_PAGE,
           view: listView,
           search: searchTerm || undefined,
-          productStatus: approvalFilter || undefined,
-          inventoryStatus: inventoryFilter || undefined,
-          stockAlert: stockAlertFilter || undefined,
-        });
+          group: filter === 'all' ? undefined : filter,
+        };
+        let response = await getAdminProductList(query);
 
         const maxPage = Math.max(1, response.totalPages ?? 1);
         if (resolvedPage > maxPage) {
           resolvedPage = maxPage;
-          response = await getAdminProductList({
-            page: resolvedPage,
-            limit: pageLimit,
-            view: listView,
-            search: searchTerm || undefined,
-            productStatus: approvalFilter || undefined,
-            inventoryStatus: inventoryFilter || undefined,
-            stockAlert: stockAlertFilter || undefined,
-          });
+          response = await getAdminProductList({ ...query, page: resolvedPage });
         }
 
         if (requestVersion !== requestVersionRef.current) {
           return;
         }
 
-        const nextProducts = filterAdminProductsByStockAlert(
-          Array.isArray(response.products) ? response.products : [],
-          stockAlertFilter,
-        );
-        setProducts(
-          nextProducts.map((product) => applyAdminProductSessionPatch(product) ?? product),
-        );
-        if (stockAlertFilter) {
-          setTotalProducts(nextProducts.length);
-          setTotalPages(1);
-        } else {
-          setTotalPages(Math.max(1, response.totalPages ?? 1));
-          setTotalProducts(response.totalProducts ?? 0);
-        }
+        // The server's answer is newer than what was remembered from earlier changes.
+        response.products.forEach((product) => product._id && clearAdminProductSessionPatch(product._id));
+        setProducts(response.products);
+        setCounts(response.counts);
+        setTotalPages(Math.max(1, response.totalPages ?? 1));
+        setTotalProducts(response.totalProducts ?? 0);
         setCurrentPage(resolvedPage);
         hasCachedProductsRef.current = true;
       } catch (err) {
@@ -175,13 +137,14 @@ export function useAdminProductList(
         }
       }
     },
-    [approvalFilter, enabled, inventoryFilter, listView, searchTerm, stockAlertFilter],
+    [enabled, filter, listView, searchTerm],
   );
 
   useEffect(() => {
     setCurrentPage(1);
-    void loadPage(1, hasCachedProductsRef.current ? 'refresh' : 'initial');
-  }, [loadPage, listReloadToken]);
+    hasCachedProductsRef.current = false;
+    void loadPage(1, 'initial');
+  }, [loadPage]);
 
   const refresh = useCallback(async () => {
     await loadPage(currentPage, 'refresh');
@@ -202,32 +165,6 @@ export function useAdminProductList(
     }
     void loadPage(nextPage, 'initial');
   }, [currentPage, loadPage, totalPages]);
-
-  const applyApprovalFilter = useCallback((nextFilter: AdminProductApprovalFilter) => {
-    setApprovalFilter(nextFilter);
-  }, []);
-
-  const applyInventoryFilter = useCallback((nextFilter: AdminProductInventoryFilter) => {
-    setInventoryFilter(nextFilter);
-  }, []);
-
-  const applyStockAlertFilter = useCallback((nextFilter: AdminProductStockAlertFilter) => {
-    setStockAlertFilter(nextFilter);
-    hasCachedProductsRef.current = false;
-    setCurrentPage(1);
-    setListReloadToken((token) => token + 1);
-  }, []);
-
-  const clearFilters = useCallback(() => {
-    setApprovalFilter('');
-    setInventoryFilter('');
-    setStockAlertFilter('');
-  }, []);
-
-  const hasActiveFilters = useMemo(
-    () => Boolean(approvalFilter || inventoryFilter || stockAlertFilter),
-    [approvalFilter, inventoryFilter, stockAlertFilter],
-  );
 
   const updateProductsInList = useCallback(
     (productIds: string[], patch: Partial<AdminProductListItem>) => {
@@ -293,14 +230,18 @@ export function useAdminProductList(
     );
   }, []);
 
+  // Only when the screen is opened: changing a filter loads its own first page.
+  const openPageRef = useRef({ currentPage, loadPage });
+  openPageRef.current = { currentPage, loadPage };
   useFocusEffect(
     useCallback(() => {
       applySessionPatchesToList();
       const { refresh: shouldRefresh, resetToFirstPage } = consumeAdminProductListRefreshRequest();
       if (shouldRefresh) {
-        void loadPage(resetToFirstPage ? 1 : currentPage, resetToFirstPage ? 'initial' : 'refresh');
+        const open = openPageRef.current;
+        void open.loadPage(resetToFirstPage ? 1 : open.currentPage, resetToFirstPage ? 'initial' : 'refresh');
       }
-    }, [applySessionPatchesToList, currentPage, loadPage]),
+    }, [applySessionPatchesToList]),
   );
 
   return {
@@ -313,14 +254,10 @@ export function useAdminProductList(
     error,
     searchInput,
     setSearchInput,
-    approvalFilter,
-    inventoryFilter,
-    stockAlertFilter,
-    hasActiveFilters,
-    applyApprovalFilter,
-    applyInventoryFilter,
-    applyStockAlertFilter,
-    clearFilters,
+    filter,
+    setFilter,
+    counts,
+    hasActiveFilters: Boolean(searchTerm) || filter !== 'all',
     refresh,
     goToPreviousPage,
     goToNextPage,

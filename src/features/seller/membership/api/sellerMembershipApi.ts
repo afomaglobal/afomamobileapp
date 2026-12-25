@@ -2,7 +2,7 @@ import { apiGet } from '../../../../services/api/request';
 import type { CreatorWalletSummary, SellerMembershipSummary } from '../types/sellerMembership';
 
 /*
- * Read-only membership API for the mobile apps. Plans, subscriptions and listing fees are
+ * Read-only membership API for the mobile apps. Plans and subscriptions are
  * chosen and paid for on the website only (App Store 3.1.1 / Play payments policy), so the
  * checkout, plan-change and billing endpoints are intentionally not wrapped here.
  */

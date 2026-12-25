@@ -1,5 +1,6 @@
 import type { CartLineItem } from '../../../../services/types/cart';
 import type { OrderBillingAddress, OrderDetail, OrderUserInfo } from '../../../../services/types/order';
+import type { OrderCounts, OrderGroup } from '../../../orders/utils/orderList';
 import type { UnbookedShipment } from '../utils/adminShipmentProblem';
 
 export type AdminOrderStatusFilter =
@@ -17,6 +18,8 @@ export interface AdminOrderListItem {
   _id?: string;
   orderNumber?: string;
   status?: string;
+  /** Where the order is; see ListedOrder. */
+  stage?: OrderGroup | null;
   paymentStatus?: string;
   createdAt?: string;
   userInfo?: OrderUserInfo;
@@ -35,13 +38,14 @@ export interface AdminOrderListResponse {
   orders?: AdminOrderListItem[];
   totalOrders?: number;
   totalPages?: number;
+  counts?: OrderCounts;
 }
 
 export interface AdminOrderListQuery {
   page: number;
   limit: number;
   search?: string;
-  status?: AdminOrderStatusFilter;
+  group?: OrderGroup;
 }
 
 export type AdminOrderDetail = OrderDetail &

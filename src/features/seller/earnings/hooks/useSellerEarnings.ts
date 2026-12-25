@@ -1,167 +1,132 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { getSellerDashboardPayoutSummary } from '../../../../services/api/sellerDashboardApi';
 import { getErrorMessage } from '../../../../services/api/errors';
+import { getSellerDashboardPayoutSummary } from '../../../../services/api/sellerDashboardApi';
 import type { SellerDashboardPayoutSummary } from '../../dashboard/types';
 import { getSellerCommissionsPage } from '../api/sellerEarningsApi';
 import type {
   SellerCommissionRecord,
-  SellerEarningsPayoutStatusFilter,
+  SellerEarningsCounts,
+  SellerEarningsFilter,
 } from '../types/sellerEarning';
-import { commissionMatchesProductSearch } from '../utils/sellerEarningsDisplay';
 
-const ITEMS_PER_PAGE = 10;
+const SEARCH_DEBOUNCE_MS = 300;
+const PAGE_SIZE = 10;
 
-export function useSellerEarnings(
-  sellerId?: string,
-  initialStatusFilter: SellerEarningsPayoutStatusFilter = '',
-) {
-  const [commissions, setCommissions] = useState<SellerCommissionRecord[]>([]);
-  const [currentPage, setCurrentPage] = useState(1);
+/** One page of a seller's earnings with search, filter and counts, and what is to be paid and was paid. */
+export function useSellerEarnings(sellerId?: string, initialFilter: SellerEarningsFilter = 'all') {
+  const [rows, setRows] = useState<SellerCommissionRecord[]>([]);
+  const [counts, setCounts] = useState<SellerEarningsCounts | undefined>();
+  const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
-  const [statusFilter, setStatusFilterState] = useState<SellerEarningsPayoutStatusFilter>(
-    initialStatusFilter,
-  );
-  const [searchTerm, setSearchTerm] = useState('');
-  const [payoutSummary, setPayoutSummary] = useState<SellerDashboardPayoutSummary | null>(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filter, setFilter] = useState<SellerEarningsFilter>(initialFilter);
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
   const [isLoading, setIsLoading] = useState(Boolean(sellerId));
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [payoutSummary, setPayoutSummary] = useState<SellerDashboardPayoutSummary | null>(null);
   const [summaryError, setSummaryError] = useState<string | null>(null);
+  const requestRef = useRef(0); // only the latest request may update the list
+  const loadedRef = useRef(false);
 
-  const requestVersionRef = useRef(0);
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchInput.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
-  const loadSummary = useCallback(async () => {
-    if (!sellerId) {
-      setPayoutSummary(null);
-      setSummaryError(null);
-      return;
-    }
-
-    try {
-      const summary = await getSellerDashboardPayoutSummary(sellerId);
-      setPayoutSummary(summary);
-      setSummaryError(null);
-    } catch (err) {
-      setPayoutSummary(null);
-      setSummaryError(getErrorMessage(err, 'Failed to load payout summary'));
-    }
-  }, [sellerId]);
-
-  const loadCommissions = useCallback(
-    async (page: number, mode: 'initial' | 'refresh') => {
+  const loadPage = useCallback(
+    async (page: number) => {
       if (!sellerId) {
-        setCommissions([]);
-        setError(null);
         setIsLoading(false);
         return;
       }
-
-      const requestVersion = requestVersionRef.current + 1;
-      requestVersionRef.current = requestVersion;
-
-      if (mode === 'refresh') {
-        setIsRefreshing(true);
-      } else {
-        setIsLoading(true);
-      }
-
+      const request = ++requestRef.current;
+      if (loadedRef.current) setIsRefreshing(true);
+      else setIsLoading(true);
       setError(null);
-
       try {
-        const response = await getSellerCommissionsPage(sellerId, {
+        const query = {
           page,
-          limit: ITEMS_PER_PAGE,
-          payoutStatus: statusFilter || undefined,
-        });
-
-        if (requestVersion !== requestVersionRef.current) {
-          return;
+          limit: PAGE_SIZE,
+          search: search || undefined,
+          filter: filter === 'all' ? undefined : filter,
+        };
+        let shownPage = page;
+        let found = await getSellerCommissionsPage(sellerId, query);
+        const lastPage = Math.max(1, found.totalPages ?? 1);
+        if (page > lastPage) {
+          // Fewer pages than before, e.g. the last one was paid under "Pending".
+          shownPage = lastPage;
+          found = await getSellerCommissionsPage(sellerId, { ...query, page: lastPage });
         }
-
-        setCommissions(Array.isArray(response.commissions) ? response.commissions : []);
-        setTotalPages(Math.max(1, response.totalPages ?? 1));
-        setCurrentPage(page);
-      } catch (err) {
-        if (requestVersion !== requestVersionRef.current) {
-          return;
-        }
-
-        setCommissions([]);
-        setError(getErrorMessage(err, 'Failed to load seller earnings'));
+        if (request !== requestRef.current) return;
+        setRows(Array.isArray(found.commissions) ? found.commissions : []);
+        setCounts(found.counts);
+        setTotal(found.totalCount ?? 0);
+        setTotalPages(Math.max(1, found.totalPages ?? 1));
+        setCurrentPage(shownPage);
+        loadedRef.current = true;
+      } catch (loadError) {
+        if (request === requestRef.current) setError(getErrorMessage(loadError, 'Failed to load seller earnings'));
       } finally {
-        if (requestVersion === requestVersionRef.current) {
+        if (request === requestRef.current) {
           setIsLoading(false);
           setIsRefreshing(false);
         }
       }
     },
-    [sellerId, statusFilter],
+    [filter, search, sellerId],
   );
+
+  // Another filter or search starts on its first page.
+  useEffect(() => {
+    void loadPage(1);
+  }, [loadPage]);
+
+  const loadSummary = useCallback(async () => {
+    if (!sellerId) return;
+    try {
+      setPayoutSummary(await getSellerDashboardPayoutSummary(sellerId));
+      setSummaryError(null);
+    } catch (loadError) {
+      setSummaryError(getErrorMessage(loadError, 'Failed to load payout summary'));
+    }
+  }, [sellerId]);
 
   useEffect(() => {
     void loadSummary();
   }, [loadSummary]);
 
-  useEffect(() => {
-    void loadCommissions(1, 'initial');
-  }, [loadCommissions]);
-
-  const filteredCommissions = useMemo(
-    () => commissions.filter((record) => commissionMatchesProductSearch(record, searchTerm)),
-    [commissions, searchTerm],
-  );
-
-  const hasActiveFilters = Boolean(statusFilter);
-
-  const setStatusFilter = useCallback((next: SellerEarningsPayoutStatusFilter) => {
-    setStatusFilterState(next);
-    setCurrentPage(1);
-  }, []);
-
-  const goToPreviousPage = useCallback(() => {
-    const nextPage = Math.max(1, currentPage - 1);
-    if (nextPage === currentPage) {
-      return;
-    }
-    void loadCommissions(nextPage, 'initial');
-  }, [currentPage, loadCommissions]);
-
-  const goToNextPage = useCallback(() => {
-    const nextPage = Math.min(totalPages, currentPage + 1);
-    if (nextPage === currentPage) {
-      return;
-    }
-    void loadCommissions(nextPage, 'initial');
-  }, [currentPage, loadCommissions, totalPages]);
-
+  const latestRef = useRef({ currentPage, loadPage });
+  latestRef.current = { currentPage, loadPage };
   const refresh = useCallback(async () => {
-    await Promise.all([loadSummary(), loadCommissions(currentPage, 'refresh')]);
-  }, [currentPage, loadCommissions, loadSummary]);
-
-  const retrySummary = useCallback(async () => {
-    await loadSummary();
+    void loadSummary();
+    await latestRef.current.loadPage(latestRef.current.currentPage);
   }, [loadSummary]);
 
   return {
-    commissions: filteredCommissions,
-    payoutSummary,
+    rows,
+    counts,
+    total,
     currentPage,
     totalPages,
-    statusFilter,
-    searchTerm,
-    hasActiveFilters,
+    filter,
+    setFilter,
+    searchInput,
+    setSearchInput,
+    hasActiveFilters: Boolean(search) || filter !== 'all',
     isLoading,
     isRefreshing,
     error,
+    payoutSummary,
     summaryError,
-    setStatusFilter,
-    setSearchTerm,
+    loadSummary,
     refresh,
-    retrySummary,
-    goToPreviousPage,
-    goToNextPage,
-    canGoPrevious: currentPage > 1 && !isLoading,
-    canGoNext: currentPage < totalPages && !isLoading,
+    goToPreviousPage: () => void loadPage(currentPage - 1),
+    goToNextPage: () => void loadPage(currentPage + 1),
+    canGoPrevious: currentPage > 1 && !isRefreshing,
+    canGoNext: currentPage < totalPages && !isRefreshing,
   };
 }

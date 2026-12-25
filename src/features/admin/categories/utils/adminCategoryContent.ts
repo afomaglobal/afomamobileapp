@@ -187,46 +187,6 @@ export function buildCategoryTree(
   }));
 }
 
-function matches(record: { name?: string; slug?: string }, q: string): boolean {
-  return (
-    (record.name ?? '').toLowerCase().includes(q) || (record.slug ?? '').toLowerCase().includes(q)
-  );
-}
-
-/**
- * Search by name or slug at any level. A matching parent keeps its whole tree; otherwise only
- * the matching subcategories (whole) and the subcategories with a matching child are kept.
- */
-export function filterCategoryTree(
-  tree: AdminCategoryTreeParent[],
-  query: string,
-): AdminCategoryTreeParent[] {
-  const q = query.trim().toLowerCase();
-  if (!q) {
-    return tree;
-  }
-  const result: AdminCategoryTreeParent[] = [];
-  tree.forEach((parent) => {
-    if (matches(parent.record, q)) {
-      result.push(parent);
-      return;
-    }
-    const subs = parent.subs
-      .map((sub) => {
-        if (matches(sub.record, q)) {
-          return sub;
-        }
-        const children = sub.children.filter((child) => matches(child, q));
-        return children.length ? { ...sub, children } : null;
-      })
-      .filter((sub): sub is NonNullable<typeof sub> => sub !== null);
-    if (subs.length) {
-      result.push({ ...parent, subs });
-    }
-  });
-  return result;
-}
-
 export function parentOptions(
   tree: AdminCategoryTreeParent[],
   excludeId?: string,

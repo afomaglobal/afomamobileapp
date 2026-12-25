@@ -27,7 +27,7 @@ export function SellerEarningsSummary({
         <View style={styles.metricsRow}>
           <View style={styles.metricBlock}>
             <AppText variant="caption" color="textMuted" style={styles.label}>
-              PENDING PAYOUTS
+              TO BE PAID
             </AppText>
             <AppText variant="h3" style={styles.metricValue}>
               {formatSellerPayoutTotal(payoutSummary, 'pending')}
@@ -38,7 +38,7 @@ export function SellerEarningsSummary({
 
           <View style={styles.metricBlock}>
             <AppText variant="caption" color="textMuted" style={styles.label}>
-              COMPLETED
+              PAID TO YOU
             </AppText>
             <AppText variant="h3" style={styles.metricValue}>
               {formatSellerPayoutTotal(payoutSummary, 'paid')}

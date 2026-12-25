@@ -5,55 +5,43 @@ import { AppText } from '../../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../../design-system';
 import { AdminProductStatusChip } from '../../../../admin/product-management/components/AdminProductStatusChip';
 import type { SellerCommissionRecord } from '../../types/sellerEarning';
-import {
-  formatSellerEarningCustomerName,
-  formatSellerEarningOrderId,
-} from '../../utils/sellerEarningsDisplay';
-import {
-  getSellerEarningPurchasedDate,
-  resolveSellerEarningListIcon,
-  resolveSellerEarningListStatusChips,
-} from '../../utils/sellerEarningsListDisplay';
+import { earningDate, earningOrderNo, earningStatus, earningTitle, earningType } from '../../utils/sellerEarningsList';
 
 export interface SellerEarningDetailHeroProps {
   record: SellerCommissionRecord;
 }
 
 export function SellerEarningDetailHero({ record }: SellerEarningDetailHeroProps) {
-  const statusChips = resolveSellerEarningListStatusChips(record);
+  const status = earningStatus(record);
+  const orderNo = earningOrderNo(record);
 
   return (
     <View style={styles.hero}>
       <View style={styles.iconWrap}>
-        <Ionicons name={resolveSellerEarningListIcon()} size={28} color={colors.textInverse} />
+        <Ionicons name="storefront-outline" size={28} color={colors.textInverse} />
       </View>
 
       <View style={styles.copy}>
         <AppText variant="caption" color="textMuted" style={styles.orderLabel}>
-          ORDER #{formatSellerEarningOrderId(record)}
+          {orderNo ? `ORDER #${orderNo}` : earningType(record)}
         </AppText>
         <AppText variant="h3" style={styles.customerName}>
-          {formatSellerEarningCustomerName(record)}
+          {earningTitle(record)}
         </AppText>
         <AppText variant="bodySmall" color="textSecondary">
           Seller earnings
         </AppText>
         <AppText variant="caption" color="textMuted">
-          {getSellerEarningPurchasedDate(record)}
+          {earningDate(record.createdAt)}
         </AppText>
 
-        {statusChips.length > 0 ? (
-          <View style={styles.chipsRow}>
-            {statusChips.map((chip) => (
-              <AdminProductStatusChip
-                key={chip.id}
-                label={chip.label}
-                icon={chip.icon}
-                tone={chip.tone}
-              />
-            ))}
-          </View>
-        ) : null}
+        <View style={styles.chipsRow}>
+          <AdminProductStatusChip
+            label={status.label}
+            icon={status.tone === 'success' ? 'checkmark-circle-outline' : 'time-outline'}
+            tone={status.tone}
+          />
+        </View>
       </View>
     </View>
   );

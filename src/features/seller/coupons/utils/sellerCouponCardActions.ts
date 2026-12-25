@@ -2,9 +2,9 @@ import type { AdminProductCardAction } from '../../../admin/product-management/c
 
 export function buildSellerCouponCardActions(): AdminProductCardAction[] {
   return [
-    { id: 'view', label: 'View details' },
-    { id: 'edit', label: 'Edit coupon' },
-    { id: 'delete', label: 'Delete coupon', destructive: true },
+    { id: 'view', label: 'View Coupon' },
+    { id: 'edit', label: 'Edit Coupon' },
+    { id: 'delete', label: 'Delete Coupon', destructive: true },
   ];
 }
 

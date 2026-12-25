@@ -1,4 +1,5 @@
 import type { AdminProductDetail, AdminProductListItem } from '../types/adminProductManagement';
+import { adminProductDecisions } from './adminProductDecisions';
 import { canAdminPreviewProductInApp } from './adminProductPreviewNavigation';
 import { canAdminEditProductType } from './adminProductWriteNavigation';
 import {
@@ -13,6 +14,7 @@ export function buildAdminProductCardActions(product: AdminProductListItem): Adm
   const canDuplicate = validateAdminProductDuplicatable(product).canDuplicate;
 
   return [
+    ...adminProductDecisions(product),
     { id: 'delete', label: 'Delete', destructive: true },
     isActive
       ? { id: 'disable', label: 'Disable' }
@@ -20,7 +22,7 @@ export function buildAdminProductCardActions(product: AdminProductListItem): Adm
     { id: 'view', label: 'View' },
     { id: 'edit', label: 'Edit', disabled: !canEdit },
     { id: 'preview', label: 'Preview', disabled: !canPreview },
-    { id: 'changeApprovalStatus', label: 'Change approval status' },
+    { id: 'changeApprovalStatus', label: 'Change Approval Status' },
     { id: 'duplicate', label: 'Duplicate', disabled: !canDuplicate },
   ];
 }

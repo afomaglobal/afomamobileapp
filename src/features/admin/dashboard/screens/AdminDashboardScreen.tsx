@@ -1,37 +1,30 @@
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '../../../../design-system';
+import { Columns, Loaded, RowsPanel } from '../../../dashboard/components/DashboardParts';
+import { OrdersPanel } from '../../../dashboard/components/OrdersPanel';
+import { BestSellersPanel, PerformancePanel } from '../../../dashboard/components/PerformancePanel';
+import { WorkPanel } from '../../../dashboard/components/WorkPanel';
+import { countText, workCount } from '../../../dashboard/dashboardFigures';
+import type { AdminOverview } from '../../../dashboard/types';
+import { useDashboard } from '../../../dashboard/useDashboard';
 import type { AdminStackParamList } from '../../navigation/adminTypes';
 import { useRequireAdmin } from '../../hooks/useRequireAdmin';
-import { useAuth } from '../../../auth/hooks/useAuth';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { AdminBottomNav, type AdminBottomNavTab } from '../components/AdminBottomNav';
 import { AdminDashboardHeader } from '../components/AdminDashboardHeader';
-import { AdminDashboardKpiRow } from '../components/AdminDashboardKpiRow';
-import { AdminDashboardLatestTabs } from '../components/AdminDashboardLatestTabs';
-import { AdminOperationalAlertsSection } from '../components/AdminOperationalAlertsSection';
-import { AdminUserEngagementSection } from '../components/AdminUserEngagementSection';
-import { useAdminDashboard } from '../hooks/useAdminDashboard';
 import { adminDashboardTheme } from '../utils/adminDashboardTheme';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminDashboard'>;
 
 const DASHBOARD_RETURN_TO = authReturnTo.adminDashboard();
 
-function sumOptionalCounts(...values: Array<number | string | null | undefined>): number {
-  return values.reduce<number>((total, value) => {
-    const parsed = Number(value ?? 0);
-    return total + (Number.isFinite(parsed) ? parsed : 0);
-  }, 0);
-}
-
 export function AdminDashboardScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { isAuthorized, isLoading: authLoading } = useRequireAdmin(DASHBOARD_RETURN_TO);
-  const { fullAccess } = useAuth();
 
   const handleBack = useCallback(() => {
     const parent = navigation.getParent();
@@ -45,41 +38,28 @@ export function AdminDashboardScreen({ navigation }: Props) {
     }
   }, [navigation]);
 
-  const handleOpenOutOfStockProducts = useCallback(() => {
-    navigation.navigate('AdminProductManagement', {
-      listingKind: 'products',
-      initialStockAlertFilter: 'outOfStock',
-      initialListNotice:
-        'These products are marked out of stock and cannot be purchased until inventory is updated.',
-      stockAlertRequestedAt: Date.now(),
-    });
-  }, [navigation]);
-
-  const handleOpenLowStockProducts = useCallback(() => {
-    navigation.navigate('AdminProductManagement', {
-      listingKind: 'products',
-      initialStockAlertFilter: 'lowStock',
-      initialListNotice:
-        'These in-stock products have fewer than 5 units left. Open a product to increase quantity before it sells out.',
-      stockAlertRequestedAt: Date.now(),
-    });
-  }, [navigation]);
-
-  const handlePendingProductsPress = useCallback(() => {
-    navigation.navigate('AdminProductManagement', {
-      initialApprovalFilter: 'Pending',
-    });
-  }, [navigation]);
-
-  const handlePendingPayoutsPress = useCallback(() => {
-    navigation.navigate('AdminCommission', {
-      initialPayoutStatus: 'Pending',
-    });
-  }, [navigation]);
-
-  const handlePendingOrdersPress = useCallback(() => {
+  const handleOpenOrders = useCallback(() => {
     navigation.navigate('AdminOrderManagement');
   }, [navigation]);
+
+  const handleOpenWork = useCallback(
+    (key: string) => {
+      switch (key) {
+        case 'products':
+          navigation.navigate('AdminProductManagement', { initialFilter: 'waiting' });
+          return;
+        case 'sellers':
+          navigation.navigate('AdminSellerManagement', { initialFilter: 'waiting' });
+          return;
+        case 'payouts':
+          navigation.navigate('AdminReleasePayouts');
+          return;
+        default:
+          navigation.navigate('AdminOrderManagement', { initialFilter: 'pending' });
+      }
+    },
+    [navigation],
+  );
 
   const handleBottomNav = useCallback(
     (tab: AdminBottomNavTab) => {
@@ -102,39 +82,10 @@ export function AdminDashboardScreen({ navigation }: Props) {
     [navigation],
   );
 
-  const {
-    totalSales,
-    userCounts,
-    stockStatus,
-    pendingProducts,
-    pendingPayouts,
-    totalOrders,
-    pendingOrders,
-    latestSellers,
-    latestProducts,
-    searchTerms,
-    errors,
-    isRefreshing,
-    refresh,
-  } = useAdminDashboard(isAuthorized || authLoading ? fullAccess : false);
-
-  const alertCount = useMemo(
-    () =>
-      sumOptionalCounts(
-        stockStatus?.outOfStockCount,
-        stockStatus?.lowStockCount,
-        pendingProducts?.pendingProductCount,
-        pendingPayouts?.pendingPayoutsCount,
-        pendingOrders?.pendingOrdersCount,
-      ),
-    [
-      pendingOrders?.pendingOrdersCount,
-      pendingPayouts?.pendingPayoutsCount,
-      pendingProducts?.pendingProductCount,
-      stockStatus?.lowStockCount,
-      stockStatus?.outOfStockCount,
-    ],
+  const { overview, performance, period, setPeriod, isRefreshing, refresh } = useDashboard<AdminOverview>(
+    isAuthorized ? '/admin-dashboard' : null,
   );
+  const retry = () => void refresh();
 
   const bottomInset = adminDashboardTheme.bottomNavHeight + insets.bottom + spacing.xl;
 
@@ -145,9 +96,9 @@ export function AdminDashboardScreen({ navigation }: Props) {
   return (
     <View style={styles.screen}>
       <AdminDashboardHeader
-        alertCount={alertCount}
+        alertCount={workCount(overview.data?.work ?? [])}
         onBackPress={handleBack}
-        onNotificationsPress={handlePendingOrdersPress}
+        onNotificationsPress={handleOpenOrders}
       />
 
       <ScrollView
@@ -158,52 +109,56 @@ export function AdminDashboardScreen({ navigation }: Props) {
           <RefreshControl refreshing={isRefreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />
         }
       >
-        <AdminDashboardKpiRow
-          totalSales={totalSales}
-          fullAccess={fullAccess}
-          error={errors.totalSales}
-          onRetry={() => void refresh()}
-        />
+        <Loaded answer={overview} height={300} onRetry={retry}>
+          {({ work }) => <WorkPanel work={work} onOpen={handleOpenWork} />}
+        </Loaded>
 
-        <AdminOperationalAlertsSection
-          stockStatus={stockStatus}
-          pendingProducts={pendingProducts}
-          pendingPayouts={pendingPayouts}
-          totalOrders={totalOrders}
-          pendingOrders={pendingOrders}
-          errors={{
-            stockStatus: errors.stockStatus,
-            pendingProducts: errors.pendingProducts,
-            pendingPayouts: errors.pendingPayouts,
-            totalOrders: errors.totalOrders,
-            pendingOrders: errors.pendingOrders,
-          }}
-          onRetry={() => void refresh()}
-          onRestockPress={handleOpenOutOfStockProducts}
-          onLowStockPress={handleOpenLowStockProducts}
-          onPendingProductsPress={handlePendingProductsPress}
-          onPendingPayoutsPress={fullAccess ? handlePendingPayoutsPress : undefined}
-          onPendingOrdersPress={handlePendingOrdersPress}
-        />
+        <Loaded answer={performance} height={520} onRetry={retry}>
+          {(data) => (
+            <Columns>
+              <PerformancePanel
+                title="How AFOMA is doing"
+                data={data}
+                period={period}
+                onPeriod={setPeriod}
+                loading={performance.loading && !isRefreshing}
+              />
+              <BestSellersPanel data={data} period={period} loading={performance.loading && !isRefreshing} />
+            </Columns>
+          )}
+        </Loaded>
 
-        <AdminUserEngagementSection
-          userCounts={userCounts}
-          latestSellers={latestSellers}
-          error={errors.userCounts}
-          onRetry={() => void refresh()}
-        />
-
-        <AdminDashboardLatestTabs
-          latestProducts={latestProducts}
-          latestSellers={latestSellers}
-          searchTerms={searchTerms}
-          errors={{
-            latestProducts: errors.latestProducts,
-            latestSellers: errors.latestSellers,
-            searchTerms: errors.searchTerms,
-          }}
-          onRetry={() => void refresh()}
-        />
+        {overview.data ? (
+          <Columns>
+            <OrdersPanel
+              orders={overview.data.orders}
+              what={(order) => `${order.buyer} from ${order.shop}`}
+              onOrder={(orderId) => navigation.navigate('AdminOrderDetail', { orderId })}
+              onViewAll={handleOpenOrders}
+            />
+            <>
+              <RowsPanel
+                title="Searched for, but not found"
+                note="What buyers wanted in the last 30 days that no shop sells yet"
+                rows={overview.data.missedSearches.map(({ query, count }) => ({
+                  key: query,
+                  label: query,
+                  value: `${countText(count)} ${count === 1 ? 'search' : 'searches'}`,
+                }))}
+                empty="Buyers found something for every search."
+              />
+              <RowsPanel
+                title="People"
+                rows={overview.data.people.map((group) => ({
+                  key: group.key,
+                  label: group.label,
+                  detail: `${countText(group.joined)} joined in the last 30 days`,
+                  value: countText(group.count),
+                }))}
+              />
+            </>
+          </Columns>
+        ) : null}
       </ScrollView>
 
       <View style={styles.bottomNavWrap}>
@@ -223,7 +178,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: spacing.lg,
-    gap: adminDashboardTheme.sectionGap,
+    gap: spacing.lg,
     paddingTop: spacing.md,
   },
   bottomNavWrap: {

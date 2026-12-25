@@ -3,7 +3,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import type { SellerReviewListItem } from '../../features/seller/reviews/types/sellerReview';
 import type { SellerCoupon } from '../../features/seller/coupons/types/sellerCoupon';
-import type { SellerCommissionRecord } from '../../features/seller/earnings/types/sellerEarning';
+import type { SellerCommissionRecord, SellerEarningsFilter } from '../../features/seller/earnings/types/sellerEarning';
 import type { SellerOrderSummary } from '../../features/seller/orders/types/sellerOrder';
 import type { SellerSetupSectionId } from '../../features/seller/types/sellerProfile';
 
@@ -11,7 +11,9 @@ export type SellerStackParamList = {
   SellerAccount: undefined;
   SellerDashboard: undefined;
   SellerListingManagement: undefined;
-  SellerProducts: { listingKind?: 'all' | 'products' | 'services' } | undefined;
+  SellerProducts:
+    | { listingKind?: 'all' | 'products' | 'services'; initialFilter?: 'changes' | 'low' }
+    | undefined;
   SellerProductType: { createMode?: 'all' | 'products' | 'services' } | undefined;
   SellerProductSubtype: undefined;
   SellerStandardProduct: { productId?: string } | undefined;
@@ -25,7 +27,7 @@ export type SellerStackParamList = {
   };
   SellerServiceTeamsSettings: undefined;
   SellerProductVariations: { productId: string };
-  SellerOrders: undefined;
+  SellerOrders: { initialFilter?: 'appointments' } | undefined;
   SellerOrderDetail: {
     orderId: string;
     initialOrder?: SellerOrderSummary;
@@ -42,7 +44,7 @@ export type SellerStackParamList = {
   };
   SellerOffers: undefined;
   SellerAttributes: undefined;
-  SellerEarnings: { payoutStatus?: 'Pending' | 'Paid' } | undefined;
+  SellerEarnings: { initialFilter?: SellerEarningsFilter } | undefined;
   SellerEarningDetail: {
     commissionId: string;
     initialRecord?: SellerCommissionRecord;

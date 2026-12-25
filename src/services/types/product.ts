@@ -33,6 +33,7 @@ export interface ProductSellerRef {
   storePolicy?: ProductStorePolicy;
 }
 
+import type { ListingGroup } from './common';
 import type { VariationPackageSpec } from '../../features/products/utils/variationPackageSpecs';
 
 export interface ProductVariation {
@@ -152,7 +153,15 @@ export interface Product {
   currencyRate?: number;
   downloadableLink?: ProductDownloadableLink;
   videos?: Array<{ videoUrl?: string }>;
+  /** Seller management list with `summary`: stock left, and why it was not approved. */
+  listing?: {
+    stock: { left: number | null; level: 'ok' | 'low' | 'out' } | null;
+    reasons: Array<{ title: string; description: string }>;
+  };
 }
+
+/** How many listings each filter of the seller management list has. */
+export type ListingCounts = Record<'all' | ListingGroup, number>;
 
 export interface GlobalSearchResponse {
   matchedProducts?: Product[];
@@ -176,10 +185,12 @@ export interface ProductsListPagination {
 export interface ProductsListResponse {
   products?: Product[];
   pagination?: ProductsListPagination;
+  counts?: ListingCounts;
   category?: ProductCategoryRef;
 }
 
 export interface SellerProductsPage {
   products: Product[];
+  counts?: ListingCounts;
   pagination?: ProductsListPagination;
 }

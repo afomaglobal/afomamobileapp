@@ -8,10 +8,10 @@ export function buildAdminUserCardActions(user?: AdminUserListItem | null): Admi
   const canDisapprove = affiliateStatus !== undefined && affiliateStatus !== 'Disapproved';
 
   return [
-    { id: 'view', label: 'View user' },
-    { id: 'edit', label: 'Edit user' },
+    { id: 'view', label: 'View User' },
+    { id: 'edit', label: 'Edit User' },
     ...(canApprove ? [{ id: 'approvalApproved' as const, label: 'Approve Affiliate' }] : []),
     ...(canDisapprove ? [{ id: 'approvalDisapproved' as const, label: 'Disapprove Affiliate' }] : []),
-    { id: 'delete', label: 'Delete user', destructive: true },
+    { id: 'delete', label: 'Delete User', destructive: true },
   ];
 }

@@ -31,7 +31,7 @@ export function AdminCommissionDetailHero({ row }: AdminCommissionDetailHeroProp
 
       <View style={styles.copy}>
         <AppText variant="caption" color="textMuted" style={styles.orderLabel}>
-          ORDER #{row.orderDisplayId}
+          {row.orderId ? `ORDER #${row.orderDisplayId}` : row.source}
         </AppText>
         <AppText variant="h3" style={styles.recipientName}>
           {row.recipientName}

@@ -7,21 +7,15 @@ import { AppButton } from '../../../../components/ui/AppButton';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../../design-system';
 import { getErrorMessage } from '../../../../services/api/errors';
-import { isAdminCouponExpired } from '../../../admin/coupons/utils/adminCouponsDisplay';
+import { couponEndText, couponState } from '../../../coupons/couponList';
 import { getAllSellerCoupons } from '../../coupons/api/sellerCouponsApi';
 import type { SellerCoupon } from '../../coupons/types/sellerCoupon';
-import {
-  formatSellerCouponDiscount,
-  formatSellerCouponExpiration,
-} from '../../coupons/utils/sellerCouponDisplay';
+import { formatSellerCouponDiscount } from '../../coupons/utils/sellerCouponDisplay';
 import { sendSellerOffer, type SellerOfferItem } from '../sellerOffersApi';
-
-export const buyersLabel = (count: number) => (count === 1 ? '1 buyer' : `${count} buyers`);
+import { buyersLabel } from '../sellerOffersList';
 
 const isUsable = (coupon: SellerCoupon) =>
-  Boolean(coupon._id) &&
-  !isAdminCouponExpired(coupon.expirationDate) &&
-  !(coupon.usageLimitPerCoupon > 0 && (coupon.usageCount ?? 0) >= coupon.usageLimitPerCoupon);
+  Boolean(coupon._id) && couponState(coupon) === 'active';
 
 export interface SendOfferSheetProps {
   item: SellerOfferItem | null;
@@ -94,7 +88,7 @@ export function SendOfferSheet({ item, sellerId, userId, onClose, onSent, onCrea
     <Modal visible={Boolean(item)} animationType="slide" transparent onRequestClose={close}>
       <Pressable style={styles.backdrop} accessibilityLabel="Close" onPress={close} />
       <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
-        <AppText variant="h3">Send an offer</AppText>
+        <AppText variant="h3">Send an Offer</AppText>
         {item ? (
           <AppText variant="bodySmall" color="textSecondary">
             {buyersLabel(item.waiting)} interested in {item.product.name} will get your coupon by email and in their
@@ -125,7 +119,7 @@ export function SendOfferSheet({ item, sellerId, userId, onClose, onSent, onCrea
                     <AppText variant="label">{coupon.couponCode}</AppText>
                     <AppText variant="caption" color="textSecondary">
                       {formatSellerCouponDiscount(coupon)} off
-                      {coupon.expirationDate ? ` · until ${formatSellerCouponExpiration(coupon.expirationDate)}` : ''}
+                      {couponEndText(coupon) ? ` · until ${couponEndText(coupon)}` : ''}
                     </AppText>
                   </View>
                 </Pressable>
@@ -148,14 +142,14 @@ export function SendOfferSheet({ item, sellerId, userId, onClose, onSent, onCrea
 
         {coupons?.length ? (
           <AppButton
-            label={`Send to ${buyersLabel(item?.waiting ?? 0)}`}
+            label={`Send to ${item?.waiting === 1 ? '1 Buyer' : `${item?.waiting ?? 0} Buyers`}`}
             fullWidth
             loading={isSending}
             disabled={!couponId}
             onPress={() => void send()}
           />
         ) : null}
-        {hasNoCoupons ? <AppButton label="Create a coupon" fullWidth onPress={onCreateCoupon} /> : null}
+        {hasNoCoupons ? <AppButton label="Create a Coupon" fullWidth onPress={onCreateCoupon} /> : null}
         <AppButton label="Cancel" variant="ghost" fullWidth disabled={isSending} onPress={close} />
       </View>
     </Modal>

@@ -62,27 +62,6 @@ export function patchAdminCouponListItem(
   };
 }
 
-export function patchAdminCouponInList(
-  coupons: AdminCouponListItem[],
-  couponId: string,
-  updated: AdminCouponDetailRecord,
-): AdminCouponListItem[] {
-  return coupons.map((coupon) => {
-    if (coupon._id !== couponId) {
-      return coupon;
-    }
-
-    return patchAdminCouponListItem(coupon, updated);
-  });
-}
-
-export function removeAdminCouponFromList(
-  coupons: AdminCouponListItem[],
-  couponId: string,
-): AdminCouponListItem[] {
-  return coupons.filter((coupon) => coupon._id !== couponId);
-}
-
 /** Detail display merges populated initialCoupon with unpopulated GET/PUT updates. */
 export function mergeAdminCouponDetail(
   initialCoupon: AdminCouponListItem | undefined,

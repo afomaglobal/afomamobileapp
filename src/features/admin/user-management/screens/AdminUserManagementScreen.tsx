@@ -6,25 +6,24 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { filterGroup, ListTop, useHeaderAdd } from '../../../../components/list/ListTop';
 import { EmptyState } from '../../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../../components/ecommerce/ErrorState';
 import { AppText } from '../../../../components/ui/AppText';
-import { colors, radius, shadows, spacing } from '../../../../design-system';
-import { OrderListSearchBar } from '../../../orders/components/OrderListSearchBar';
+import { colors, spacing } from '../../../../design-system';
 import { AdminProductCardActionsMenu } from '../../product-management/components/AdminProductCardActionsMenu';
 import type { AdminStackParamList } from '../../navigation/adminTypes';
 import { useRequireFullAccess } from '../../hooks/useRequireFullAccess';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { AdminUserCard } from '../components/AdminUserCard';
 import { AdminUserCardSkeleton } from '../components/AdminUserCardSkeleton';
-import { AdminUserFilterTabs } from '../components/AdminUserFilterTabs';
 import { useAdminUserCardActions } from '../hooks/useAdminUserCardActions';
 import { useAdminUserList } from '../hooks/useAdminUserList';
 import type { AdminUserListItem } from '../types/adminUserManagement';
+import { userFilters } from '../utils/adminUserList';
 import { formatAdminUserDisplayName } from '../utils/adminUserRoleOptions';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminUserManagement'>;
@@ -46,9 +45,10 @@ export function AdminUserManagementScreen({ navigation }: Props) {
     error,
     searchInput,
     setSearchInput,
-    roleFilter,
+    filter,
+    setFilter,
+    counts,
     hasActiveFilters,
-    applyRoleFilter,
     actionError,
     clearActionError,
     reportActionError,
@@ -90,22 +90,22 @@ export function AdminUserManagementScreen({ navigation }: Props) {
     [busyUserId, handleView, openMenu],
   );
 
+  useHeaderAdd(
+    navigation,
+    'Add user',
+    isAuthorized ? () => navigation.navigate('AdminUserForm', { mode: 'create' }) : null,
+  );
+
   const listHeader = (
     <View style={styles.headerContent}>
-      <OrderListSearchBar
-        value={searchInput}
-        onChangeText={setSearchInput}
-        placeholder="Search by name, email, or phone..."
-        accessibilityLabel="Search users by name, email, or phone"
+      <ListTop
+        search={searchInput}
+        onSearch={setSearchInput}
+        placeholder="Search name, email or phone"
+        searchLabel="Search users by name, email, or phone"
+        groups={[filterGroup('Show', userFilters(counts), filter, setFilter)]}
+        count={totalUsers > 0 ? `${totalUsers} ${totalUsers === 1 ? 'user' : 'users'}` : undefined}
       />
-
-      <AdminUserFilterTabs roleFilter={roleFilter} onSelect={applyRoleFilter} />
-
-      {totalUsers > 0 ? (
-        <AppText variant="bodySmall" color="textSecondary" style={styles.countText}>
-          {totalUsers} {totalUsers === 1 ? 'user' : 'users'}
-        </AppText>
-      ) : null}
 
       {actionError ? (
         <ErrorState
@@ -173,7 +173,7 @@ export function AdminUserManagementScreen({ navigation }: Props) {
           style={styles.screen}
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: insets.bottom + spacing.xxl + 72 },
+            { paddingBottom: insets.bottom + spacing.xxl },
           ]}
           data={SKELETON_ITEMS}
           keyExtractor={(item) => item}
@@ -183,15 +183,6 @@ export function AdminUserManagementScreen({ navigation }: Props) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         />
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Create user"
-          onPress={() => navigation.navigate('AdminUserForm', { mode: 'create' })}
-          style={[styles.fab, { bottom: insets.bottom + spacing.lg }]}
-        >
-          <Ionicons name="add" size={28} color={colors.textInverse} />
-        </Pressable>
       </>
     );
   }
@@ -202,7 +193,7 @@ export function AdminUserManagementScreen({ navigation }: Props) {
         style={styles.screen}
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + spacing.xxl + 72 },
+          { paddingBottom: insets.bottom + spacing.xxl },
           users.length === 0 && styles.emptyContent,
         ]}
         data={users}
@@ -217,8 +208,8 @@ export function AdminUserManagementScreen({ navigation }: Props) {
             <EmptyState
               title="No users found"
               message={
-                hasActiveFilters || searchInput.trim()
-                  ? 'Try adjusting your search or role filter.'
+                hasActiveFilters
+                  ? 'Try another search or filter.'
                   : 'Users will appear here once they are registered.'
               }
             />
@@ -234,15 +225,6 @@ export function AdminUserManagementScreen({ navigation }: Props) {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       />
-
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Create user"
-        onPress={() => navigation.navigate('AdminUserForm', { mode: 'create' })}
-        style={[styles.fab, { bottom: insets.bottom + spacing.lg }]}
-      >
-        <Ionicons name="add" size={28} color={colors.textInverse} />
-      </Pressable>
 
       <AdminProductCardActionsMenu
         visible={Boolean(menuUser)}
@@ -261,18 +243,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    padding: spacing.lg,
-    gap: spacing.md,
+    padding: spacing.md,
   },
   emptyContent: {
     flexGrow: 1,
   },
   headerContent: {
     gap: spacing.md,
-    paddingBottom: spacing.xs,
-  },
-  countText: {
-    fontWeight: '600',
+    paddingBottom: spacing.md,
   },
   inlineError: {
     alignSelf: 'stretch',
@@ -293,16 +271,5 @@ const styles = StyleSheet.create({
   },
   paginationButtonDisabled: {
     opacity: 0.5,
-  },
-  fab: {
-    position: 'absolute',
-    right: spacing.lg,
-    width: 56,
-    height: 56,
-    borderRadius: radius.pill,
-    backgroundColor: colors.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.floating,
   },
 });

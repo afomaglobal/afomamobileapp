@@ -1,30 +1,19 @@
 import { getReviewById } from '../../../../services/api/reviewsApi';
 import { apiGet } from '../../../../services/api/request';
-import type { SellerReviewDetail, SellerReviewsQuery, SellerReviewsResponse } from '../types/sellerReview';
+import type { ReviewListPage, ReviewListQuery } from '../../../reviews/reviewList';
+import type { SellerReviewDetail, SellerReviewListItem } from '../types/sellerReview';
 
-/**
- * GET /reviews/seller/{sellerId}
- *
- * Paginated seller review list. Uses sellerId (not userId).
- */
+/** GET /reviews/seller/{sellerId}?page= — the shop's approved reviews, with search, filters and counts. */
 export async function getSellerReviewsPage(
   sellerId: string,
-  query: SellerReviewsQuery = {},
-): Promise<SellerReviewsResponse> {
-  const params: Record<string, string> = {};
-
-  if (query.page != null) {
-    params.page = String(query.page);
-  }
-  if (query.limit != null) {
-    params.limit = String(query.limit);
-  }
-
-  return apiGet<SellerReviewsResponse>(
+  query: ReviewListQuery,
+): Promise<ReviewListPage<SellerReviewListItem>> {
+  const { data, ...found } = await apiGet<ReviewListPage<SellerReviewListItem> & { data?: SellerReviewListItem[] }>(
     `/reviews/seller/${encodeURIComponent(sellerId)}`,
-    Object.keys(params).length > 0 ? { params } : undefined,
+    { params: { ...query } },
     'Failed to load seller reviews',
   );
+  return { ...found, reviews: data };
 }
 
 /** GET /reviews/{reviewId} — same endpoint as web seller review detail. */

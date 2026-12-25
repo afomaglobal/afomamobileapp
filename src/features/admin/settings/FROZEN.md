@@ -32,9 +32,9 @@ Admin Settings
 - Auth return-to helpers for all Settings routes
 - Commission rate editors: integer input (affiliate 0–9, shop 0–50), client validation, save, reconcile on focus/save
 - Featured shops: picker (max 3), remove, reorder, save full seller-object array, empty list allowed
-- Shipping Matrix: tier CRUD, country multi-select, origin→destination surcharge matrix, Save All upsert, delete on last tier
+- Shipping Matrix: tier CRUD, country multi-select, surcharges per tier, Save Changes upsert, delete on last tier (approved change, 2026-12: shared list design; no adding when the matrix didn't load)
 - CSV Export: schema picker, optional date range, download + share via `/settings/downloadCSV/{schema}` and `/csv/{schema}.csv`
-- Seller Shipping Config: seller list + per-seller editor reusing seller shipping UI/API (admin save omits `profileSetup`)
+- Seller Shipping Config: seller list with a Ready / Not Ready filter (approved change, 2026-12: shared list design) + per-seller editor reusing seller shipping UI/API (admin save omits `profileSetup`)
 - Raw document vs parsed content separation (`AdminSettingDocument` / parse helpers)
 - Cache-first load — refresh failures do not clear cached document or draft
 - POST/PUT `/settings` via `adminSettingsApi.ts`
@@ -71,6 +71,7 @@ src/features/admin/settings/
 
 ```bash
 npx --yes tsx scripts/test-admin-settings-content.ts
+npm test   # utils/adminShippingConfigMappers.test.ts
 ```
 
 ## Staging capture (read-only)

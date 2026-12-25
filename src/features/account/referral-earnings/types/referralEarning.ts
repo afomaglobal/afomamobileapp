@@ -1,6 +1,6 @@
 import type { AffiliateCommissionRecord } from '../../../../services/types/commission';
 
-export type ReferralEarningsPayoutStatusFilter = '' | 'Pending' | 'InProcess' | 'Paid';
+export type ReferralEarningsPayoutStatusFilter = '' | 'Pending' | 'InProcess' | 'Paid' | 'Canceled';
 
 export type ReferralCommissionRecord = AffiliateCommissionRecord;
 

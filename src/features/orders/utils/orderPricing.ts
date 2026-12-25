@@ -308,5 +308,5 @@ const WHOLE_UNIT_CURRENCIES = new Set(['NGN', 'UGX', 'RWF', 'XOF', 'XAF', 'JPY',
 export function formatOrderMoney(order: OrderDetail, amount: number): string {
   const currency = getOrderCurrency(order);
   const digits = WHOLE_UNIT_CURRENCIES.has(currency.toUpperCase()) && pricedTotals(order) ? 0 : 2;
-  return `${currency} ${amount.toFixed(digits)}`;
+  return `${currency} ${amount.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
 }

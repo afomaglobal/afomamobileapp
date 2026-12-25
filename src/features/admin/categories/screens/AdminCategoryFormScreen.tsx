@@ -216,7 +216,8 @@ export function AdminCategoryFormScreen({ navigation, route }: Props) {
       } else if (record?._id) {
         await updateAdminCategory(level, record._id, payload);
       }
-      navigation.navigate('AdminCategories', { vertical, notice });
+      // Back to the list it was opened from, on the same level.
+      navigation.popTo('AdminCategories', { vertical, notice }, { merge: true });
     } catch (err) {
       setSaveError(getErrorMessage(err, 'Save failed'));
     } finally {

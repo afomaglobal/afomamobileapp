@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   Pressable,
@@ -6,17 +6,18 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { filterGroup, ListTop, useHeaderAdd } from '../../../components/list/ListTop';
 import { EmptyState } from '../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../components/ecommerce/ErrorState';
 import { AppCard } from '../../../components/ui/AppCard';
 import { AppText } from '../../../components/ui/AppText';
-import { colors, radius, shadows, spacing } from '../../../design-system';
+import { colors, spacing } from '../../../design-system';
 import type { SellerStackParamList } from '../../../app/navigation/sellerTypes';
+import { invalidateMarketplaceCatalog } from '../../../services/cache/marketplaceCatalogInvalidation';
 import type { Product } from '../../../services/types/product';
 import { authReturnTo } from '../../auth/utils/authNavigation';
 import { SellerSetupProgress } from '../components/SellerSetupProgress';
@@ -26,7 +27,7 @@ import { AdminProductCardSkeleton } from '../../admin/product-management/compone
 import { OrderListSearchBar } from '../../orders/components/OrderListSearchBar';
 import { SellerProductCard } from '../products/components/SellerProductCard';
 import { SellerProductCardActionsMenu } from '../products/components/SellerProductCardActionsMenu';
-import { SellerProductFilterTabs } from '../products/components/SellerProductFilterTabs';
+import { PriceStockSheet } from '../products/components/PriceStockSheet';
 import { useSellerProductCardActions } from '../products/hooks/useSellerProductCardActions';
 import { useSellerProducts } from '../products/hooks/useSellerProducts';
 import {
@@ -34,6 +35,7 @@ import {
   openSellerAddServiceFlow,
   openSellerProductTypeSelection,
 } from '../products/utils/sellerProductCreationNavigation';
+import { listingFilters, priceStockRows } from '../products/utils/sellerListings';
 import { canSellerCreateProducts, SELLER_PRODUCT_CREATION_BLOCKED_MESSAGE } from '../utils/sellerProductGate';
 import {
   isSellerSetupFlowComplete,
@@ -43,6 +45,11 @@ import { navigateToSellerSetupHub } from '../utils/sellerSetupNavigation';
 type Props = NativeStackScreenProps<SellerStackParamList, 'SellerProducts'>;
 
 const PRODUCTS_RETURN_TO = authReturnTo.sellerProducts();
+const KINDS = [
+  { value: 'all' as const, label: 'Products and Services' },
+  { value: 'products' as const, label: 'Products' },
+  { value: 'services' as const, label: 'Services' },
+];
 const SKELETON_ITEMS = ['s1', 's2', 's3'] as const;
 
 export function SellerProductsScreen({ navigation, route }: Props) {
@@ -52,7 +59,7 @@ export function SellerProductsScreen({ navigation, route }: Props) {
 
   const {
     products,
-    pageProducts,
+    counts,
     totalProducts,
     currentPage,
     totalPages,
@@ -61,11 +68,9 @@ export function SellerProductsScreen({ navigation, route }: Props) {
     error,
     searchInput,
     setSearchInput,
-    approvalFilter,
-    inventoryFilter,
+    filter,
+    setFilter,
     hasActiveFilters,
-    applyApprovalFilter,
-    applyInventoryFilter,
     listingKind,
     setListingKind,
     refresh,
@@ -73,7 +78,11 @@ export function SellerProductsScreen({ navigation, route }: Props) {
     goToNextPage,
     canGoPrevious,
     canGoNext,
-  } = useSellerProducts(isAuthorized ? sellerId : undefined, route.params?.listingKind ?? 'all');
+  } = useSellerProducts(
+    isAuthorized ? sellerId : undefined,
+    route.params?.listingKind ?? 'all',
+    route.params?.initialFilter,
+  );
 
   const lockedListingKind = route.params?.listingKind;
   const listContext: 'all' | 'products' | 'services' = lockedListingKind ?? listingKind;
@@ -94,6 +103,7 @@ export function SellerProductsScreen({ navigation, route }: Props) {
     closeMenu,
     handleMenuAction,
     handleEdit,
+    handleToggleActive,
     busyProductId,
   } = useSellerProductCardActions(navigation, () => {
     void refresh();
@@ -101,14 +111,30 @@ export function SellerProductsScreen({ navigation, route }: Props) {
 
   const setupComplete = isSellerSetupFlowComplete(profile?.profileSetup, profile);
   const canCreate = canSellerCreateProducts(profile);
-  const showSkeletonList = isLoading && pageProducts.length === 0 && !error;
+  const showSkeletonList = isLoading && products.length === 0 && !error;
 
+  // Only when the screen is opened: changing a filter loads its own first page.
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
   useFocusEffect(
     useCallback(() => {
       if (isAuthorized && sellerId) {
-        void refresh();
+        void refreshRef.current();
       }
-    }, [isAuthorized, refresh, sellerId]),
+    }, [isAuthorized, sellerId]),
+  );
+
+  const [quickEdit, setQuickEdit] = useState<{ product: Product; focus: 'price' | 'quantity' } | null>(null);
+  const openQuickEdit = useCallback(
+    (product: Product, focus: 'price' | 'quantity') => {
+      // No options added yet: that is done in the form.
+      if (!priceStockRows(product).length) {
+        handleEdit(product);
+        return;
+      }
+      setQuickEdit({ product, focus });
+    },
+    [handleEdit],
   );
 
   const handleContinueSetup = () => {
@@ -129,24 +155,20 @@ export function SellerProductsScreen({ navigation, route }: Props) {
     openSellerProductTypeSelection(navigation, profile);
   };
 
-  const handleTabSelect = useCallback(
-    (approval: typeof approvalFilter, inventory: typeof inventoryFilter) => {
-      applyApprovalFilter(approval);
-      applyInventoryFilter(inventory);
-    },
-    [applyApprovalFilter, applyInventoryFilter],
-  );
-
   const renderItem = useCallback(
     ({ item }: { item: Product }) => (
-      <SellerProductCard
-        product={item}
-        onPress={handleEdit}
-        onMenuPress={openMenu}
-        isBusy={Boolean(item._id && busyProductId === item._id)}
-      />
+      <View style={isLoading && styles.loadingRow}>
+        <SellerProductCard
+          product={item}
+          onPress={handleEdit}
+          onMenuPress={openMenu}
+          onQuickEdit={openQuickEdit}
+          onShow={handleToggleActive}
+          isBusy={Boolean(item._id && busyProductId === item._id)}
+        />
+      </View>
     ),
-    [busyProductId, handleEdit, openMenu],
+    [busyProductId, handleEdit, handleToggleActive, isLoading, openMenu, openQuickEdit],
   );
 
   const setupBanner = !setupComplete ? (
@@ -163,63 +185,34 @@ export function SellerProductsScreen({ navigation, route }: Props) {
     const noun = isServiceList ? 'service' : isProductList ? 'product' : 'listing';
     const nounPlural = isServiceList ? 'services' : isProductList ? 'products' : 'listings';
 
-    if (hasActiveFilters) {
-      return `${products.length} on this page · ${totalProducts} total ${nounPlural}`;
-    }
-
     return `${totalProducts} ${totalProducts === 1 ? noun : nounPlural}`;
-  }, [hasActiveFilters, isProductList, isServiceList, products.length, totalProducts]);
+  }, [isProductList, isServiceList, totalProducts]);
+
+  const changeKind = (kind: typeof listingKind) => {
+    setListingKind(kind);
+    // Services have no stock filter.
+    if (kind === 'services' && filter === 'low') setFilter('all');
+  };
+
+  useHeaderAdd(navigation, isServiceList ? 'Add service' : 'Add listing', canCreate ? handleCreateProduct : null);
 
   const listHeader = (
     <View style={styles.headerContent}>
       {setupBanner}
 
-      <OrderListSearchBar
-        value={searchInput}
-        onChangeText={setSearchInput}
-        placeholder={
-          isServiceList
-            ? 'Search by service name...'
-            : isProductList
-              ? 'Search by product name...'
-              : 'Search listings...'
+      <ListTop
+        search={searchInput}
+        onSearch={setSearchInput}
+        placeholder="Search name or SKU"
+        searchLabel={
+          isServiceList ? 'Search services by name' : isProductList ? 'Search products by name' : 'Search listings by name'
         }
-        accessibilityLabel={
-          isServiceList
-            ? 'Search services by name'
-            : isProductList
-              ? 'Search products by name'
-              : 'Search listings by name'
-        }
+        groups={[
+          filterGroup('Show', listingFilters(listContext, counts), filter, setFilter),
+          ...(showListingKindTabs ? [filterGroup('Listings', KINDS, listingKind, changeKind)] : []),
+        ]}
+        count={countLabel ?? undefined}
       />
-
-      <SellerProductFilterTabs
-        approvalFilter={approvalFilter}
-        inventoryFilter={inventoryFilter}
-        onSelect={handleTabSelect}
-      />
-
-      {showListingKindTabs ? (
-        <View style={styles.kindRow}>
-          {(['all', 'products', 'services'] as const).map((kind) => (
-            <Pressable
-              key={kind}
-              onPress={() => setListingKind(kind)}
-              style={[styles.kindChip, listingKind === kind && styles.kindChipActive]}
-            >
-              <AppText variant="caption" color={listingKind === kind ? 'textLink' : 'textMuted'}>
-                {kind === 'all' ? 'All listings' : kind === 'products' ? 'Products' : 'Services'}
-              </AppText>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-
-      {countLabel ? (
-        <AppText variant="bodySmall" color="textSecondary" style={styles.countText}>
-          {countLabel}
-        </AppText>
-      ) : null}
 
       {!canCreate ? (
         <AppText variant="caption" color="textMuted">
@@ -227,11 +220,11 @@ export function SellerProductsScreen({ navigation, route }: Props) {
         </AppText>
       ) : null}
 
-      {error && pageProducts.length === 0 && !showSkeletonList ? (
+      {error && products.length === 0 && !showSkeletonList ? (
         <ErrorState message={error} onAction={() => void refresh()} style={styles.inlineError} />
       ) : null}
 
-      {error && pageProducts.length > 0 ? (
+      {error && products.length > 0 ? (
         <ErrorState
           message={error}
           actionLabel="Retry"
@@ -243,7 +236,7 @@ export function SellerProductsScreen({ navigation, route }: Props) {
   );
 
   const listFooter =
-    pageProducts.length > 0 ? (
+    products.length > 0 ? (
       <View style={styles.pagination}>
         <Pressable
           accessibilityRole="button"
@@ -286,9 +279,7 @@ export function SellerProductsScreen({ navigation, route }: Props) {
         : 'No listings yet';
 
   const emptyMessage = hasActiveFilters || searchInput.trim()
-    ? isServiceList
-      ? 'Try a different search or clear the status filters.'
-      : 'Try adjusting your search or status tab on this page.'
+    ? 'Try a different search or filter.'
     : isServiceList
       ? canCreate
         ? 'Add your first bookable service. Customers will see it after review.'
@@ -300,23 +291,12 @@ export function SellerProductsScreen({ navigation, route }: Props) {
   const emptyActionLabel = !hasActiveFilters
     ? isServiceList
       ? canCreate
-        ? 'Add service'
-        : 'Continue setup'
+        ? 'Add Service'
+        : 'Continue Setup'
       : canCreate
-        ? 'Add product'
-        : 'Continue setup'
+        ? 'Add Product'
+        : 'Continue Setup'
     : undefined;
-
-  const fab = canCreate ? (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={isServiceList ? 'Add service' : 'Add listing'}
-      onPress={handleCreateProduct}
-      style={[styles.fab, { bottom: insets.bottom + spacing.lg }]}
-    >
-      <Ionicons name="add" size={28} color={colors.textInverse} />
-    </Pressable>
-  ) : null;
 
   if (!isAuthorized) {
     return <View style={[styles.screen, { paddingTop: insets.top }]} />;
@@ -329,7 +309,7 @@ export function SellerProductsScreen({ navigation, route }: Props) {
           style={styles.screen}
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: insets.bottom + spacing.xxl + (canCreate ? 72 : 0) },
+            { paddingBottom: insets.bottom + spacing.xxl },
           ]}
           data={SKELETON_ITEMS}
           keyExtractor={(item) => item}
@@ -339,7 +319,6 @@ export function SellerProductsScreen({ navigation, route }: Props) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         />
-        {fab}
       </>
     );
   }
@@ -350,13 +329,12 @@ export function SellerProductsScreen({ navigation, route }: Props) {
         style={styles.screen}
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + spacing.xxl + (canCreate ? 72 : 0) },
-          products.length === 0 && pageProducts.length === 0 && styles.emptyContent,
+          { paddingBottom: insets.bottom + spacing.xxl },
+          products.length === 0 && styles.emptyContent,
         ]}
         data={products}
         keyExtractor={(item, index) => item._id ?? `seller-product-${index}`}
         renderItem={renderItem}
-        extraData={busyProductId}
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         ListHeaderComponent={listHeader}
         ListFooterComponent={listFooter}
@@ -387,8 +365,6 @@ export function SellerProductsScreen({ navigation, route }: Props) {
         showsVerticalScrollIndicator={false}
       />
 
-      {fab}
-
       <SellerProductCardActionsMenu
         visible={Boolean(menuProduct)}
         productName={menuProduct?.productName?.trim() || 'Untitled product'}
@@ -396,6 +372,20 @@ export function SellerProductsScreen({ navigation, route }: Props) {
         onClose={closeMenu}
         onSelect={handleMenuAction}
       />
+
+      {quickEdit ? (
+        <PriceStockSheet
+          key={quickEdit.product._id}
+          product={quickEdit.product}
+          focus={quickEdit.focus}
+          onClose={() => setQuickEdit(null)}
+          onSaved={() => {
+            invalidateMarketplaceCatalog({ productId: quickEdit.product._id, productSlug: quickEdit.product.slug });
+            setQuickEdit(null);
+            void refresh();
+          }}
+        />
+      ) : null}
     </>
   );
 }
@@ -406,38 +396,21 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    padding: spacing.lg,
-    gap: spacing.md,
+    padding: spacing.md,
   },
   emptyContent: {
     flexGrow: 1,
   },
   headerContent: {
     gap: spacing.md,
-    paddingBottom: spacing.xs,
-  },
-  countText: {
-    fontWeight: '600',
-  },
-  kindRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  kindChip: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  kindChipActive: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primarySoft,
+    paddingBottom: spacing.md,
   },
   inlineError: {
     alignSelf: 'stretch',
     marginHorizontal: 0,
+  },
+  loadingRow: {
+    opacity: 0.6,
   },
   separator: {
     height: spacing.md,
@@ -454,16 +427,5 @@ const styles = StyleSheet.create({
   },
   paginationButtonDisabled: {
     opacity: 0.5,
-  },
-  fab: {
-    position: 'absolute',
-    right: spacing.lg,
-    width: 56,
-    height: 56,
-    borderRadius: radius.pill,
-    backgroundColor: colors.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.floating,
   },
 });

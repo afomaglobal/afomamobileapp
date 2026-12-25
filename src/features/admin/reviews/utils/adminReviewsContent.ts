@@ -1,7 +1,6 @@
 import type {
   AdminReviewDetailRecord,
   AdminReviewListItem,
-  AdminReviewStatusFilter,
 } from '../types/adminReviews';
 
 export function isPopulatedAdminReviewUser(
@@ -14,18 +13,6 @@ export function isPopulatedAdminReviewProduct(
   productId: AdminReviewListItem['productId'],
 ): productId is Exclude<AdminReviewListItem['productId'], string | undefined> {
   return Boolean(productId && typeof productId === 'object');
-}
-
-/** Client-side status filter — server ignores reviewStatus query params. */
-export function filterAdminReviewsByStatus(
-  reviews: AdminReviewListItem[],
-  statusFilter: AdminReviewStatusFilter,
-): AdminReviewListItem[] {
-  if (!statusFilter) {
-    return reviews;
-  }
-
-  return reviews.filter((review) => review.reviewStatus === statusFilter);
 }
 
 /**
@@ -44,20 +31,6 @@ export function patchAdminReviewListItem(
       ? existing.productId
       : updated.productId,
   };
-}
-
-export function patchAdminReviewInList(
-  reviews: AdminReviewListItem[],
-  reviewId: string,
-  updated: AdminReviewDetailRecord,
-): AdminReviewListItem[] {
-  return reviews.map((review) => {
-    if (review._id !== reviewId) {
-      return review;
-    }
-
-    return patchAdminReviewListItem(review, updated);
-  });
 }
 
 /** Detail display merges populated initialReview with unpopulated GET/PUT updates. */

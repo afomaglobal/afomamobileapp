@@ -1,12 +1,12 @@
-import type { AppBadgeProps } from '../../../../components/ui/AppBadge';
 import type { CartLineItem } from '../../../../services/types/cart';
 import { formatCadAmount, formatLocalMoney } from '../../../../utils/currencyFormat';
 import type { SellerDashboardPayoutSummary } from '../../dashboard/types';
 import {
+  calculateSellerOrderItemsSubTotal,
   calculateSellerOrderLineTotal,
   formatSellerOrderMoney,
 } from '../../orders/utils/sellerOrderPricing';
-import { formatCustomerName, formatOrderDate, formatOrderDisplayId } from '../../../orders/utils/orderDisplay';
+import { formatOrderDisplayId } from '../../../orders/utils/orderDisplay';
 import type { SellerCommissionRecord, SellerEarningLineItem } from '../types/sellerEarning';
 
 export function formatSellerEarningAmount(amount?: number | string | null): string {
@@ -67,37 +67,6 @@ export function formatSellerEarningOrderId(record: SellerCommissionRecord): stri
   return formatOrderDisplayId(record.orderId);
 }
 
-export function formatSellerEarningCustomerName(record: SellerCommissionRecord): string {
-  return formatCustomerName(record.orderId?.userInfo) ?? '—';
-}
-
-export function formatSellerEarningDate(record: SellerCommissionRecord): string {
-  return formatOrderDate(record.createdAt);
-}
-
-export function formatPayoutStatus(status?: string): string {
-  const name = status?.trim();
-  return name === 'InProcess' ? 'In Progress' : name || '—';
-}
-
-export function payoutStatusBadgeVariant(status?: string): AppBadgeProps['variant'] {
-  const normalized = status?.trim().toLowerCase();
-
-  if (normalized === 'paid') {
-    return 'success';
-  }
-
-  if (normalized === 'pending' || normalized === 'inprocess' || normalized === 'in process') {
-    return 'warning';
-  }
-
-  if (normalized === 'canceled' || normalized === 'cancelled') {
-    return 'danger';
-  }
-
-  return 'neutral';
-}
-
 function getCartItems(cart: unknown): CartLineItem[] {
   if (Array.isArray(cart)) {
     return cart.filter(Boolean) as CartLineItem[];
@@ -148,15 +117,12 @@ export function getSellerEarningLineItems(record: SellerCommissionRecord): Selle
   }));
 }
 
-export function commissionMatchesProductSearch(
-  record: SellerCommissionRecord,
-  searchTerm: string,
-): boolean {
-  const normalized = searchTerm.trim().toLowerCase();
-  if (!normalized) {
-    return true;
+/** What the seller's items in the order came to, or '' without an order. */
+export function getSellerEarningOrderValue(record: SellerCommissionRecord): string {
+  if (!record.orderId || getSellerEarningLineItems(record).length === 0) {
+    return '';
   }
 
-  const lineItems = getSellerEarningLineItems(record);
-  return lineItems.some((item) => item.productName.toLowerCase().includes(normalized));
+  const order = { ...record.orderId, cart: getCartItems(record.orderId.cart) };
+  return formatSellerOrderMoney(order, calculateSellerOrderItemsSubTotal(order));
 }

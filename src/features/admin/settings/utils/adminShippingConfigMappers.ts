@@ -1,3 +1,4 @@
+import { formatLocalMoney } from '../../../../utils/currencyFormat';
 import type {
   AdminShippingConfigSavePayload,
   AdminShippingMatrixEntry,
@@ -152,4 +153,18 @@ export function formatAdminShippingTierCountries(countries: string[]): string {
   }
 
   return `${countries.slice(0, 3).join(', ')} +${countries.length - 3} more`;
+}
+
+/** A tier's surcharges in short, as on the website: "CAD 4.00 to CAD 15.00", "to 3 tiers". */
+export function tierSurcharges(
+  tierName: string,
+  tiers: AdminShippingTierDraft[],
+  matrix: AdminShippingMatrixMap,
+): { value: string; hint?: string } {
+  const set = tiers.map((to) => parseFloat(matrix[tierName]?.[to.tierName] ?? '') || 0).filter((n) => n > 0);
+  if (!set.length) {
+    return { value: 'No surcharge' };
+  }
+  const [low, high] = [Math.min(...set), Math.max(...set)].map((n) => formatLocalMoney(n, 'CAD'));
+  return { value: low === high ? low : `${low} to ${high}`, hint: `to ${set.length} ${set.length === 1 ? 'tier' : 'tiers'}` };
 }

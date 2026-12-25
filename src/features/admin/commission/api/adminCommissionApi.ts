@@ -9,58 +9,13 @@ import type {
 } from '../types/adminCommission';
 import type { PayoutPlan } from '../../../payout/types/payoutAccount';
 
-export const ADMIN_COMMISSION_LIST_PAGE_SIZE = 10;
-
-function buildAdminCommissionListParams(
-  query: AdminCommissionListQuery,
-): Record<string, string | number> {
-  const params: Record<string, string | number> = {
-    page: query.page,
-    limit: query.limit,
-  };
-
-  if (query.search?.trim()) {
-    params.search = query.search.trim();
-  }
-
-  if (query.payoutStatus) {
-    params.payoutStatus = query.payoutStatus;
-  }
-
-  if (query.role) {
-    params.role = query.role;
-  }
-
-  return params;
-}
-
-/** GET /commission?page&limit&search&payoutStatus&role — raw commission documents (paginated). */
-export async function getAdminCommissionList(
-  query: AdminCommissionListQuery,
-): Promise<AdminCommissionListResponse> {
-  const response = await apiGet<AdminCommissionListResponse | AdminCommissionRecord[]>(
+/** GET /commission?view=payouts — the records of one page of payouts, with the counts of the filters. */
+export async function getAdminCommissionPage(query: AdminCommissionListQuery): Promise<AdminCommissionListResponse> {
+  return apiGet<AdminCommissionListResponse>(
     '/commission',
-    { params: buildAdminCommissionListParams(query) },
+    { params: { view: 'payouts', summary: 1, ...query } },
     'Failed to load commissions',
   );
-
-  if (Array.isArray(response)) {
-    return {
-      commissions: response,
-      totalCommissions: response.length,
-      totalPages: 1,
-    };
-  }
-
-  const commissions = Array.isArray(response.commissions) ? response.commissions : [];
-
-  return {
-    commissions,
-    totalCommissions: response.totalCommissions ?? commissions.length,
-    totalPages: response.totalPages ?? 1,
-    currentPage: response.currentPage,
-    limit: response.limit,
-  };
 }
 
 /** GET /commission/total/amount — platform commission summary card (web parity). */

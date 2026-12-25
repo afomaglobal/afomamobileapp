@@ -8,12 +8,12 @@ Do **not** modify this module casually while working on other admin or mobile fe
 
 ## Included (complete)
 
-- `GET /commission` list with search, payout-status filter, role filter, raw-document pagination
+- `GET /commission?view=payouts` list: one row per payee and order, with search, filters and counts (approved change, 2026-12: shared list design)
 - `GET /commission/total/amount` summary (independent of list rows)
 - `adminCommissionDisplayMapper` — seller / affiliate / referral display rows
 - Pay an order (`POST /commission/pay`): previewed first, then sent to the payee's saved payout account, or a link by email when they have none (approved change, 2026-12)
 - Payout status mutation (`PUT /commission/updatePayoutStatus/:id`) — Pending ↔ Paid
-- Cache-first list, stale-request protection, mutation reconciliation, per-row action errors
+- Stale-request protection; the list loads again after every change
 - `useRequireFullAccess` gate + dashboard Pending preset
 
 ## Explicitly out of scope (separate tracks)
@@ -38,7 +38,7 @@ src/features/admin/commission/
 ## Regression tests
 
 ```bash
-npx --yes tsx scripts/test-admin-commission-display-mapper.ts
+npm test   # utils/adminCommissionList.test.ts
 ```
 
 ## Staging capture tooling (non-runtime)

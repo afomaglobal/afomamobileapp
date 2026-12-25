@@ -1,138 +1,85 @@
-import { useCallback, useEffect } from 'react';
-import {
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { useCallback, useEffect, useRef } from 'react';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import type { ShoppingStackParamList } from '../../../app/navigation/types';
 import { EmptyState } from '../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../components/ecommerce/ErrorState';
+import { ListCard, ListLine, ListText } from '../../../components/list/ListCard';
+import { filterGroup, ListTop } from '../../../components/list/ListTop';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, spacing } from '../../../design-system';
-import type { ShoppingStackParamList } from '../../../app/navigation/types';
-import { OrderListPagination } from '../../orders/components/OrderListPagination';
 import { AdminCommissionCardSkeleton } from '../../admin/commission/components/AdminCommissionCardSkeleton';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { useRequireAuth } from '../../auth/hooks/useRequireAuth';
 import { authReturnTo } from '../../auth/utils/authNavigation';
-import { PayoutAccountCard } from '../../payout/components/PayoutAccountCard';
 import { resolveAuthUserId } from '../../auth/utils/resolveAuthUserId';
-import { ReferralEarningCard } from '../referral-earnings/components/ReferralEarningCard';
+import { OrderListPagination } from '../../orders/components/OrderListPagination';
+import { PayoutAccountCard } from '../../payout/components/PayoutAccountCard';
 import { ReferralEarningsContextCard } from '../referral-earnings/components/ReferralEarningsContextCard';
-import { ReferralEarningsPayoutStatusTabs } from '../referral-earnings/components/ReferralEarningsPayoutStatusTabs';
 import { ReferralEarningsSummaryCard } from '../referral-earnings/components/ReferralEarningsSummaryCard';
 import { useReferralEarnings } from '../referral-earnings/hooks/useReferralEarnings';
 import { navigateToReferralEarningDetail } from '../referral-earnings/navigation/referralEarningsNavigation';
-import type { ReferralCommissionRecord } from '../referral-earnings/types/referralEarning';
+import {
+  affiliateEarnedFrom,
+  affiliateEarningHold,
+  affiliateEarningSource,
+  affiliateEarningStatus,
+  affiliateEarningTitle,
+  affiliateFilters,
+} from '../referral-earnings/utils/referralEarningsList';
+import { formatReferralAmount } from '../utils/referralEarningsDisplay';
 
 type Props = NativeStackScreenProps<ShoppingStackParamList, 'ReferralEarnings'>;
 
 const REFERRAL_EARNINGS_RETURN_TO = authReturnTo.referralEarnings();
 const SKELETON_ITEMS = ['r1', 'r2', 'r3'] as const;
 
+/** What an affiliate earns, or what others earned before referral pay ended. */
 export function ReferralEarningsScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
-  const initialStatusFilter = route.params?.payoutStatus ?? '';
   const { isAuthorized } = useRequireAuth(REFERRAL_EARNINGS_RETURN_TO);
   const { user, role } = useAuth();
-  const userId = resolveAuthUserId(user);
   const isAffiliate = role === 'affiliate';
+  const linkedFilter = route.params?.payoutStatus ?? '';
+  const list = useReferralEarnings(isAuthorized ? resolveAuthUserId(user) : undefined, linkedFilter);
+  const { rows, total, error, refresh, hasActiveFilters, setFilter } = list;
 
-  const {
-    commissions,
-    summary,
-    totalCount,
-    currentPage,
-    totalPages,
-    statusFilter,
-    hasActiveFilters,
-    isLoading,
-    isRefreshing,
-    error,
-    summaryError,
-    setStatusFilter,
-    refresh,
-    retrySummary,
-    goToPreviousPage,
-    goToNextPage,
-    canGoPrevious,
-    canGoNext,
-  } = useReferralEarnings(isAuthorized ? userId : undefined, initialStatusFilter);
+  useEffect(() => setFilter(linkedFilter), [linkedFilter, setFilter]);
 
-  useEffect(() => {
-    setStatusFilter(route.params?.payoutStatus ?? '');
-  }, [route.params?.payoutStatus, setStatusFilter]);
-
+  // Coming back to the screen; opening it already loads the list.
+  const openedRef = useRef(false);
   useFocusEffect(
     useCallback(() => {
-      if (isAuthorized && userId) {
-        void refresh();
-      }
-    }, [isAuthorized, refresh, userId]),
-  );
-
-  const handlePressRecord = useCallback(
-    (record: ReferralCommissionRecord) => {
-      const commissionId = record._id;
-      if (!commissionId) {
-        return;
-      }
-
-      navigateToReferralEarningDetail(navigation, commissionId, record);
-    },
-    [navigation],
-  );
-
-  const showSkeletonList = isLoading && commissions.length === 0 && !error;
-
-  const renderItem = useCallback(
-    ({ item }: { item: ReferralCommissionRecord }) => (
-      <ReferralEarningCard record={item} onPress={handlePressRecord} />
-    ),
-    [handlePressRecord],
-  );
-
-  const listHeader = (
-    <View style={styles.headerContent}>
-      <ReferralEarningsContextCard isAffiliate={isAffiliate} />
-
-      {commissions.length > 0 || hasActiveFilters ? <PayoutAccountCard onPaid={() => void refresh()} /> : null}
-
-      <ReferralEarningsSummaryCard
-        summary={summary}
-        summaryError={summaryError}
-        onRetrySummary={() => void retrySummary()}
-      />
-
-      <ReferralEarningsPayoutStatusTabs activeStatus={statusFilter} onStatusChange={setStatusFilter} />
-
-      {totalCount > 0 ? (
-        <AppText variant="bodySmall" color="textSecondary" style={styles.countText}>
-          {totalCount} {totalCount === 1 ? 'order' : 'orders'}
-        </AppText>
-      ) : null}
-
-      {error && commissions.length > 0 ? (
-        <ErrorState message={error} onAction={() => void refresh()} style={styles.inlineError} />
-      ) : null}
-
-      {showSkeletonList ? (
-        <View style={styles.skeletonList}>
-          {SKELETON_ITEMS.map((key) => (
-            <AdminCommissionCardSkeleton key={key} />
-          ))}
-        </View>
-      ) : null}
-    </View>
+      if (openedRef.current) void refresh();
+      openedRef.current = true;
+    }, [refresh]),
   );
 
   if (!isAuthorized) {
     return <View style={[styles.screen, { paddingTop: insets.top }]} />;
   }
+
+  const skeleton = list.isLoading && rows.length === 0 && !error;
+  const header = (
+    <View style={styles.header}>
+      <ReferralEarningsContextCard isAffiliate={isAffiliate} />
+      {rows.length > 0 || hasActiveFilters ? <PayoutAccountCard onPaid={() => void refresh()} /> : null}
+      <ReferralEarningsSummaryCard summary={list.summary} />
+      <ListTop
+        search={list.searchInput}
+        onSearch={list.setSearchInput}
+        placeholder="Search product, shop or order"
+        searchLabel="Search earnings"
+        groups={[filterGroup('Show', affiliateFilters(list.counts), list.filter, setFilter)]}
+        count={total > 0 ? `${total} ${total === 1 ? 'earning' : 'earnings'}` : undefined}
+      />
+      {error ? <ErrorState message={error} onAction={() => void refresh()} /> : null}
+      {skeleton ? SKELETON_ITEMS.map((key) => <AdminCommissionCardSkeleton key={key} />) : null}
+    </View>
+  );
 
   return (
     <FlatList
@@ -140,76 +87,76 @@ export function ReferralEarningsScreen({ navigation, route }: Props) {
       contentContainerStyle={[
         styles.content,
         { paddingBottom: insets.bottom + spacing.xxl },
-        commissions.length === 0 && styles.emptyContent,
+        rows.length === 0 && !skeleton && styles.empty,
       ]}
-      data={showSkeletonList ? [] : commissions}
-      keyExtractor={(item, index) => item._id ?? `${item.orderId?._id ?? 'referral'}-${index}`}
-      renderItem={renderItem}
+      data={rows}
+      keyExtractor={(item, index) => item._id ?? `earning-${index}`}
+      renderItem={({ item }) => {
+        const title = affiliateEarningTitle(item);
+        const amount = formatReferralAmount(item);
+        const hold = affiliateEarningHold(item);
+        const status = affiliateEarningStatus(item);
+        return (
+          <ListCard
+            title={title}
+            status={status}
+            accessibilityLabel={`${title}, ${amount}, ${status.label}`}
+            onPress={() => {
+              if (item._id) navigateToReferralEarningDetail(navigation, item._id, item);
+            }}
+          >
+            <ListLine value={amount} hint={affiliateEarnedFrom(item) || undefined} />
+            <ListText>{affiliateEarningSource(item)}</ListText>
+            {hold ? (
+              <AppText variant="caption" color="warningText" style={styles.hold}>
+                {hold}
+              </AppText>
+            ) : null}
+          </ListCard>
+        );
+      }}
       ItemSeparatorComponent={() => <View style={styles.separator} />}
-      ListHeaderComponent={listHeader}
+      ListHeaderComponent={header}
       ListFooterComponent={
-        commissions.length > 0 ? (
+        list.totalPages > 1 ? (
           <OrderListPagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            canGoPrevious={canGoPrevious}
-            canGoNext={canGoNext}
-            isLoading={isLoading}
-            onPrevious={goToPreviousPage}
-            onNext={goToNextPage}
+            currentPage={list.currentPage}
+            totalPages={list.totalPages}
+            onPrevious={list.goToPreviousPage}
+            onNext={list.goToNextPage}
+            canGoPrevious={list.canGoPrevious}
+            canGoNext={list.canGoNext}
           />
         ) : null
       }
       ListEmptyComponent={
-        !showSkeletonList && !isLoading && !error ? (
+        skeleton || error ? null : (
           <EmptyState
-            title={isAffiliate ? 'No earnings yet' : 'No earnings'}
+            title={hasActiveFilters ? 'No earnings here' : 'No earnings yet'}
             message={
               hasActiveFilters
-                ? 'Try adjusting your payout status filter.'
+                ? 'Try another search or filter.'
                 : isAffiliate
                   ? "They'll show here after the first order through your link or coupon."
                   : 'Referral rewards for shoppers and sellers have ended.'
             }
           />
-        ) : error && commissions.length === 0 ? (
-          <ErrorState message={error} onAction={() => void refresh()} style={styles.inlineError} />
-        ) : null
+        )
       }
       refreshControl={
-        <RefreshControl refreshing={isRefreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />
+        <RefreshControl refreshing={list.isRefreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />
       }
+      keyboardShouldPersistTaps="handled"
       showsVerticalScrollIndicator={false}
     />
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  emptyContent: {
-    flexGrow: 1,
-  },
-  headerContent: {
-    gap: spacing.md,
-    paddingBottom: spacing.xs,
-  },
-  countText: {
-    fontWeight: '600',
-  },
-  inlineError: {
-    marginTop: 0,
-  },
-  skeletonList: {
-    gap: spacing.md,
-  },
-  separator: {
-    height: spacing.md,
-  },
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.md },
+  empty: { flexGrow: 1 },
+  header: { gap: spacing.md, paddingBottom: spacing.md },
+  separator: { height: spacing.md },
+  hold: { fontWeight: '600' },
 });

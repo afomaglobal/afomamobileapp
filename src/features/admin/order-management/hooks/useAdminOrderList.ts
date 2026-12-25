@@ -1,28 +1,35 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { getErrorMessage } from '../../../../services/api/errors';
 import { getAdminOrderList } from '../api/adminOrderManagementApi';
-import type { AdminOrderListItem, AdminOrderStatusFilter } from '../types/adminOrderManagement';
-import { peekAdminOrderSessionPatches } from '../state/adminOrderSessionPatch';
+import type { OrderCounts, OrderFilter } from '../../../orders/utils/orderList';
+import type { AdminOrderListItem } from '../types/adminOrderManagement';
+import { clearAdminOrderSessionPatch, peekAdminOrderSessionPatches } from '../state/adminOrderSessionPatch';
 
 const ITEMS_PER_PAGE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
 
-export function useAdminOrderList(enabled: boolean) {
+export function useAdminOrderList(enabled: boolean, initialFilter: OrderFilter = 'all') {
   const [orders, setOrders] = useState<AdminOrderListItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalOrders, setTotalOrders] = useState(0);
   const [isLoading, setIsLoading] = useState(enabled);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [counts, setCounts] = useState<OrderCounts | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<AdminOrderStatusFilter>('');
+  const [filter, setFilter] = useState<OrderFilter>(initialFilter);
 
   const requestVersionRef = useRef(0);
   const hasCachedOrdersRef = useRef(false);
+
+  // Opened again from somewhere else with another filter.
+  useEffect(() => {
+    setFilter(initialFilter);
+  }, [initialFilter]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -58,7 +65,7 @@ export function useAdminOrderList(enabled: boolean) {
           page: resolvedPage,
           limit: ITEMS_PER_PAGE,
           search: searchTerm || undefined,
-          status: statusFilter || undefined,
+          group: filter === 'all' ? undefined : filter,
         });
 
         const maxPage = Math.max(1, response.totalPages ?? 1);
@@ -68,7 +75,7 @@ export function useAdminOrderList(enabled: boolean) {
             page: resolvedPage,
             limit: ITEMS_PER_PAGE,
             search: searchTerm || undefined,
-            status: statusFilter || undefined,
+            group: filter === 'all' ? undefined : filter,
           });
         }
 
@@ -76,7 +83,11 @@ export function useAdminOrderList(enabled: boolean) {
           return;
         }
 
-        setOrders(Array.isArray(response.orders) ? response.orders : []);
+        const rows = Array.isArray(response.orders) ? response.orders : [];
+        // The server's answer is newer than what was remembered from earlier changes.
+        rows.forEach((order) => order._id && clearAdminOrderSessionPatch(order._id));
+        setOrders(rows);
+        setCounts(response.counts);
         setTotalPages(Math.max(1, response.totalPages ?? 1));
         setTotalOrders(response.totalOrders ?? 0);
         setCurrentPage(resolvedPage);
@@ -97,7 +108,7 @@ export function useAdminOrderList(enabled: boolean) {
         }
       }
     },
-    [enabled, searchTerm, statusFilter],
+    [enabled, filter, searchTerm],
   );
 
   useEffect(() => {
@@ -125,21 +136,17 @@ export function useAdminOrderList(enabled: boolean) {
     void loadPage(nextPage, 'initial');
   }, [currentPage, loadPage, totalPages]);
 
-  const applyStatusFilter = useCallback((nextStatus: AdminOrderStatusFilter) => {
-    setStatusFilter(nextStatus);
-  }, []);
+  const hasActiveFilters = filter !== 'all';
 
-  const clearStatusFilter = useCallback(() => {
-    setStatusFilter('');
-  }, []);
-
-  const hasActiveFilters = useMemo(() => Boolean(statusFilter), [statusFilter]);
-
+  // After a change on the order's page: show it at once, then load the list with its new counts.
+  const openPageRef = useRef({ currentPage, loadPage });
+  openPageRef.current = { currentPage, loadPage };
   const applySessionPatchesToList = useCallback(() => {
     const patches = peekAdminOrderSessionPatches();
     if (patches.size === 0) {
       return;
     }
+    void openPageRef.current.loadPage(openPageRef.current.currentPage, 'refresh');
 
     setOrders((current) =>
       current.map((order) => {
@@ -149,7 +156,7 @@ export function useAdminOrderList(enabled: boolean) {
         }
 
         const patch = patches.get(orderId);
-        return patch ? { ...order, ...patch } : order;
+        return patch ? { ...order, ...patch, stage: undefined } : order;
       }),
     );
   }, []);
@@ -170,10 +177,10 @@ export function useAdminOrderList(enabled: boolean) {
     error,
     searchInput,
     setSearchInput,
-    statusFilter,
+    filter,
+    setFilter,
+    counts,
     hasActiveFilters,
-    applyStatusFilter,
-    clearStatusFilter,
     refresh,
     goToPreviousPage,
     goToNextPage,

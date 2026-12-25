@@ -1,16 +1,13 @@
 import { StyleSheet, View } from 'react-native';
 
+import { AppText } from '../../../../../components/ui/AppText';
 import {
   AdminProductDetailCardShell,
   AdminProductDetailMetricRow,
 } from '../../../../admin/product-management/components/detail/AdminProductDetailCardShell';
 import type { SellerCommissionRecord } from '../../types/sellerEarning';
-import {
-  formatPayoutStatus,
-  formatSellerAffiliateShare,
-  formatSellerEarning,
-  formatSellerEarningCustomerName,
-} from '../../utils/sellerEarningsDisplay';
+import { formatSellerAffiliateShare, getSellerEarningOrderValue } from '../../utils/sellerEarningsDisplay';
+import { earningCustomer, earningDate, earningNotes, earningPayout, earningStatus } from '../../utils/sellerEarningsList';
 
 export interface SellerEarningDetailAmountsCardProps {
   record: SellerCommissionRecord;
@@ -18,23 +15,26 @@ export interface SellerEarningDetailAmountsCardProps {
 
 export function SellerEarningDetailAmountsCard({ record }: SellerEarningDetailAmountsCardProps) {
   const affiliateShare = formatSellerAffiliateShare(record);
+  const orderValue = getSellerEarningOrderValue(record);
+  const customer = earningCustomer(record);
+  const paidOn = record.payoutStatus === 'Paid' ? earningDate(record.payoutDate) : '';
 
   return (
     <AdminProductDetailCardShell title="Amounts" icon="cash-outline" iconVariant="solid">
       <View style={styles.rows}>
-        <AdminProductDetailMetricRow
-          label="Seller payout"
-          value={formatSellerEarning(record, 'payout')}
-        />
-        <AdminProductDetailMetricRow
-          label="Referral amount"
-          value={formatSellerEarning(record, 'referral')}
-        />
+        <AdminProductDetailMetricRow label="You get" value={earningPayout(record)} />
+        {earningNotes(record).map((note) => (
+          <AppText key={note} variant="caption" color="warningText">
+            {note}
+          </AppText>
+        ))}
         {affiliateShare ? (
           <AdminProductDetailMetricRow label="Affiliate share (paid by you)" value={affiliateShare} />
         ) : null}
-        <AdminProductDetailMetricRow label="Customer" value={formatSellerEarningCustomerName(record)} />
-        <AdminProductDetailMetricRow label="Payout status" value={formatPayoutStatus(record.payoutStatus)} />
+        {orderValue ? <AdminProductDetailMetricRow label="Order value" value={orderValue} /> : null}
+        {customer ? <AdminProductDetailMetricRow label="Customer" value={customer} /> : null}
+        <AdminProductDetailMetricRow label="Payout status" value={earningStatus(record).label} />
+        {paidOn ? <AdminProductDetailMetricRow label="Paid on" value={paidOn} /> : null}
       </View>
     </AdminProductDetailCardShell>
   );

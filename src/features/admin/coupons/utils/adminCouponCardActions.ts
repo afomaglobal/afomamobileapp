@@ -1,15 +1,13 @@
 import type { AdminProductCardAction } from '../../product-management/components/AdminProductCardActionsMenu';
 import type { AdminCouponListItem } from '../types/adminCoupons';
-import { isAdminCouponExpired } from './adminCouponsDisplay';
+import { couponState } from '../../../coupons/couponList';
 
 export function buildAdminCouponCardActions(coupon: AdminCouponListItem): AdminProductCardAction[] {
-  const expired = isAdminCouponExpired(coupon.expirationDate);
-
   return [
-    { id: 'view', label: 'View details' },
-    { id: 'edit', label: 'Edit coupon' },
-    { id: 'preview', label: 'Notify users', disabled: expired },
-    { id: 'delete', label: 'Delete coupon', destructive: true },
+    { id: 'view', label: 'View Coupon' },
+    { id: 'edit', label: 'Edit Coupon' },
+    { id: 'preview', label: 'Notify All Users', disabled: couponState(coupon) !== 'active' },
+    { id: 'delete', label: 'Delete Coupon', destructive: true },
   ];
 }
 

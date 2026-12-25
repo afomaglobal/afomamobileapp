@@ -1,5 +1,5 @@
 import type { SellerNavigation } from '../../../../app/navigation/sellerTypes';
-import type { SellerListingKindFilter } from '../../products/utils/sellerProductListDisplay';
+import type { SellerListingKindFilter } from '../../products/utils/sellerListings';
 import {
   openSellerAddProductFlow,
   openSellerAddServiceFlow,

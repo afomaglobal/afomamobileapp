@@ -1,29 +1,23 @@
 import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { ListStatus } from '../../../../../components/list/ListCard';
 import { AppText } from '../../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../../design-system';
-import { AdminProductStatusChip } from '../../../../admin/product-management/components/AdminProductStatusChip';
+import { formatReferralEarningDate } from '../../../utils/referralEarningsDisplay';
 import type { ReferralCommissionRecord } from '../../types/referralEarning';
-import {
-  getReferralEarningLabel,
-  getReferralEarningName,
-  getReferralEarningPurchasedDate,
-  resolveReferralEarningListIcon,
-  resolveReferralEarningListStatusChips,
-} from '../../utils/referralEarningsListDisplay';
+import { affiliateEarningStatus } from '../../utils/referralEarningsList';
+import { getReferralEarningLabel, getReferralEarningName } from '../../utils/referralEarningsListDisplay';
 
 export interface ReferralEarningDetailHeroProps {
   record: ReferralCommissionRecord;
 }
 
 export function ReferralEarningDetailHero({ record }: ReferralEarningDetailHeroProps) {
-  const statusChips = resolveReferralEarningListStatusChips(record);
-
   return (
     <View style={styles.hero}>
       <View style={styles.iconWrap}>
-        <Ionicons name={resolveReferralEarningListIcon()} size={28} color={colors.textInverse} />
+        <Ionicons name="people-outline" size={28} color={colors.textInverse} />
       </View>
 
       <View style={styles.copy}>
@@ -34,24 +28,12 @@ export function ReferralEarningDetailHero({ record }: ReferralEarningDetailHeroP
           {getReferralEarningName(record)}
         </AppText>
         <AppText variant="bodySmall" color="textSecondary">
-          {record.description ? 'A shop you brought' : 'Referral commission'}
+          {record.description ? 'A shop you brought' : 'Customer order'}
         </AppText>
         <AppText variant="caption" color="textMuted">
-          {getReferralEarningPurchasedDate(record)}
+          {formatReferralEarningDate(record)}
         </AppText>
-
-        {statusChips.length > 0 ? (
-          <View style={styles.chipsRow}>
-            {statusChips.map((chip) => (
-              <AdminProductStatusChip
-                key={chip.id}
-                label={chip.label}
-                icon={chip.icon}
-                tone={chip.tone}
-              />
-            ))}
-          </View>
-        ) : null}
+        <ListStatus {...affiliateEarningStatus(record)} />
       </View>
     </View>
   );
@@ -84,11 +66,5 @@ const styles = StyleSheet.create({
   },
   customerName: {
     color: colors.textPrimary,
-  },
-  chipsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-    marginTop: spacing.xs,
   },
 });

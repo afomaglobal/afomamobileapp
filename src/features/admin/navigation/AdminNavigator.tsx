@@ -339,7 +339,7 @@ export function AdminNavigator() {
       <Stack.Screen
         name="AdminCoupons"
         component={AdminCouponsScreen}
-        options={{ title: 'Coupon' }}
+        options={{ title: 'Coupons' }}
       />
       <Stack.Screen
         name="AdminCouponDetail"

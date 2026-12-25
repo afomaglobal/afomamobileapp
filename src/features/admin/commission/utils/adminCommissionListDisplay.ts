@@ -1,6 +1,5 @@
 import type { Ionicons } from '@expo/vector-icons';
 
-import { colors } from '../../../../design-system';
 import type { AdminProductStatusChipTone } from '../../product-management/components/AdminProductStatusChip';
 import type { AdminCommissionDisplayRow, AdminCommissionDisplayType } from '../types/adminCommission';
 import {
@@ -8,17 +7,6 @@ import {
   formatAdminCommissionPayoutStatus,
   formatAdminCommissionRecipientType,
 } from './adminCommissionFormatters';
-
-export function resolveAdminCommissionAccentColor(type: AdminCommissionDisplayType): string {
-  switch (type) {
-    case 'seller':
-    case 'affiliate':
-    case 'referral':
-      return colors.textSecondary;
-    default:
-      return colors.borderStrong;
-  }
-}
 
 export function resolveAdminCommissionTypeIcon(
   type: AdminCommissionDisplayType,
@@ -87,12 +75,4 @@ export function getAdminCommissionPrimaryPayoutAmount(row: AdminCommissionDispla
   }
 
   return row.payoutAmount ?? 0;
-}
-
-export function getAdminCommissionListSubtitle(row: AdminCommissionDisplayRow): string {
-  if (row.type === 'seller' && row.productNames !== '—') {
-    return row.productNames;
-  }
-
-  return row.recipientName;
 }

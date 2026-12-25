@@ -8,8 +8,6 @@ export type SellerProductCardActionId =
   | 'preview'
   | 'edit'
   | 'submitForReview'
-  | 'activate'
-  | 'deactivate'
   | 'delete';
 
 export interface SellerProductCardAction {

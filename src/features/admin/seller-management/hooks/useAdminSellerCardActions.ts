@@ -4,12 +4,14 @@ import { getErrorMessage } from '../../../../services/api/errors';
 import type { AdminProductCardActionId } from '../../product-management/components/AdminProductCardActionsMenu';
 import type { AdminNavigation } from '../../navigation/adminTypes';
 import {
+  changeAdminSellerApprovalStatus,
   deleteAdminSeller,
   updateAdminSellerShopVisibility,
 } from '../api/adminSellerManagementApi';
 import type { AdminSellerListItem } from '../types/adminSellerManagement';
 import { buildAdminSellerCardActions } from '../utils/adminSellerCardActions';
-import { getAdminSellerDisplayName } from '../utils/adminSellerDisplay';
+import { resolveAdminSellerChangeStatusPayload } from '../utils/adminSellerApproval';
+import { shopName } from '../utils/adminSellerList';
 import { requestAdminSellerListRefresh } from '../state/adminSellerListRefresh';
 
 export function useAdminSellerCardActions(
@@ -76,7 +78,7 @@ export function useAdminSellerCardActions(
         return;
       }
 
-      const sellerName = getAdminSellerDisplayName(seller);
+      const sellerName = shopName(seller);
 
       const applyChange = () => {
         void runWithBusy(sellerId, async () => {
@@ -92,17 +94,53 @@ export function useAdminSellerCardActions(
 
       if (!nextVisible) {
         Alert.alert(
-          'Hide this shop?',
-          `${sellerName} will be hidden from buyers until visibility is turned back on.`,
+          'Turn this shop off?',
+          `Buyers won't see ${sellerName} until you turn it on again.`,
           [
             { text: 'Cancel', style: 'cancel' },
-            { text: 'Hide shop', style: 'destructive', onPress: applyChange },
+            { text: 'Turn Off', style: 'destructive', onPress: applyChange },
           ],
         );
         return;
       }
 
       applyChange();
+    },
+    [onListChanged, runWithBusy],
+  );
+
+  const handleReview = useCallback(
+    (seller: AdminSellerListItem, decision: 'Approved' | 'Disapproved') => {
+      const sellerId = seller._id;
+      if (!sellerId) {
+        return;
+      }
+
+      const save = () => {
+        void runWithBusy(sellerId, async () => {
+          try {
+            await changeAdminSellerApprovalStatus(sellerId, resolveAdminSellerChangeStatusPayload(decision));
+            requestAdminSellerListRefresh();
+            onListChanged();
+          } catch (err) {
+            Alert.alert('Update failed', getErrorMessage(err, 'Failed to update approval status'));
+          }
+        });
+      };
+
+      if (decision === 'Approved') {
+        save();
+        return;
+      }
+
+      Alert.alert(
+        'Disapprove seller?',
+        `${shopName(seller)} can't sell on AFOMA, and the account goes back to a shopper account. The seller gets an email.`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Disapprove', style: 'destructive', onPress: save },
+        ],
+      );
     },
     [onListChanged, runWithBusy],
   );
@@ -114,7 +152,7 @@ export function useAdminSellerCardActions(
         return;
       }
 
-      const sellerName = getAdminSellerDisplayName(seller);
+      const sellerName = shopName(seller);
 
       Alert.alert(
         'Delete seller?',
@@ -158,11 +196,11 @@ export function useAdminSellerCardActions(
         case 'edit':
           handleEdit(seller);
           break;
-        case 'enable':
-          handleVisibilityChange(seller, true);
+        case 'approvalApproved':
+          handleReview(seller, 'Approved');
           break;
-        case 'disable':
-          handleVisibilityChange(seller, false);
+        case 'approvalDisapproved':
+          handleReview(seller, 'Disapproved');
           break;
         case 'delete':
           handleDelete(seller);
@@ -171,7 +209,7 @@ export function useAdminSellerCardActions(
           break;
       }
     },
-    [closeMenu, handleDelete, handleEdit, handleView, handleVisibilityChange, menuSeller],
+    [closeMenu, handleDelete, handleEdit, handleReview, handleView, menuSeller],
   );
 
   return {
@@ -181,6 +219,7 @@ export function useAdminSellerCardActions(
     closeMenu,
     handleMenuAction,
     handleView,
+    handleShop: handleVisibilityChange,
     busySellerId,
   };
 }

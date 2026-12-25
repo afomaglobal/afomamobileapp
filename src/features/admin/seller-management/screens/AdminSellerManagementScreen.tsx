@@ -6,14 +6,14 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { filterGroup, ListTop, useHeaderAdd } from '../../../../components/list/ListTop';
 import { EmptyState } from '../../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../../components/ecommerce/ErrorState';
 import { AppText } from '../../../../components/ui/AppText';
-import { colors, radius, shadows, spacing } from '../../../../design-system';
+import { colors, spacing } from '../../../../design-system';
 import { OrderListSearchBar } from '../../../orders/components/OrderListSearchBar';
 import { AdminProductCardActionsMenu } from '../../product-management/components/AdminProductCardActionsMenu';
 import type { AdminStackParamList } from '../../navigation/adminTypes';
@@ -21,18 +21,17 @@ import { useRequireAdmin } from '../../hooks/useRequireAdmin';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { AdminSellerCard } from '../components/AdminSellerCard';
 import { AdminSellerCardSkeleton } from '../components/AdminSellerCardSkeleton';
-import { AdminSellerFilterTabs } from '../components/AdminSellerFilterTabs';
 import { useAdminSellerCardActions } from '../hooks/useAdminSellerCardActions';
 import { useAdminSellerList } from '../hooks/useAdminSellerList';
 import type { AdminSellerListItem } from '../types/adminSellerManagement';
-import { getAdminSellerDisplayName } from '../utils/adminSellerDisplay';
+import { sellerFilters, shopName } from '../utils/adminSellerList';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminSellerManagement'>;
 
 const LIST_RETURN_TO = authReturnTo.adminSellerManagement();
 const SKELETON_ITEMS = ['s1', 's2', 's3'] as const;
 
-export function AdminSellerManagementScreen({ navigation }: Props) {
+export function AdminSellerManagementScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { isAuthorized } = useRequireAdmin(LIST_RETURN_TO);
 
@@ -46,11 +45,10 @@ export function AdminSellerManagementScreen({ navigation }: Props) {
     error,
     searchInput,
     setSearchInput,
-    approvalFilter,
-    shopVisibilityFilter,
+    filter,
+    setFilter,
+    counts,
     hasActiveFilters,
-    applyFilters,
-    clearFilters,
     actionError,
     clearActionError,
     refresh,
@@ -58,7 +56,7 @@ export function AdminSellerManagementScreen({ navigation }: Props) {
     goToNextPage,
     canGoPrevious,
     canGoNext,
-  } = useAdminSellerList(isAuthorized);
+  } = useAdminSellerList(isAuthorized, route.params?.initialFilter);
 
   const {
     menuSeller,
@@ -67,6 +65,7 @@ export function AdminSellerManagementScreen({ navigation }: Props) {
     closeMenu,
     handleMenuAction,
     handleView,
+    handleShop,
     busySellerId,
   } = useAdminSellerCardActions(navigation, () => {
     void refresh();
@@ -74,45 +73,31 @@ export function AdminSellerManagementScreen({ navigation }: Props) {
 
   const showSkeletonList = isLoading && sellers.length === 0 && !error;
 
-  const handleTabSelect = useCallback(
-    (approval: typeof approvalFilter, shop: typeof shopVisibilityFilter) => {
-      applyFilters(approval, shop);
-    },
-    [applyFilters],
-  );
-
   const renderItem = useCallback(
     ({ item }: { item: AdminSellerListItem }) => (
       <AdminSellerCard
         seller={item}
         onPress={handleView}
         onMenuPress={openMenu}
+        onShop={handleShop}
         isBusy={Boolean(item._id && busySellerId === item._id)}
       />
     ),
-    [busySellerId, handleView, openMenu],
+    [busySellerId, handleShop, handleView, openMenu],
   );
+
+  useHeaderAdd(navigation, 'Add seller', isAuthorized ? () => navigation.navigate('AdminCreateSeller') : null);
 
   const listHeader = (
     <View style={styles.headerContent}>
-      <OrderListSearchBar
-        value={searchInput}
-        onChangeText={setSearchInput}
-        placeholder="Search by seller name, shop, email..."
-        accessibilityLabel="Search sellers by name, shop, or email"
+      <ListTop
+        search={searchInput}
+        onSearch={setSearchInput}
+        placeholder="Search name, shop or email"
+        searchLabel="Search sellers by name, shop, or email"
+        groups={[filterGroup('Show', sellerFilters(counts), filter, setFilter)]}
+        count={totalSellers > 0 ? `${totalSellers} ${totalSellers === 1 ? 'seller' : 'sellers'}` : undefined}
       />
-
-      <AdminSellerFilterTabs
-        approvalFilter={approvalFilter}
-        shopVisibilityFilter={shopVisibilityFilter}
-        onSelect={handleTabSelect}
-      />
-
-      {totalSellers > 0 ? (
-        <AppText variant="bodySmall" color="textSecondary" style={styles.countText}>
-          {totalSellers} {totalSellers === 1 ? 'seller' : 'sellers'}
-        </AppText>
-      ) : null}
 
       {actionError ? (
         <ErrorState
@@ -180,7 +165,7 @@ export function AdminSellerManagementScreen({ navigation }: Props) {
           style={styles.screen}
           contentContainerStyle={[
             styles.content,
-            { paddingBottom: insets.bottom + spacing.xxl + 72 },
+            { paddingBottom: insets.bottom + spacing.xxl },
           ]}
           data={SKELETON_ITEMS}
           keyExtractor={(item) => item}
@@ -190,15 +175,6 @@ export function AdminSellerManagementScreen({ navigation }: Props) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         />
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Create seller"
-          onPress={() => navigation.navigate('AdminCreateSeller')}
-          style={[styles.fab, { bottom: insets.bottom + spacing.lg }]}
-        >
-          <Ionicons name="add" size={28} color={colors.textInverse} />
-        </Pressable>
       </>
     );
   }
@@ -209,7 +185,7 @@ export function AdminSellerManagementScreen({ navigation }: Props) {
         style={styles.screen}
         contentContainerStyle={[
           styles.content,
-          { paddingBottom: insets.bottom + spacing.xxl + 72 },
+          { paddingBottom: insets.bottom + spacing.xxl },
           sellers.length === 0 && styles.emptyContent,
         ]}
         data={sellers}
@@ -224,8 +200,8 @@ export function AdminSellerManagementScreen({ navigation }: Props) {
             <EmptyState
               title="No sellers found"
               message={
-                hasActiveFilters || searchInput.trim()
-                  ? 'Try adjusting your search or status tab.'
+                hasActiveFilters
+                  ? 'Try another search or filter.'
                   : 'Sellers will appear here once they register on the platform.'
               }
             />
@@ -242,18 +218,9 @@ export function AdminSellerManagementScreen({ navigation }: Props) {
         showsVerticalScrollIndicator={false}
       />
 
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Create seller"
-        onPress={() => navigation.navigate('AdminCreateSeller')}
-        style={[styles.fab, { bottom: insets.bottom + spacing.lg }]}
-      >
-        <Ionicons name="add" size={28} color={colors.textInverse} />
-      </Pressable>
-
       <AdminProductCardActionsMenu
         visible={Boolean(menuSeller)}
-        productName={menuSeller ? getAdminSellerDisplayName(menuSeller) : undefined}
+        productName={menuSeller ? shopName(menuSeller) : undefined}
         actions={menuActions}
         onClose={closeMenu}
         onSelect={handleMenuAction}
@@ -268,18 +235,14 @@ const styles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
-    padding: spacing.lg,
-    gap: spacing.md,
+    padding: spacing.md,
   },
   emptyContent: {
     flexGrow: 1,
   },
   headerContent: {
     gap: spacing.md,
-    paddingBottom: spacing.xs,
-  },
-  countText: {
-    fontWeight: '600',
+    paddingBottom: spacing.md,
   },
   inlineError: {
     alignSelf: 'stretch',
@@ -300,16 +263,5 @@ const styles = StyleSheet.create({
   },
   paginationButtonDisabled: {
     opacity: 0.5,
-  },
-  fab: {
-    position: 'absolute',
-    right: spacing.lg,
-    width: 56,
-    height: 56,
-    borderRadius: radius.pill,
-    backgroundColor: colors.secondary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    ...shadows.floating,
   },
 });

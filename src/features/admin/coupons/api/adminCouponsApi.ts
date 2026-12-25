@@ -1,28 +1,17 @@
 import { apiDelete, apiGet, apiPost, apiPut } from '../../../../services/api/request';
+import type { CouponListPage, CouponListQuery } from '../../../coupons/couponList';
 import type {
   AdminCouponDetailRecord,
   AdminCouponListItem,
-  AdminCouponsListResponse,
   CreateAdminCouponApiResponse,
   CreateAdminCouponPayload,
-  GetAdminCouponsParams,
   AdminCouponMutationResult,
   UpdateAdminCouponPayload,
 } from '../types/adminCoupons';
 
-/** GET /coupon — all coupons with populated createdBy. */
-export async function getAdminAllCoupons(): Promise<AdminCouponListItem[]> {
-  const response = await apiGet<AdminCouponListItem[] | { coupons?: AdminCouponListItem[] }>(
-    '/coupon',
-    undefined,
-    'Failed to load coupons',
-  );
-
-  if (Array.isArray(response)) {
-    return response;
-  }
-
-  return Array.isArray(response.coupons) ? response.coupons : [];
+/** GET /coupon?page= — one page of everyone's coupons, with search, filters and counts. */
+export async function getAdminCouponList(params: CouponListQuery): Promise<CouponListPage<AdminCouponListItem>> {
+  return apiGet<CouponListPage<AdminCouponListItem>>('/coupon', { params }, 'Failed to load coupons');
 }
 
 /** GET /notifications/send-all/:couponId — broadcast coupon notification. */
@@ -31,17 +20,6 @@ export async function notifyAdminCouponUsers(couponId: string): Promise<void> {
     `/notifications/send-all/${encodeURIComponent(couponId)}`,
     undefined,
     'Failed to send coupon notification',
-  );
-}
-
-export async function getAdminCouponsPage(
-  adminUserId: string,
-  params: GetAdminCouponsParams = {},
-): Promise<AdminCouponsListResponse> {
-  return apiGet<AdminCouponsListResponse>(
-    `/coupon/created-by/${encodeURIComponent(adminUserId)}`,
-    { params },
-    'Failed to load coupons',
   );
 }
 

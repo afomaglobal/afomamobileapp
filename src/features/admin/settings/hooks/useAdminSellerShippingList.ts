@@ -2,7 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getErrorMessage } from '../../../../services/api/errors';
 import { getAdminSellerList } from '../../seller-management/api/adminSellerManagementApi';
-import type { AdminSellerListItem } from '../../seller-management/types/adminSellerManagement';
+import type {
+  AdminSellerCounts,
+  AdminSellerListItem,
+  AdminSellerShippingFilter,
+} from '../../seller-management/types/adminSellerManagement';
 
 /** Backend caps GET /sellers at 100 per page. */
 const PAGE_SIZE = 50;
@@ -20,6 +24,8 @@ export function useAdminSellerShippingList(enabled: boolean) {
   const [sellers, setSellers] = useState<AdminSellerListItem[]>([]);
   const [searchInput, setSearchInput] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
+  const [filter, setFilter] = useState<AdminSellerShippingFilter>('all');
+  const [counts, setCounts] = useState<AdminSellerCounts | undefined>();
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalSellers, setTotalSellers] = useState(0);
@@ -53,6 +59,8 @@ export function useAdminSellerShippingList(enabled: boolean) {
           page: nextPage,
           limit: PAGE_SIZE,
           search: searchTerm || undefined,
+          group: filter === 'all' ? undefined : filter,
+          summary: 'shipping',
         });
         if (requestVersion !== requestVersionRef.current) {
           return;
@@ -65,6 +73,7 @@ export function useAdminSellerShippingList(enabled: boolean) {
           return next;
         });
         setPage(nextPage);
+        setCounts(response.counts);
         setTotalPages(Math.max(1, response.totalPages ?? 1));
         setTotalSellers(response.totalSellers ?? pageSellers.length);
         setError(null);
@@ -83,10 +92,10 @@ export function useAdminSellerShippingList(enabled: boolean) {
         }
       }
     },
-    [enabled, searchTerm],
+    [enabled, filter, searchTerm],
   );
 
-  // New search (or admin access granted) → start again from page 1.
+  // New search or filter (or admin access granted) → start again from page 1.
   useEffect(() => {
     void load('initial', 1);
   }, [load]);
@@ -107,6 +116,9 @@ export function useAdminSellerShippingList(enabled: boolean) {
     totalSellers,
     searchInput,
     setSearchInput,
+    filter,
+    setFilter,
+    counts,
     isLoading,
     isRefreshing,
     isLoadingMore,

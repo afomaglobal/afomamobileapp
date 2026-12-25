@@ -1,35 +1,26 @@
-import type { AdminProductCardAction } from '../../product-management/components/AdminProductCardActionsMenu';
-import type { AdminCommissionDisplayRow } from '../types/adminCommission';
-import {
-  canInitiateAdminCommissionPayout,
-  canUpdateAdminCommissionPayoutStatus,
-} from './adminCommissionMutationGuards';
-
-export function buildAdminCommissionCardActions(
-  row: AdminCommissionDisplayRow,
-  initiatingCommissionId: string | null,
-  updatingStatusCommissionId: string | null,
-): AdminProductCardAction[] {
-  const canInitiate = canInitiateAdminCommissionPayout(row, initiatingCommissionId);
-  const canChangeStatus =
-    row.payoutStatus !== 'Paid' &&
-    canUpdateAdminCommissionPayoutStatus(row, updatingStatusCommissionId);
-
-  return [
-    { id: 'view', label: 'View details' },
-    {
-      id: 'preview',
-      label: 'Pay This Order',
-      disabled: !canInitiate,
-    },
-    {
-      id: 'edit',
-      label: 'Change payout status',
-      disabled: !canChangeStatus,
-    },
-  ];
-}
-
-export function getAdminCommissionMenuTitle(row: AdminCommissionDisplayRow): string {
-  return `${row.recipientName} · ${row.orderDisplayId}`;
-}
+import type { AdminProductCardAction } from '../../product-management/components/AdminProductCardActionsMenu';
+import type { AdminCommissionDisplayRow } from '../types/adminCommission';
+import {
+  canInitiateAdminCommissionPayout,
+  canUpdateAdminCommissionPayoutStatus,
+} from './adminCommissionMutationGuards';
+
+export function buildAdminCommissionCardActions(row: AdminCommissionDisplayRow): AdminProductCardAction[] {
+  return [
+    { id: 'view', label: 'View Details' },
+    {
+      id: 'preview',
+      label: row.orderId ? 'Pay This Order' : 'Pay This',
+      disabled: !canInitiateAdminCommissionPayout(row, null),
+    },
+    {
+      id: 'edit',
+      label: 'Change Payout Status',
+      disabled: !canUpdateAdminCommissionPayoutStatus(row, null),
+    },
+  ];
+}
+
+export function getAdminCommissionMenuTitle(row: AdminCommissionDisplayRow): string {
+  return `${row.recipientName} · ${row.source}`;
+}

@@ -31,8 +31,6 @@ export interface MembershipPlanTier {
   commissionPercent: number;
   maxActiveProducts: number | null;
   monthlyNewListingAllowance: number | null;
-  listingRenewalMonths: number | null;
-  listingFee: MembershipPriceQuote | null;
   subscription: {
     monthly: MembershipPriceQuote;
     annual: MembershipPriceQuote;

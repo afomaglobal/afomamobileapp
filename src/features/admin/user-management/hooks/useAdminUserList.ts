@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { getErrorMessage } from '../../../../services/api/errors';
@@ -7,7 +7,7 @@ import {
   deleteAdminUser,
   getAdminUserList,
 } from '../api/adminUserManagementApi';
-import type { AdminUserListItem, AdminUserRoleFilter } from '../types/adminUserManagement';
+import type { AdminUserCounts, AdminUserListFilter, AdminUserListItem, AdminUserListQuery } from '../types/adminUserManagement';
 import { consumeAdminUserListRefreshRequest, requestAdminUserListRefresh } from '../state/adminUserListRefresh';
 import {
   applyAdminUserSessionPatch,
@@ -27,7 +27,8 @@ export function useAdminUserList(enabled: boolean) {
   const [error, setError] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState<AdminUserRoleFilter>('');
+  const [filter, setFilter] = useState<AdminUserListFilter>('all');
+  const [counts, setCounts] = useState<AdminUserCounts | undefined>();
   const [actionError, setActionError] = useState<string | null>(null);
   const [deletingUserId, setDeletingUserId] = useState<string | null>(null);
 
@@ -64,22 +65,19 @@ export function useAdminUserList(enabled: boolean) {
 
       try {
         let resolvedPage = page;
-        let response = await getAdminUserList({
+        const query: AdminUserListQuery = {
           page: resolvedPage,
           limit: ADMIN_USER_LIST_PAGE_SIZE,
           search: searchTerm || undefined,
-          role: roleFilter || undefined,
-        });
+          group: filter === 'all' ? undefined : filter,
+          summary: 1,
+        };
+        let response = await getAdminUserList(query);
 
         const maxPage = Math.max(1, response.totalPages ?? 1);
         if (resolvedPage > maxPage) {
           resolvedPage = maxPage;
-          response = await getAdminUserList({
-            page: resolvedPage,
-            limit: ADMIN_USER_LIST_PAGE_SIZE,
-            search: searchTerm || undefined,
-            role: roleFilter || undefined,
-          });
+          response = await getAdminUserList({ ...query, page: resolvedPage });
         }
 
         if (requestVersion !== requestVersionRef.current) {
@@ -88,6 +86,7 @@ export function useAdminUserList(enabled: boolean) {
 
         const nextUsers = Array.isArray(response.users) ? response.users : [];
         setUsers(nextUsers.map((user) => applyAdminUserSessionPatch(user) ?? user));
+        setCounts(response.counts);
         setTotalPages(Math.max(1, response.totalPages ?? 1));
         setTotalUsers(response.totalUsers ?? 0);
         setCurrentPage(resolvedPage);
@@ -108,7 +107,7 @@ export function useAdminUserList(enabled: boolean) {
         }
       }
     },
-    [enabled, roleFilter, searchTerm],
+    [enabled, filter, searchTerm],
   );
 
   useEffect(() => {
@@ -135,16 +134,6 @@ export function useAdminUserList(enabled: boolean) {
     }
     void loadPage(nextPage, 'initial');
   }, [currentPage, loadPage, totalPages]);
-
-  const applyRoleFilter = useCallback((nextRole: AdminUserRoleFilter) => {
-    setRoleFilter(nextRole);
-  }, []);
-
-  const clearRoleFilter = useCallback(() => {
-    setRoleFilter('');
-  }, []);
-
-  const hasActiveFilters = useMemo(() => Boolean(roleFilter), [roleFilter]);
 
   const deleteUser = useCallback(
     async (userId: string) => {
@@ -201,14 +190,18 @@ export function useAdminUserList(enabled: boolean) {
     );
   }, []);
 
+  // Only when the screen is opened: changing a filter loads its own first page.
+  const openPageRef = useRef({ currentPage, loadPage });
+  openPageRef.current = { currentPage, loadPage };
   useFocusEffect(
     useCallback(() => {
       applySessionPatchesToList();
       const { refresh: shouldRefresh, resetToFirstPage } = consumeAdminUserListRefreshRequest();
       if (shouldRefresh) {
-        void loadPage(resetToFirstPage ? 1 : currentPage, resetToFirstPage ? 'initial' : 'refresh');
+        const open = openPageRef.current;
+        void open.loadPage(resetToFirstPage ? 1 : open.currentPage, resetToFirstPage ? 'initial' : 'refresh');
       }
-    }, [applySessionPatchesToList, currentPage, loadPage]),
+    }, [applySessionPatchesToList]),
   );
 
   return {
@@ -221,10 +214,10 @@ export function useAdminUserList(enabled: boolean) {
     error,
     searchInput,
     setSearchInput,
-    roleFilter,
-    hasActiveFilters,
-    applyRoleFilter,
-    clearRoleFilter,
+    filter,
+    setFilter,
+    counts,
+    hasActiveFilters: Boolean(searchTerm) || filter !== 'all',
     actionError,
     clearActionError,
     reportActionError,

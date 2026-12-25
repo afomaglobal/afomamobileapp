@@ -31,6 +31,10 @@ export interface AdminSellerListItem extends GeoFields {
   lastLogin?: string;
   /** The affiliate who brought the shop. */
   affiliate?: { firstName?: string; lastName?: string } | string;
+  /** Only in the list, from GET /sellers?summary=1. */
+  listings?: { total: number; live: number };
+  /** Set by the server when the seller's shipping is saved. */
+  profileSetup?: { domesticShipping?: boolean; internationalShipping?: boolean };
   userRole?: string;
   streetAddress?: string;
   ZipCode?: string;
@@ -75,7 +79,14 @@ export interface AdminSellerListResponse {
   sellers?: AdminSellerListItem[];
   totalSellers?: number;
   totalPages?: number;
+  counts?: AdminSellerCounts;
 }
+
+/** The filters of the admin's seller list; the server counts them. */
+export type AdminSellerListFilter = 'all' | 'live' | 'waiting' | 'changes' | 'hidden';
+/** The filters of Settings → Seller Shipping. */
+export type AdminSellerShippingFilter = 'all' | 'shippingMissing' | 'shippingReady';
+export type AdminSellerCounts = Partial<Record<AdminSellerListFilter | AdminSellerShippingFilter, number>>;
 
 export interface AdminSellerListQuery {
   page: number;
@@ -83,6 +94,9 @@ export interface AdminSellerListQuery {
   search?: string;
   status?: AdminSellerApprovalFilter;
   shopStatus?: AdminSellerShopFilter;
+  group?: Exclude<AdminSellerListFilter | AdminSellerShippingFilter, 'all'>;
+  /** 1 adds the count of every filter, and each shop's listings; 'shipping' the counts of the shipping filters. */
+  summary?: 1 | 'shipping';
 }
 
 export type AdminSellerDetailSectionId =

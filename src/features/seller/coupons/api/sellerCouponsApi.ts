@@ -1,16 +1,16 @@
 import { apiDelete, apiGet, apiPost, apiPut } from '../../../../services/api/request';
+import type { CouponListPage, CouponListQuery } from '../../../coupons/couponList';
 import type {
   GetSellerCouponsParams,
   SaveSellerCouponPayload,
   SellerCoupon,
-  SellerCouponsListResponse,
 } from '../types/sellerCoupon';
 
 export async function getSellerCouponsPage(
   userId: string,
-  params: GetSellerCouponsParams = {},
-): Promise<SellerCouponsListResponse> {
-  return apiGet<SellerCouponsListResponse>(
+  params: GetSellerCouponsParams | CouponListQuery = {},
+): Promise<CouponListPage<SellerCoupon>> {
+  return apiGet<CouponListPage<SellerCoupon>>(
     `/coupon/created-by/${encodeURIComponent(userId)}`,
     { params },
     'Failed to load coupons',
@@ -19,7 +19,7 @@ export async function getSellerCouponsPage(
 
 const DEFAULT_PAGE_SIZE = 10;
 
-/** Loads every page for client-side search/filter (seller-owned coupon sets are typically small). */
+/** Every page, to choose one from (seller-owned coupon sets are typically small). */
 export async function getAllSellerCoupons(userId: string): Promise<SellerCoupon[]> {
   const firstPage = await getSellerCouponsPage(userId, { page: 1, limit: DEFAULT_PAGE_SIZE });
   const totalPages = Math.max(1, firstPage.totalPages ?? 1);

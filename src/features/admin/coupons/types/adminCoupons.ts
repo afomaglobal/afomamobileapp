@@ -35,23 +35,7 @@ export interface AdminCouponListItem {
 /** GET /coupon/:id — same keys; createdBy typically string id. */
 export type AdminCouponDetailRecord = AdminCouponListItem;
 
-export interface AdminCouponsListResponse {
-  message?: string;
-  coupons?: AdminCouponListItem[];
-  totalCount?: number;
-  page?: number;
-  limit?: number;
-  totalPages?: number;
-}
-
-export interface GetAdminCouponsParams {
-  page?: number;
-  limit?: number;
-}
-
 export type AdminCouponListTabId = 'admin' | 'seller';
-
-export type AdminCouponStatusFilter = '' | 'active' | 'expired';
 
 export interface CreateAdminCouponPayload {
   couponCode: string;

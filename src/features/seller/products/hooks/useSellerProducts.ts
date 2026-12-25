@@ -1,16 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getSellerProductsManagementPage } from '../../../../services/api/productsApi';
 import type { PaginationParams } from '../../../../services/types/common';
 import { getErrorMessage } from '../../../../services/api/errors';
 import { isDownloadableProductManagementBlocked } from '../../../products/utils/downloadableProductManagementPolicy';
-import type { Product } from '../../../../services/types/product';
-import {
-  filterSellerProducts,
-  type SellerApprovalStatusFilter,
-  type SellerInventoryStatusFilter,
-  type SellerListingKindFilter,
-} from '../utils/sellerProductListDisplay';
+import type { ListingCounts, Product } from '../../../../services/types/product';
+import type { ListingFilter, SellerListingKindFilter } from '../utils/sellerListings';
 
 const ITEMS_PER_PAGE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -30,6 +25,7 @@ function listingKindToApiView(
 export function useSellerProducts(
   sellerId?: string,
   initialListingKind: SellerListingKindFilter = 'all',
+  initialFilter: ListingFilter = 'all',
 ) {
   const [products, setProducts] = useState<Product[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
@@ -40,8 +36,8 @@ export function useSellerProducts(
   const [error, setError] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [approvalFilter, setApprovalFilter] = useState<SellerApprovalStatusFilter>('');
-  const [inventoryFilter, setInventoryFilter] = useState<SellerInventoryStatusFilter>('');
+  const [filter, setFilter] = useState<ListingFilter>(initialFilter);
+  const [counts, setCounts] = useState<ListingCounts | undefined>();
   const [listingKind, setListingKind] = useState<SellerListingKindFilter>(initialListingKind);
 
   const requestVersionRef = useRef(0);
@@ -82,6 +78,9 @@ export function useSellerProducts(
           limit: ITEMS_PER_PAGE,
           view: listingKindToApiView(listingKind),
           excludeDownloadable: 1,
+          group: filter === 'all' ? undefined : filter,
+          search: searchTerm || undefined,
+          summary: 1,
         };
         let response = await getSellerProductsManagementPage(sellerId, listParams);
 
@@ -105,6 +104,7 @@ export function useSellerProducts(
             ? response.products.filter((product) => !isDownloadableProductManagementBlocked(product.productType))
             : [],
         );
+        setCounts(response.counts);
         setTotalPages(Math.max(1, response.pagination?.totalPages ?? 1));
         setTotalProducts(response.pagination?.totalProducts ?? 0);
         setCurrentPage(resolvedPage);
@@ -125,26 +125,14 @@ export function useSellerProducts(
         }
       }
     },
-    [listingKind, sellerId],
+    [filter, listingKind, searchTerm, sellerId],
   );
 
   useEffect(() => {
     setCurrentPage(1);
     hasCachedProductsRef.current = false;
     void loadPage(1, 'initial');
-  }, [listingKind, loadPage, sellerId]);
-
-  const filteredProducts = useMemo(
-    () =>
-      filterSellerProducts(
-        products,
-        searchTerm,
-        approvalFilter,
-        inventoryFilter,
-        listingKind,
-      ),
-    [approvalFilter, inventoryFilter, listingKind, products, searchTerm],
-  );
+  }, [loadPage]);
 
   const refresh = useCallback(async () => {
     await loadPage(currentPage, 'refresh');
@@ -166,22 +154,9 @@ export function useSellerProducts(
     void loadPage(nextPage, 'initial');
   }, [currentPage, loadPage, totalPages]);
 
-  const applyApprovalFilter = useCallback((nextFilter: SellerApprovalStatusFilter) => {
-    setApprovalFilter(nextFilter);
-  }, []);
-
-  const applyInventoryFilter = useCallback((nextFilter: SellerInventoryStatusFilter) => {
-    setInventoryFilter(nextFilter);
-  }, []);
-
-  const hasActiveFilters = useMemo(
-    () => Boolean(searchTerm || approvalFilter || inventoryFilter),
-    [approvalFilter, inventoryFilter, searchTerm],
-  );
-
   return {
-    products: filteredProducts,
-    pageProducts: products,
+    products,
+    counts,
     totalProducts,
     currentPage,
     totalPages,
@@ -190,11 +165,9 @@ export function useSellerProducts(
     error,
     searchInput,
     setSearchInput,
-    approvalFilter,
-    inventoryFilter,
-    hasActiveFilters,
-    applyApprovalFilter,
-    applyInventoryFilter,
+    filter,
+    setFilter,
+    hasActiveFilters: Boolean(searchTerm) || filter !== 'all',
     listingKind,
     setListingKind,
     refresh,

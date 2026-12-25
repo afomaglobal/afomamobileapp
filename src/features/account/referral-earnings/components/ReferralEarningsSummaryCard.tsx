@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from '../../../../components/ui/AppText';
@@ -8,14 +8,10 @@ import type { ReferralEarningsSummary } from '../types/referralEarning';
 
 export interface ReferralEarningsSummaryProps {
   summary: ReferralEarningsSummary | null;
-  summaryError: string | null;
-  onRetrySummary?: () => void;
 }
 
 export function ReferralEarningsSummaryCard({
   summary,
-  summaryError,
-  onRetrySummary,
 }: ReferralEarningsSummaryProps) {
   return (
     <View style={styles.card}>
@@ -55,21 +51,6 @@ export function ReferralEarningsSummaryCard({
             ) : null}
           </View>
         </View>
-
-        {summaryError ? (
-          <View style={styles.errorRow}>
-            <AppText variant="caption" color="error" style={styles.errorText}>
-              {summaryError}
-            </AppText>
-            {onRetrySummary ? (
-              <Pressable accessibilityRole="button" onPress={onRetrySummary} hitSlop={8}>
-                <AppText variant="caption" color="textLink">
-                  Retry
-                </AppText>
-              </Pressable>
-            ) : null}
-          </View>
-        ) : null}
       </View>
     </View>
   );
@@ -121,14 +102,5 @@ const styles = StyleSheet.create({
   metricValue: {
     color: colors.textPrimary,
     fontWeight: '800',
-  },
-  errorRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    flexWrap: 'wrap',
-  },
-  errorText: {
-    flexShrink: 1,
   },
 });

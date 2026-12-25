@@ -2,28 +2,26 @@ import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '../../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../../components/ecommerce/ErrorState';
-import { AppButton } from '../../../../components/ui/AppButton';
-import { AppInput } from '../../../../components/ui/AppInput';
+import { ListCard, ListText } from '../../../../components/list/ListCard';
+import { filterGroup, ListTop, useHeaderAdd } from '../../../../components/list/ListTop';
 import { AppText } from '../../../../components/ui/AppText';
 import { BottomSheet } from '../../../../components/ui/BottomSheet';
-import { colors, radius, spacing } from '../../../../design-system';
+import { colors, layout, radius, spacing } from '../../../../design-system';
 import { ApiError, getErrorMessage } from '../../../../services/api/errors';
-import { ScrollableOrderStatusTabs } from '../../../orders/components/ScrollableOrderStatusTabs';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
+import { OrderListSearchBar } from '../../../orders/components/OrderListSearchBar';
 import { useRequireAdmin } from '../../hooks/useRequireAdmin';
 import type { AdminStackParamList } from '../../navigation/adminTypes';
+import { AdminCommissionCardSkeleton } from '../../commission/components/AdminCommissionCardSkeleton';
+import {
+  AdminProductCardActionsMenu,
+  type AdminProductCardActionId,
+} from '../../product-management/components/AdminProductCardActionsMenu';
 import {
   deleteAdminCategory,
   getAdminCategoryLists,
@@ -38,46 +36,52 @@ import type {
   AdminCategoryLevel,
   AdminCategoryOption,
   AdminCategoryReassignTarget,
-  AdminCategoryRecord,
   AdminCategoryVertical,
 } from '../types/adminCategories';
 import {
   buildCategoryTree,
-  filterCategoryTree,
   isReassignConflict,
   LEVEL_LABEL,
   parentOptions,
   subOptions,
 } from '../utils/adminCategoryContent';
+import {
+  ADD_LABEL,
+  categoryActions,
+  categoryRows,
+  countText,
+  insideText,
+  LEVELS,
+  pathText,
+  visibleCategories,
+  type AdminCategoryRow,
+} from '../utils/adminCategoryList';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminCategories'>;
 
 const RETURN_TO = authReturnTo.adminCategories();
 
-const VERTICAL_TABS: Array<{
-  value: AdminCategoryVertical;
-  label: string;
-  description: string;
-  addLabel: string;
-  empty: string;
-}> = [
+const VERTICALS: Array<{ value: AdminCategoryVertical; label: string; description: string; add: string; empty: string }> = [
   {
     value: 'product',
-    label: 'Product categories',
-    description: 'Where shop products are listed.',
-    addLabel: '+ Add product category',
+    label: 'Products',
+    description: 'Where shop products are listed. Open one to see what is inside.',
+    add: 'Add Product Category',
     empty: 'No product categories yet. Add one to get started.',
   },
   {
     value: 'service',
-    label: 'Service categories',
-    description: 'Where bookable services are listed.',
-    addLabel: '+ Add service category',
+    label: 'Services',
+    description: 'Where bookable services are listed. Open one to see what is inside.',
+    add: 'Add Service Category',
     empty: 'No service categories yet. Add one to get started.',
   },
 ];
+const SKELETON_ITEMS = ['c1', 'c2', 'c3'] as const;
 
 const EMPTY_LISTS: AdminCategoryLists = { parents: [], subs: [], children: [] };
+/** The last lists, so opening a category shows what is inside at once while it loads again. */
+let lastLists: AdminCategoryLists | null = null;
 
 interface DeleteFlow {
   level: AdminCategoryLevel;
@@ -93,85 +97,23 @@ interface MoveFlow {
   currentContainerId: string;
 }
 
-function ActionLink({
-  label,
-  onPress,
-  destructive,
-  disabled,
-}: {
-  label: string;
-  onPress: () => void;
-  destructive?: boolean;
-  disabled?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={6}
-      style={({ pressed }) => [styles.actionLink, (pressed || disabled) && styles.pressed]}
-    >
-      <AppText
-        variant="bodySmall"
-        color={destructive ? 'error' : 'primary'}
-        style={styles.actionLinkText}
-      >
-        {label}
-      </AppText>
-    </Pressable>
-  );
-}
-
-function ExpandButton({
-  expanded,
-  onPress,
-  hasChildren,
-}: {
-  expanded: boolean;
-  onPress: () => void;
-  hasChildren: boolean;
-}) {
-  if (!hasChildren) {
-    return <View style={styles.expandSpacer} />;
-  }
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={expanded ? 'Collapse' : 'Expand'}
-      onPress={onPress}
-      hitSlop={8}
-      style={styles.expandButton}
-    >
-      <Ionicons
-        name={expanded ? 'chevron-down' : 'chevron-forward'}
-        size={18}
-        color={colors.textSecondary}
-      />
-    </Pressable>
-  );
-}
-
-function countLabel(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
-
+/** Categories, one level at a time: opening one shows what is inside it on a screen of its own. */
 export function AdminCategoriesScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { isAuthorized } = useRequireAdmin(RETURN_TO);
+  const openId = route.params?.openId ?? '';
 
   const [vertical, setVertical] = useState<AdminCategoryVertical>(
     route.params?.vertical ?? 'product',
   );
-  const [lists, setLists] = useState<AdminCategoryLists>(EMPTY_LISTS);
-  const [loaded, setLoaded] = useState(false);
+  const [lists, setLists] = useState<AdminCategoryLists>(lastLists ?? EMPTY_LISTS);
+  const [loaded, setLoaded] = useState(lastLists !== null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [expandedParents, setExpandedParents] = useState<Set<string>>(new Set());
-  const [expandedSubs, setExpandedSubs] = useState<Set<string>>(new Set());
+  const [menuRow, setMenuRow] = useState<AdminCategoryRow | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [deleteFlow, setDeleteFlow] = useState<DeleteFlow | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -185,7 +127,8 @@ export function AdminCategoriesScreen({ navigation, route }: Props) {
     }
     setError(null);
     try {
-      setLists(await getAdminCategoryLists());
+      lastLists = await getAdminCategoryLists();
+      setLists(lastLists);
       setLoaded(true);
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to load categories'));
@@ -214,39 +157,41 @@ export function AdminCategoriesScreen({ navigation, route }: Props) {
     }
   }, [navigation, route.params?.notice, route.params?.vertical]);
 
-  const tab = VERTICAL_TABS.find((t) => t.value === vertical) ?? VERTICAL_TABS[0];
+  const kind = VERTICALS.find((v) => v.value === vertical) ?? VERTICALS[0];
   const tree = useMemo(() => buildCategoryTree(lists, vertical), [lists, vertical]);
-  const visibleTree = useMemo(() => filterCategoryTree(tree, search), [tree, search]);
+  const rows = useMemo(() => categoryRows(lists, vertical), [lists, vertical]);
+  const opened = rows.find((row) => row._id === openId);
+  /** What the open category holds, which is what "Add" adds; '' when it was deleted. */
+  const level = openId ? (opened ? LEVELS[opened.level].inside : '') : 'parent';
   const searching = search.trim().length > 0;
+  const shown = visibleCategories(rows, openId, search);
 
-  const switchVertical = (next: AdminCategoryVertical) => {
-    if (next === vertical) {
-      return;
-    }
-    setVertical(next);
-    setSearch('');
-    setExpandedParents(new Set());
-    setExpandedSubs(new Set());
-    navigation.setParams({ vertical: next });
-  };
-
-  const toggle = (setter: typeof setExpandedParents, id: string) =>
-    setter((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-
-  const openForm = (
-    params: Omit<AdminStackParamList['AdminCategoryForm'], 'vertical'>,
-  ) => {
+  const openForm = (params: Omit<AdminStackParamList['AdminCategoryForm'], 'vertical'>) => {
     setNotice(null);
     navigation.navigate('AdminCategoryForm', { ...params, vertical });
   };
+  const add = (at: AdminCategoryLevel, id: string) =>
+    openForm({
+      mode: 'add',
+      level: at,
+      ...(at === 'sub' ? { parentId: id } : at === 'child' ? { subCategoryId: id } : {}),
+    });
+  const edit = (row: AdminCategoryRow) => openForm({ mode: 'edit', level: row.level, record: row.record });
+  const open = (row: AdminCategoryRow) => {
+    if (LEVELS[row.level].inside) navigation.push('AdminCategories', { vertical, openId: row._id });
+    else edit(row);
+  };
+
+  const title = opened?.name ?? 'Categories';
+  useEffect(() => {
+    navigation.setOptions({ title });
+  }, [navigation, title]);
+  const canAdd = isAuthorized && loaded && level !== '';
+  useHeaderAdd(
+    navigation,
+    level === 'sub' || level === 'child' ? ADD_LABEL[level] : kind.add,
+    canAdd ? () => add(level as AdminCategoryLevel, openId) : null,
+  );
 
   const runDelete = async (flow: DeleteFlow, target?: AdminCategoryReassignTarget) => {
     setDeleteBusy(true);
@@ -270,7 +215,7 @@ export function AdminCategoriesScreen({ navigation, route }: Props) {
     }
   };
 
-  const requestDelete = async (level: AdminCategoryLevel, record: AdminCategoryRecord) => {
+  const requestDelete = async ({ level, record }: AdminCategoryRow) => {
     setNotice(null);
     setBusyId(record._id);
     try {
@@ -359,232 +304,166 @@ export function AdminCategoriesScreen({ navigation, route }: Props) {
     return <View style={[styles.screen, { paddingTop: insets.top }]} />;
   }
 
-  if (!loaded && loading) {
-    return (
-      <View style={styles.centered}>
-        <AppText variant="bodySmall" color="textSecondary">
-          Loading categories…
-        </AppText>
-      </View>
-    );
-  }
+  const handleMenuAction = (action: AdminProductCardActionId) => {
+    const row = menuRow;
+    setMenuRow(null);
+    if (!row) return;
+    const inside = LEVELS[row.level].inside;
+    if (action === 'view') open(row);
+    if (action === 'duplicate' && inside) add(inside, row._id);
+    if (action === 'edit') edit(row);
+    if (action === 'editVariations' && row.level !== 'parent') {
+      setMoveFlow({
+        level: row.level,
+        id: row._id,
+        name: row.name,
+        currentContainerId: row.path[row.path.length - 1]._id,
+      });
+    }
+    if (action === 'delete') void requestDelete(row);
+  };
 
-  if (!loaded && error) {
-    return (
-      <View style={styles.centered}>
-        <ErrorState message={error} onAction={() => void load()} />
-      </View>
-    );
-  }
-
-  const anyBusy = busyId !== null || deleteBusy;
+  const count = loaded && level ? (searching ? `${shown.length} found` : countText(shown.length, level)) : undefined;
+  const placeholder = `Search all ${vertical === 'service' ? 'service' : 'product'} categories`;
 
   return (
     <>
-      <ScrollView
+      <FlatList
         style={styles.screen}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
+        data={shown}
+        keyExtractor={(row) => row._id}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
         keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={() => void load(true)}
-            tintColor={colors.primary}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={() => void load(true)} tintColor={colors.primary} />
         }
-      >
-        <ScrollableOrderStatusTabs
-          tabs={VERTICAL_TABS.map(({ value, label }) => ({ value, label }))}
-          activeValue={vertical}
-          onChange={switchVertical}
-        />
-
-        <AppText variant="bodyMedium" color="textSecondary">
-          {tab.description}
-        </AppText>
-
-        {notice ? (
-          <View style={styles.notice}>
-            <AppText variant="bodySmall" color="success" style={styles.noticeText}>
-              {notice}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <AppText variant="bodySmall" color="textSecondary">
+              {opened
+                ? [LEVELS[opened.level].title, pathText(opened)].filter(Boolean).join(' ')
+                : openId
+                  ? ''
+                  : kind.description}
             </AppText>
-            <Pressable accessibilityRole="button" onPress={() => setNotice(null)} hitSlop={8}>
-              <Ionicons name="close" size={18} color={colors.textSecondary} />
-            </Pressable>
-          </View>
-        ) : null}
-
-        {error ? <ErrorState message={error} onAction={() => void load()} /> : null}
-
-        <AppButton
-          label={tab.addLabel}
-          onPress={() => openForm({ mode: 'add', level: 'parent' })}
-          disabled={anyBusy}
-          fullWidth
-        />
-
-        <AppInput
-          value={search}
-          tone="surface"
-          onChangeText={setSearch}
-          placeholder="Search by name or slug"
-          autoCorrect={false}
-          autoCapitalize="none"
-        />
-
-        {visibleTree.length === 0 ? (
-          <EmptyState
-            title={searching ? 'No match' : 'No categories'}
-            message={searching ? 'No category matches your search.' : tab.empty}
-          />
-        ) : (
-          visibleTree.map((parent) => {
-            const p = parent.record;
-            const parentOpen = searching || expandedParents.has(p._id);
-            return (
-              <View key={p._id} style={styles.card}>
-                <View style={styles.row}>
-                  <ExpandButton
-                    expanded={parentOpen}
-                    hasChildren={parent.subs.length > 0}
-                    onPress={() => toggle(setExpandedParents, p._id)}
-                  />
-                  <View style={styles.rowText}>
-                    <AppText variant="bodyMedium" style={styles.parentName}>
-                      {p.name || 'Unnamed'}
-                    </AppText>
-                    <AppText variant="bodySmall" color="textMuted" numberOfLines={1}>
-                      {`/${p.slug ?? ''} · ${countLabel(parent.subs.length, 'subcategory', 'subcategories')}`}
-                    </AppText>
-                  </View>
-                </View>
-                <View style={styles.actions}>
-                  <ActionLink
-                    label="Add sub"
-                    disabled={anyBusy}
-                    onPress={() => {
-                      setExpandedParents((s) => new Set(s).add(p._id));
-                      openForm({ mode: 'add', level: 'sub', parentId: p._id });
-                    }}
-                  />
-                  <ActionLink
-                    label="Edit"
-                    disabled={anyBusy}
-                    onPress={() => openForm({ mode: 'edit', level: 'parent', record: p })}
-                  />
-                  <ActionLink
-                    label={busyId === p._id ? 'Checking…' : 'Delete'}
-                    destructive
-                    disabled={anyBusy}
-                    onPress={() => void requestDelete('parent', p)}
-                  />
-                </View>
-
-                {parentOpen
-                  ? parent.subs.map((sub) => {
-                      const s = sub.record;
-                      const subOpen = searching || expandedSubs.has(s._id);
-                      return (
-                        <View key={s._id} style={styles.subBlock}>
-                          <View style={styles.row}>
-                            <ExpandButton
-                              expanded={subOpen}
-                              hasChildren={sub.children.length > 0}
-                              onPress={() => toggle(setExpandedSubs, s._id)}
-                            />
-                            <View style={styles.rowText}>
-                              <AppText variant="bodyMedium">{s.name || 'Unnamed'}</AppText>
-                              <AppText variant="bodySmall" color="textMuted" numberOfLines={1}>
-                                {`/${s.slug ?? ''} · ${countLabel(sub.children.length, 'child', 'children')}`}
-                              </AppText>
-                            </View>
-                          </View>
-                          <View style={styles.actions}>
-                            <ActionLink
-                              label="Add child"
-                              disabled={anyBusy}
-                              onPress={() => {
-                                setExpandedSubs((x) => new Set(x).add(s._id));
-                                openForm({ mode: 'add', level: 'child', subCategoryId: s._id });
-                              }}
-                            />
-                            <ActionLink
-                              label="Move"
-                              disabled={anyBusy}
-                              onPress={() =>
-                                setMoveFlow({
-                                  level: 'sub',
-                                  id: s._id,
-                                  name: s.name ?? 'Unnamed',
-                                  currentContainerId: p._id,
-                                })
-                              }
-                            />
-                            <ActionLink
-                              label="Edit"
-                              disabled={anyBusy}
-                              onPress={() => openForm({ mode: 'edit', level: 'sub', record: s })}
-                            />
-                            <ActionLink
-                              label={busyId === s._id ? 'Checking…' : 'Delete'}
-                              destructive
-                              disabled={anyBusy}
-                              onPress={() => void requestDelete('sub', s)}
-                            />
-                          </View>
-
-                          {subOpen
-                            ? sub.children.map((c) => (
-                                <View key={c._id} style={styles.childBlock}>
-                                  <View style={styles.rowText}>
-                                    <AppText variant="bodyMedium">{c.name || 'Unnamed'}</AppText>
-                                    <AppText
-                                      variant="bodySmall"
-                                      color="textMuted"
-                                      numberOfLines={1}
-                                    >
-                                      {`/${c.slug ?? ''}`}
-                                    </AppText>
-                                  </View>
-                                  <View style={[styles.actions, styles.childActions]}>
-                                    <ActionLink
-                                      label="Move"
-                                      disabled={anyBusy}
-                                      onPress={() =>
-                                        setMoveFlow({
-                                          level: 'child',
-                                          id: c._id,
-                                          name: c.name ?? 'Unnamed',
-                                          currentContainerId: s._id,
-                                        })
-                                      }
-                                    />
-                                    <ActionLink
-                                      label="Edit"
-                                      disabled={anyBusy}
-                                      onPress={() =>
-                                        openForm({ mode: 'edit', level: 'child', record: c })
-                                      }
-                                    />
-                                    <ActionLink
-                                      label={busyId === c._id ? 'Checking…' : 'Delete'}
-                                      destructive
-                                      disabled={anyBusy}
-                                      onPress={() => void requestDelete('child', c)}
-                                    />
-                                  </View>
-                                </View>
-                              ))
-                            : null}
-                        </View>
-                      );
-                    })
-                  : null}
+            {notice ? (
+              <View style={styles.notice}>
+                <AppText variant="bodySmall" color="success" style={styles.noticeText}>
+                  {notice}
+                </AppText>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Close message"
+                  onPress={() => setNotice(null)}
+                  hitSlop={spacing.md}
+                >
+                  <Ionicons name="close" size={18} color={colors.textSecondary} />
+                </Pressable>
               </View>
-            );
-          })
-        )}
-      </ScrollView>
+            ) : null}
+            {openId ? (
+              <>
+                <OrderListSearchBar
+                  value={search}
+                  onChangeText={setSearch}
+                  placeholder={placeholder}
+                  accessibilityLabel="Search categories"
+                  style={styles.search}
+                />
+                {count ? (
+                  <AppText variant="bodySmall" color="textSecondary">
+                    {count}
+                  </AppText>
+                ) : null}
+              </>
+            ) : (
+              <ListTop
+                search={search}
+                onSearch={setSearch}
+                placeholder={placeholder}
+                searchLabel="Search categories"
+                groups={[
+                  filterGroup(
+                    'Show',
+                    VERTICALS.map(({ value, label }) => ({
+                      value,
+                      label,
+                      count: loaded ? categoryRows(lists, value).filter((row) => row.level === 'parent').length : undefined,
+                    })),
+                    vertical,
+                    (next) => {
+                      setVertical(next);
+                      setSearch('');
+                      navigation.setParams({ vertical: next });
+                    },
+                  ),
+                ]}
+                count={count}
+              />
+            )}
+            {error ? <ErrorState message={error} onAction={() => void load()} /> : null}
+            {loading && !loaded ? SKELETON_ITEMS.map((key) => <AdminCommissionCardSkeleton key={key} />) : null}
+          </View>
+        }
+        ListEmptyComponent={
+          loaded ? (
+            <EmptyState
+              title={searching ? 'No match' : level ? `No ${LEVELS[level].many} yet` : 'Not found'}
+              message={
+                searching
+                  ? 'No category matches your search.'
+                  : opened
+                    ? `Tap Add to put the first one in ${opened.name}.`
+                    : openId
+                      ? 'This category no longer exists.'
+                      : kind.empty
+              }
+            />
+          ) : null
+        }
+        renderItem={({ item: row }) => {
+          const inside = insideText(row);
+          const where = searching ? pathText(row) : '';
+          return (
+            <ListCard
+              title={row.name}
+              image={row.image}
+              busy={busyId === row._id}
+              onPress={() => open(row)}
+              onMenuPress={() => setMenuRow(row)}
+              end={
+                inside ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Open ${row.name}`}
+                    onPress={() => open(row)}
+                    style={({ pressed }) => [styles.open, pressed && styles.pressed]}
+                  >
+                    <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} />
+                  </Pressable>
+                ) : null
+              }
+            >
+              {where || inside ? <ListText lines={where ? 3 : 1}>{where || inside}</ListText> : null}
+              {row.slug ? <ListText>{`/${row.slug}`}</ListText> : null}
+            </ListCard>
+          );
+        }}
+      />
+
+      <AdminProductCardActionsMenu
+        visible={menuRow !== null}
+        productName={menuRow?.name}
+        actions={
+          menuRow
+            ? categoryActions(menuRow).map((action) => ({ ...action, disabled: busyId !== null || deleteBusy }))
+            : []
+        }
+        onClose={() => setMenuRow(null)}
+        onSelect={handleMenuAction}
+      />
 
       <AdminCategoryReassignSheet
         visible={deleteFlow !== null}
@@ -629,22 +508,19 @@ export function AdminCategoriesScreen({ navigation, route }: Props) {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  centered: {
-    flex: 1,
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.md },
+  header: { gap: spacing.md, paddingBottom: spacing.md },
+  separator: { height: spacing.md },
+  search: { borderColor: colors.borderForm },
+  open: {
+    width: layout.minTouchTarget,
+    height: layout.minTouchTarget,
+    marginRight: -spacing.md,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-    backgroundColor: colors.background,
   },
-  content: {
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    gap: spacing.md,
-  },
+  pressed: { opacity: 0.7 },
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -653,70 +529,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     backgroundColor: colors.successBg,
   },
-  noticeText: {
-    flex: 1,
-    fontWeight: '600',
-  },
-  card: {
-    borderRadius: radius.large,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  rowText: {
-    flex: 1,
-    gap: 2,
-  },
-  parentName: {
-    fontWeight: '700',
-  },
-  expandButton: {
-    width: 24,
-    alignItems: 'center',
-  },
-  expandSpacer: {
-    width: 24,
-  },
-  actions: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.lg,
-    paddingLeft: 32,
-  },
-  childActions: {
-    paddingLeft: 0,
-  },
-  actionLink: {
-    paddingVertical: spacing.xs,
-  },
-  actionLinkText: {
-    fontWeight: '700',
-  },
-  pressed: {
-    opacity: 0.5,
-  },
-  subBlock: {
-    marginLeft: spacing.lg,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.borderStrong,
-    gap: spacing.sm,
-  },
-  childBlock: {
-    marginLeft: 32 + spacing.md,
-    paddingVertical: spacing.sm,
-    paddingLeft: spacing.md,
-    borderLeftWidth: 2,
-    borderLeftColor: colors.borderStrong,
-    gap: spacing.xs,
-  },
+  noticeText: { flex: 1, fontWeight: '600' },
   sheetBody: {
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.lg,

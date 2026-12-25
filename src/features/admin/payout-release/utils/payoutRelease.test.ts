@@ -6,7 +6,7 @@ import { canRelease, releaseAll, releaseByDefault, releaseLabel, releaseOverview
 
 const account = { type: 'bank_account' as const, providerName: 'Access Bank', ending: '6789', holderName: 'Sade Bello', currency: 'NGN' };
 const person = (id: string, over: Partial<ReleasePayee> = {}): ReleasePayee => ({
-  id, check: `c-${id}`, type: 'seller', name: id, amount: 1000, currency: 'NGN', method: 'transfer', account, linkSentAt: null, warnings: [], orders: [], ...over,
+  id, check: `c-${id}`, type: 'seller', name: id, email: null, amount: 1000, currency: 'NGN', method: 'transfer', account, linkSentAt: null, warnings: [], orders: [], ...over,
 });
 
 test('only people who can simply be paid are selected from the start', () => {

@@ -1,238 +1,32 @@
-import { useState } from 'react';
-import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-
-import { AppBadge } from '../../../../components/ui/AppBadge';
-import { AppText } from '../../../../components/ui/AppText';
-import { colors, radius, shadows, spacing } from '../../../../design-system';
-import {
-  formatOrderDateShort,
-  formatOrderDisplayId,
-  formatOrderTotal,
-} from '../../../orders/utils/orderDisplay';
-import {
-  getOrderListPreviewImages,
-  getOrderListStatusBadgeVariant,
-} from '../../../orders/utils/orderListDisplay';
+import { ListAmount, ListCard, ListText } from '../../../../components/list/ListCard';
+import { formatOrderDisplayId, formatOrderTotal } from '../../../orders/utils/orderDisplay';
+import { orderDay, orderImage, orderItems, orderShops, orderStatus, shortTotal } from '../../../orders/utils/orderList';
 import type { AdminOrderListItem } from '../types/adminOrderManagement';
-import {
-  formatAdminOrderStatus,
-  getAdminOrderCustomerName,
-  getAdminOrderSellerName,
-} from '../utils/adminOrderDisplay';
+import { getAdminOrderCustomerName } from '../utils/adminOrderDisplay';
 
 export interface AdminOrderCardProps {
   order: AdminOrderListItem;
   onPress: (order: AdminOrderListItem) => void;
 }
 
-function OrderPreviewThumbnail({
-  uri,
-  label,
-  isOverflow,
-}: {
-  uri?: string;
-  label?: string;
-  isOverflow?: boolean;
-}) {
-  const [imageFailed, setImageFailed] = useState(false);
-  const showImage = Boolean(uri) && !imageFailed && !isOverflow;
-
-  return (
-    <View style={[styles.thumbnail, isOverflow && styles.thumbnailOverflow]}>
-      {showImage ? (
-        <Image
-          source={{ uri }}
-          style={styles.thumbnailImage}
-          resizeMode="cover"
-          onError={() => setImageFailed(true)}
-        />
-      ) : isOverflow ? (
-        <AppText variant="caption" style={styles.overflowLabel}>
-          {label}
-        </AppText>
-      ) : (
-        <Ionicons name="bag-outline" size={18} color={colors.textSecondary} />
-      )}
-    </View>
-  );
-}
-
 export function AdminOrderCard({ order, onPress }: AdminOrderCardProps) {
-  const orderId = order._id;
-  const { images, overflowCount } = getOrderListPreviewImages(order);
-  const statusLabel = formatAdminOrderStatus(order.status);
-  const customerName = getAdminOrderCustomerName(order);
-  const sellerName = getAdminOrderSellerName(order);
-  const previewSlots =
-    images.length > 0
-      ? [
-          ...images.map((uri) => ({ uri, isOverflow: false as const })),
-          ...(overflowCount > 0 ? [{ isOverflow: true as const, label: `+${overflowCount}` }] : []),
-        ]
-      : [{ isOverflow: false as const, uri: undefined }];
-
+  const customer = getAdminOrderCustomerName(order);
+  const items = orderItems(order);
+  const shops = orderShops(order);
+  const status = orderStatus(order);
+  const total = shortTotal(formatOrderTotal(order));
+  const { day, time } = orderDay(order.createdAt);
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`View order ${formatOrderDisplayId(order)}`}
-      disabled={!orderId}
+    <ListCard
+      title={customer}
+      image={orderImage(order)}
+      status={status}
       onPress={() => onPress(order)}
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+      end={<ListAmount value={total} lines={[...items.lines, time]} />}
+      accessibilityLabel={[customer, items.name, shops, status.label, total, day, formatOrderDisplayId(order)].filter(Boolean).join(', ')}
     >
-      <View style={styles.headerRow}>
-        <View style={styles.headerMeta}>
-          <AppText variant="caption" color="textMuted" style={styles.orderLabel}>
-            ORDER #{formatOrderDisplayId(order)}
-          </AppText>
-          <AppText variant="bodySmall" color="textSecondary">
-            {formatOrderDateShort(order.createdAt)}
-          </AppText>
-        </View>
-
-        <AppBadge label={statusLabel} variant={getOrderListStatusBadgeVariant(order.status)} />
-      </View>
-
-      <View style={styles.partyBlock}>
-        <AppText variant="bodySmall" color="textSecondary" numberOfLines={1}>
-          Customer: {customerName}
-        </AppText>
-        <AppText variant="bodySmall" color="textSecondary" numberOfLines={1}>
-          Seller: {sellerName}
-        </AppText>
-      </View>
-
-      <View style={styles.previewRow}>
-        {previewSlots.map((slot, index) => (
-          <OrderPreviewThumbnail
-            key={`${orderId ?? 'order'}-preview-${index}`}
-            uri={'uri' in slot ? slot.uri : undefined}
-            label={'label' in slot ? slot.label : undefined}
-            isOverflow={slot.isOverflow}
-          />
-        ))}
-      </View>
-
-      <View style={styles.footerRow}>
-        <View style={styles.totalBlock}>
-          <AppText variant="caption" color="textMuted" style={styles.totalLabel}>
-            TOTAL AMOUNT
-          </AppText>
-          <AppText variant="h3" style={styles.totalValue}>
-            {formatOrderTotal(order)}
-          </AppText>
-        </View>
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`View order ${formatOrderDisplayId(order)}`}
-          disabled={!orderId}
-          onPress={() => onPress(order)}
-          style={({ pressed }) => [styles.viewButton, pressed && styles.viewButtonPressed]}
-        >
-          <AppText variant="bodySmall" style={styles.viewButtonLabel}>
-            View Order
-          </AppText>
-        </Pressable>
-      </View>
-    </Pressable>
+      <ListText>{items.name}</ListText>
+      {shops ? <ListText>{shops}</ListText> : null}
+    </ListCard>
   );
 }
-
-const THUMBNAIL_SIZE = 52;
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.large,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.lg,
-    gap: spacing.md,
-    ...shadows.card,
-  },
-  cardPressed: {
-    opacity: 0.92,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  headerMeta: {
-    flex: 1,
-    gap: 2,
-  },
-  orderLabel: {
-    fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-  },
-  partyBlock: {
-    gap: 2,
-  },
-  previewRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  thumbnail: {
-    width: THUMBNAIL_SIZE,
-    height: THUMBNAIL_SIZE,
-    borderRadius: radius.medium,
-    overflow: 'hidden',
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  thumbnailOverflow: {
-    backgroundColor: colors.background,
-    borderColor: colors.border,
-  },
-  thumbnailImage: {
-    width: '100%',
-    height: '100%',
-  },
-  overflowLabel: {
-    color: colors.textPrimary,
-    fontWeight: '700',
-  },
-  footerRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  totalBlock: {
-    flex: 1,
-    gap: 2,
-  },
-  totalLabel: {
-    fontWeight: '700',
-    letterSpacing: 0.6,
-    textTransform: 'uppercase',
-  },
-  totalValue: {
-    color: colors.textPrimary,
-    fontWeight: '800',
-  },
-  viewButton: {
-    borderRadius: radius.medium,
-    backgroundColor: colors.primary,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    minHeight: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  viewButtonPressed: {
-    backgroundColor: colors.primaryPressed,
-  },
-  viewButtonLabel: {
-    color: colors.textInverse,
-    fontWeight: '700',
-  },
-});

@@ -7,41 +7,6 @@ export function referralEarningCad(record: AffiliateCommissionRecord): number {
   return Number.isFinite(value) ? value : 0;
 }
 
-/** Currency every record can be shown in: the earner's own when the server converted all of them. */
-export function referralSummaryCurrency(records: AffiliateCommissionRecord[]): string {
-  const local = records.find((r) => r.displayCurrency)?.displayCurrency;
-  if (local && records.every((r) => r.displayCurrency === local && r.earningAmountDisplay != null)) {
-    return local;
-  }
-  return 'CAD';
-}
-
-export function sumReferralAmount(records: AffiliateCommissionRecord[], currency = 'CAD'): number {
-  return records.reduce((total, record) => {
-    const value = currency === 'CAD' ? referralEarningCad(record) : Number(record.earningAmountDisplay);
-    return total + (Number.isFinite(value) ? value : 0);
-  }, 0);
-}
-
-export function buildReferralEarningsSummary(
-  pendingRecords: AffiliateCommissionRecord[],
-  paidRecords: AffiliateCommissionRecord[],
-  pendingCount: number,
-  paidCount: number,
-): ReferralEarningsSummary {
-  const all = [...pendingRecords, ...paidRecords];
-  const currency = all.length
-    ? referralSummaryCurrency(all)
-    : (pendingRecords[0]?.displayCurrency ?? 'CAD');
-  return {
-    pendingAmount: sumReferralAmount(pendingRecords, currency),
-    paidAmount: sumReferralAmount(paidRecords, currency),
-    pendingCount,
-    paidCount,
-    currency,
-  };
-}
-
 /** The server's own totals; null from older servers, which send none. */
 export function referralSummaryFromTotals({
   totals,
@@ -58,11 +23,3 @@ export function referralSummaryFromTotals({
     currency: local ? currency : 'CAD',
   };
 }
-
-export const EMPTY_REFERRAL_EARNINGS_SUMMARY: ReferralEarningsSummary = {
-  pendingAmount: 0,
-  paidAmount: 0,
-  pendingCount: 0,
-  paidCount: 0,
-  currency: 'CAD',
-};

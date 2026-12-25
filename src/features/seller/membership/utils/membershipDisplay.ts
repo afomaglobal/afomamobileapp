@@ -9,35 +9,6 @@ export function formatMembershipMoney(amount: number, currency: string): string 
   return `${code} ${value.toFixed(2)}`;
 }
 
-export function formatWalletBalance(
-  wallet?: {
-    balanceCad?: number;
-    balanceLocal?: number;
-    currency?: string;
-  } | null,
-): string {
-  if (!wallet) {
-    return formatMembershipMoney(0, 'CAD');
-  }
-  const currency = wallet.currency || 'CAD';
-  const amount =
-    wallet.balanceLocal != null ? wallet.balanceLocal : wallet.balanceCad || 0;
-  return formatMembershipMoney(amount, currency);
-}
-
-export function formatWalletTransactionAmount(tx?: {
-  amountCad?: number;
-  amountLocal?: number;
-  currency?: string;
-} | null): string {
-  if (!tx) {
-    return formatMembershipMoney(0, 'CAD');
-  }
-  const currency = tx.currency || 'CAD';
-  const amount = tx.amountLocal != null ? tx.amountLocal : tx.amountCad || 0;
-  return formatMembershipMoney(amount, currency);
-}
-
 export function formatMilestoneCredit(
   amountCad: number,
   plans?: MembershipPlansResponse | null,

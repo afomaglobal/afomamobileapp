@@ -19,14 +19,18 @@ function buildAdminUserListParams(query: AdminUserListQuery): Record<string, str
     params.search = query.search.trim();
   }
 
-  if (query.role) {
-    params.role = query.role;
+  if (query.group) {
+    params.group = query.group;
+  }
+
+  if (query.summary) {
+    params.summary = query.summary;
   }
 
   return params;
 }
 
-/** GET /users?page&limit&search&role — admin user list (web parity). */
+/** GET /users?page&limit&search&group&summary — admin user list (web parity). */
 export async function getAdminUserList(query: AdminUserListQuery): Promise<AdminUserListResponse> {
   const response = await apiGet<AdminUserListResponse | AdminUserListItem[]>(
     '/users',
@@ -48,6 +52,7 @@ export async function getAdminUserList(query: AdminUserListQuery): Promise<Admin
     users,
     totalUsers: response.totalUsers ?? users.length,
     totalPages: response.totalPages ?? 1,
+    counts: response.counts,
   };
 }
 

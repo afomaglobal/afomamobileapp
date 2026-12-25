@@ -11,6 +11,7 @@ export type AdminProductCardActionId =
   | 'view'
   | 'edit'
   | 'editVariations'
+  | 'surcharges'
   | 'preview'
   | 'duplicate'
   | 'changeApprovalStatus'

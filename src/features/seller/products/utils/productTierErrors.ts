@@ -1,8 +1,6 @@
 import { ApiError, getErrorMessage } from '../../../../services/api/errors';
-import type { MembershipPriceQuote } from '../../membership/types/sellerMembership';
 
 export type ProductTierErrorCode =
-  | 'LISTING_FEE_REQUIRED'
   | 'CATALOG_LIMIT'
   | 'TRIAL_CATALOG_LIMIT'
   | 'MONTHLY_LISTING_CAP'
@@ -14,10 +12,6 @@ export interface ProductTierGateError {
   code: ProductTierErrorCode;
   message: string;
   statusCode?: number;
-  listingFee?: MembershipPriceQuote & {
-    required?: boolean;
-    listingRenewalMonths?: number | null;
-  };
   maxActiveProducts?: number;
   activeCount?: number;
   membershipTier?: string;
@@ -27,30 +21,6 @@ export interface ProductTierGateError {
 
 function readNumber(value: unknown): number | undefined {
   return typeof value === 'number' && Number.isFinite(value) ? value : undefined;
-}
-
-function readListingFee(value: unknown): ProductTierGateError['listingFee'] | undefined {
-  if (!value || typeof value !== 'object') {
-    return undefined;
-  }
-
-  const record = value as Record<string, unknown>;
-  const amountCad = readNumber(record.amountCad);
-  const amountLocal = readNumber(record.amountLocal);
-  const currency = typeof record.currency === 'string' ? record.currency : undefined;
-
-  if (amountCad == null || amountLocal == null || !currency) {
-    return undefined;
-  }
-
-  return {
-    amountCad,
-    amountLocal,
-    currency,
-    conversionRate: readNumber(record.conversionRate) ?? 1,
-    required: record.required === true,
-    listingRenewalMonths: readNumber(record.listingRenewalMonths) ?? null,
-  };
 }
 
 export function parseProductTierError(error: unknown): ProductTierGateError | null {
@@ -72,7 +42,6 @@ export function parseProductTierError(error: unknown): ProductTierGateError | nu
     code: code as ProductTierErrorCode,
     message,
     statusCode: error.statusCode,
-    listingFee: readListingFee(error.data.listingFee),
     maxActiveProducts: readNumber(error.data.maxActiveProducts),
     activeCount: readNumber(error.data.activeCount),
     membershipTier:
@@ -84,7 +53,7 @@ export function parseProductTierError(error: unknown): ProductTierGateError | nu
 
 /** Backend messages may mention payment or upgrading; never show those in the apps. */
 const PLAN_STEERING_PATTERN =
-  /website|on the web|afomamarketplace|\bupgrade|choose a plan|\bplans?\b|subscri|membership|listing fee|\bpay\b|payment|pay before|free trial/i;
+  /website|on the web|afomamarketplace|\bupgrade|choose a plan|\bplans?\b|subscri|membership|\bpay\b|payment|pay before|free trial/i;
 
 const NEUTRAL_LISTING_MESSAGE = "This listing can't be published right now.";
 
@@ -94,8 +63,6 @@ const NEUTRAL_LISTING_MESSAGE = "This listing can't be published right now.";
  */
 export function getProductTierUserMessage(error: ProductTierGateError): string {
   switch (error.code) {
-    case 'LISTING_FEE_REQUIRED':
-      return "This listing can't be published from the app.";
     case 'CATALOG_LIMIT':
       return error.maxActiveProducts != null
         ? `You've reached your limit of ${error.maxActiveProducts} active products.`

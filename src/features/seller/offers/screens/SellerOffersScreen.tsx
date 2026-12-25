@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Alert, FlatList, Image, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,24 +7,39 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SellerStackParamList } from '../../../../app/navigation/sellerTypes';
 import { EmptyState } from '../../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../../components/ecommerce/ErrorState';
-import { AppBadge } from '../../../../components/ui/AppBadge';
-import { AppButton } from '../../../../components/ui/AppButton';
+import { ListCard, ListLine, ListText } from '../../../../components/list/ListCard';
+import { filterGroup, ListTop } from '../../../../components/list/ListTop';
 import { AppText } from '../../../../components/ui/AppText';
-import { colors, radius, spacing } from '../../../../design-system';
+import { colors, spacing } from '../../../../design-system';
 import { getErrorMessage } from '../../../../services/api/errors';
+import { AdminCommissionCardSkeleton } from '../../../admin/commission/components/AdminCommissionCardSkeleton';
+import { AdminProductCardActionsMenu } from '../../../admin/product-management/components/AdminProductCardActionsMenu';
 import { useAuth } from '../../../auth/hooks/useAuth';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { resolveAuthUserId } from '../../../auth/utils/resolveAuthUserId';
-import { formatSellerCouponExpiration as formatDay } from '../../coupons/utils/sellerCouponDisplay';
 import { useRequireSeller } from '../../hooks/useRequireSeller';
-import { SendOfferSheet, buyersLabel } from '../components/SendOfferSheet';
+import { SendOfferSheet } from '../components/SendOfferSheet';
 import { getSellerOffers, type SellerOfferItem } from '../sellerOffersApi';
+import {
+  buyersLabel,
+  canOffer,
+  findOffers,
+  inOfferFilter,
+  OFFER_PLACES,
+  offerFilters,
+  offerHint,
+  offerSource,
+  offerStatus,
+  type OfferFilter,
+  type OfferPlace,
+} from '../sellerOffersList';
 
 type Props = NativeStackScreenProps<SellerStackParamList, 'SellerOffers'>;
 
 const RETURN_TO = authReturnTo.sellerOffers();
+const SKELETON_ITEMS = ['o1', 'o2', 'o3'] as const;
 
-/** Products buyers saved or left in their cart, each with one button to send those buyers a coupon. */
+/** Products buyers saved or left in their cart. The seller sends those buyers a coupon. */
 export function SellerOffersScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { isAuthorized, sellerId } = useRequireSeller(RETURN_TO);
@@ -34,6 +49,10 @@ export function SellerOffersScreen({ navigation }: Props) {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [offering, setOffering] = useState<SellerOfferItem | null>(null);
+  const [menuItem, setMenuItem] = useState<SellerOfferItem | null>(null);
+  const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState<OfferFilter>('');
+  const [place, setPlace] = useState<OfferPlace>('');
 
   const load = useCallback(async () => {
     if (!isAuthorized || !sellerId) {
@@ -60,61 +79,95 @@ export function SellerOffersScreen({ navigation }: Props) {
     return <View style={styles.screen} />;
   }
 
+  const found = findOffers(items, { place, search });
+  const rows = inOfferFilter(found, filter);
+  const skeleton = isLoading && items.length === 0 && !error;
+  const openCoupons = () => navigation.navigate('SellerCoupons');
+
   return (
     <>
       <FlatList
         style={styles.screen}
         contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl }]}
-        data={items}
+        data={rows}
         keyExtractor={(item) => `${item.source}-${item.product._id}`}
-        refreshing={isLoading}
-        onRefresh={() => void load()}
+        ItemSeparatorComponent={() => <View style={styles.separator} />}
+        refreshControl={
+          <RefreshControl refreshing={isLoading && !skeleton} onRefresh={() => void load()} tintColor={colors.primary} />
+        }
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
         ListHeaderComponent={
           <View style={styles.header}>
             <AppText variant="bodySmall" color="textSecondary">
               Buyers who want your products but haven&apos;t bought yet. Send them a coupon to help them decide.
             </AppText>
+            <ListTop
+              search={search}
+              onSearch={setSearch}
+              placeholder="Search product"
+              searchLabel="Search offers"
+              groups={[
+                filterGroup('Show', offerFilters(found), filter, setFilter),
+                filterGroup('Where', OFFER_PLACES, place, setPlace),
+              ]}
+              count={rows.length ? `${rows.length} ${rows.length === 1 ? 'product' : 'products'}` : undefined}
+            />
             {error ? <ErrorState message={error} onAction={() => void load()} /> : null}
+            {skeleton ? SKELETON_ITEMS.map((key) => <AdminCommissionCardSkeleton key={key} />) : null}
           </View>
         }
         ListEmptyComponent={
           error || isLoading ? null : (
             <EmptyState
-              title="Nobody is waiting right now"
-              message="Products that buyers save, or leave in their cart for 24 hours, show up here."
+              title={items.length ? 'Nothing Found' : 'Nobody is waiting right now'}
+              message={
+                items.length
+                  ? 'Try another search or filter.'
+                  : 'Products that buyers save, or leave in their cart for 24 hours, show up here.'
+              }
             />
           )
         }
         renderItem={({ item }) => (
-          <View style={styles.card}>
-            <View style={styles.row}>
-              {item.product.image ? (
-                <Image source={{ uri: item.product.image }} style={styles.image} />
-              ) : (
-                <View style={styles.image} />
-              )}
-              <View style={styles.text}>
-                <AppText variant="label" numberOfLines={2}>
-                  {item.product.name}
+          <ListCard
+            title={item.product.name}
+            image={item.product.image ?? null}
+            status={canOffer(item) ? null : offerStatus(item)}
+            onPress={() => (canOffer(item) ? setOffering(item) : setMenuItem(item))}
+            onMenuPress={() => setMenuItem(item)}
+          >
+            <ListLine value={buyersLabel(item.buyers)} hint={offerHint(item)} />
+            <ListText>{offerSource(item)}</ListText>
+            {canOffer(item) ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Send offer for ${item.product.name}`}
+                onPress={() => setOffering(item)}
+                hitSlop={spacing.sm}
+                style={({ pressed }) => [styles.send, pressed && styles.pressed]}
+              >
+                <AppText variant="bodySmall" color="textLink" style={styles.sendText}>
+                  Send Offer
                 </AppText>
-                <AppText variant="caption" color="textSecondary">
-                  {buyersLabel(item.buyers)} · {formatDay(item.lastAt)}
-                </AppText>
-                <AppBadge
-                  label={item.source === 'cart' ? 'Left in cart' : 'On wishlist'}
-                  variant={item.source === 'cart' ? 'warning' : 'primary'}
-                />
-              </View>
-            </View>
-            {item.waiting > 0 ? (
-              <AppButton label="Send offer" fullWidth onPress={() => setOffering(item)} />
-            ) : (
-              <AppText variant="bodySmall" color="textSecondary">
-                Offer sent {formatDay(item.lastOfferAt ?? undefined)}
-              </AppText>
-            )}
-          </View>
+              </Pressable>
+            ) : null}
+          </ListCard>
         )}
+      />
+      <AdminProductCardActionsMenu
+        visible={Boolean(menuItem)}
+        productName={menuItem?.product.name}
+        actions={[
+          { id: 'edit', label: 'Send Offer', disabled: !menuItem || !canOffer(menuItem) },
+          { id: 'view', label: 'Manage Coupons' },
+        ]}
+        onClose={() => setMenuItem(null)}
+        onSelect={(action) => {
+          setMenuItem(null);
+          if (action === 'edit') setOffering(menuItem);
+          else openCoupons();
+        }}
       />
       <SendOfferSheet
         item={offering}
@@ -123,7 +176,7 @@ export function SellerOffersScreen({ navigation }: Props) {
         onClose={() => setOffering(null)}
         onSent={(sent) => {
           setOffering(null);
-          Alert.alert('Offer sent', `Your coupon went to ${buyersLabel(sent)}.`);
+          Alert.alert('Offer Sent', `Your coupon went to ${buyersLabel(sent)}.`);
           void load();
         }}
         onCreateCoupon={() => {
@@ -136,38 +189,11 @@ export function SellerOffersScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  header: {
-    gap: spacing.md,
-  },
-  card: {
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radius.large,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: spacing.md,
-  },
-  image: {
-    width: 64,
-    height: 64,
-    borderRadius: radius.medium,
-    backgroundColor: colors.surfaceMuted,
-  },
-  text: {
-    flex: 1,
-    alignItems: 'flex-start',
-    gap: spacing.xs,
-  },
+  screen: { flex: 1, backgroundColor: colors.background },
+  content: { padding: spacing.md },
+  header: { gap: spacing.md, paddingBottom: spacing.md },
+  separator: { height: spacing.md },
+  send: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center' },
+  sendText: { fontWeight: '600', textDecorationLine: 'underline' },
+  pressed: { opacity: 0.7 },
 });

@@ -1,7 +1,5 @@
 export type SellerCouponType = 'percentage' | 'fixed';
 
-export type SellerCouponStatusFilter = '' | 'active' | 'expired';
-
 export interface SellerCoupon {
   _id?: string;
   couponCode: string;
@@ -29,13 +27,6 @@ export interface SellerCouponFormValues {
   expirationDate: string;
   usageLimitPerCoupon: string;
   usageLimitPerCustomer: string;
-}
-
-export interface SellerCouponsListResponse {
-  coupons?: SellerCoupon[];
-  totalPages?: number;
-  totalCoupons?: number;
-  currentPage?: number;
 }
 
 export interface GetSellerCouponsParams {

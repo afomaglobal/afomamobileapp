@@ -268,6 +268,12 @@ export function useAdminProductCardActions(
         case 'edit':
           handleEdit(product);
           break;
+        case 'approvalApproved':
+          handleApprovalStatusChange(product, 'Approved');
+          break;
+        case 'approvalDisapproved':
+          handleApprovalStatusChange(product, 'Disapproved');
+          break;
         case 'preview':
           void handlePreview(product);
           break;
@@ -289,6 +295,7 @@ export function useAdminProductCardActions(
     },
     [
       closeMenu,
+      handleApprovalStatusChange,
       handleDelete,
       handleDisable,
       handleDuplicate,
@@ -339,6 +346,7 @@ export function useAdminProductCardActions(
     handleMenuAction,
     handleApprovalMenuAction,
     handleView,
+    handleShow: handleDisable,
     busyProductId,
     disapproveProduct,
     closeDisapproveSheet,

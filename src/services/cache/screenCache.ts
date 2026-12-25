@@ -7,42 +7,6 @@ import type { SubCategoryBrowserSection } from '../../features/categories/types/
 import type { ChatSummary } from '../../features/chat/types/chat';
 import type { BellNotification } from '../../features/notifications/types';
 import type { AffiliateCommissionRecord } from '../types/commission';
-import type { ReferralEarningsSummary } from '../../features/account/referral-earnings/types/referralEarning';
-
-export interface ReferralEarningsListCacheEntry {
-  commissions: AffiliateCommissionRecord[];
-  totalPages: number;
-  totalCount: number;
-  currentPage: number;
-  statusFilter: string;
-}
-
-const referralEarningsListCache = new Map<string, ReferralEarningsListCacheEntry>();
-const referralEarningsSummaryCache = new Map<string, ReferralEarningsSummary>();
-
-export function buildReferralEarningsListCacheKey(
-  userId: string,
-  page: number,
-  statusFilter: string,
-): string {
-  return `${userId}:${page}:${statusFilter || 'all'}`;
-}
-
-export function getReferralEarningsListCache(key: string): ReferralEarningsListCacheEntry | undefined {
-  return referralEarningsListCache.get(key);
-}
-
-export function setReferralEarningsListCache(key: string, entry: ReferralEarningsListCacheEntry): void {
-  referralEarningsListCache.set(key, entry);
-}
-
-export function getReferralEarningsSummaryCache(userId: string): ReferralEarningsSummary | undefined {
-  return referralEarningsSummaryCache.get(userId);
-}
-
-export function setReferralEarningsSummaryCache(userId: string, summary: ReferralEarningsSummary): void {
-  referralEarningsSummaryCache.set(userId, summary);
-}
 
 export interface OrdersListCacheEntry {
   orders: OrderSummary[];

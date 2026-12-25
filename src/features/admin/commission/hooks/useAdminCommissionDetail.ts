@@ -26,12 +26,14 @@ function resolveDisplayRow(
   displayType: AdminCommissionDisplayType,
   fallback?: AdminCommissionDisplayRow,
 ): AdminCommissionDisplayRow | undefined {
-  const rows = mapAdminCommissionRecordsToDisplayRows([record], '');
-  return (
+  const rows = mapAdminCommissionRecordsToDisplayRows([record]);
+  const found =
     rows.find((row) => row.commissionId === commissionId && row.type === displayType) ??
-    rows.find((row) => row.commissionId === commissionId) ??
-    fallback
-  );
+    rows.find((row) => row.commissionId === commissionId);
+  // The list's row counts every item of the payout, this record is one of them: only the status is new.
+  return found && fallback
+    ? { ...fallback, payoutStatus: found.payoutStatus, isPayout: found.isPayout }
+    : found ?? fallback;
 }
 
 export function useAdminCommissionDetail(

@@ -4,28 +4,23 @@ export function canInitiateAdminCommissionPayout(
   row: AdminCommissionDisplayRow,
   initiatingCommissionId: string | null,
 ): boolean {
-  if (row.payoutStatus === 'Paid') {
-    return false;
-  }
-
-  if (row.isPayout) {
-    return false;
-  }
-
-  if (initiatingCommissionId === row.commissionId) {
-    return false;
-  }
-
-  return true;
+  return (
+    row.payoutStatus === 'Pending' &&
+    !row.isPayout &&
+    !row.heldUntil &&
+    row.left?.cad !== 0 &&
+    initiatingCommissionId !== row.commissionId
+  );
 }
 
 export function canUpdateAdminCommissionPayoutStatus(
   row: AdminCommissionDisplayRow,
   updatingStatusCommissionId: string | null,
 ): boolean {
-  if (row.payoutStatus === 'Paid') {
-    return false;
-  }
-
-  return updatingStatusCommissionId !== row.commissionId;
+  return (
+    row.payoutStatus !== 'Paid' &&
+    row.payoutStatus !== 'Canceled' &&
+    !row.heldUntil &&
+    updatingStatusCommissionId !== row.commissionId
+  );
 }

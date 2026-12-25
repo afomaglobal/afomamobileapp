@@ -7,13 +7,13 @@ import type {
 /**
  * GET /commission/seller/{sellerId}
  *
- * Paginated seller commission ledger. Uses sellerId (not userId).
+ * One page of earnings, one row per order, with counts. Uses sellerId (not userId).
  */
 export async function getSellerCommissionsPage(
   sellerId: string,
   query: SellerCommissionsQuery = {},
 ): Promise<SellerCommissionsResponse> {
-  const params: Record<string, string> = {};
+  const params: Record<string, string> = { view: 'payouts', summary: '1' };
 
   if (query.page != null) {
     params.page = String(query.page);
@@ -21,13 +21,16 @@ export async function getSellerCommissionsPage(
   if (query.limit != null) {
     params.limit = String(query.limit);
   }
-  if (query.payoutStatus?.trim()) {
-    params.payoutStatus = query.payoutStatus.trim();
+  if (query.search?.trim()) {
+    params.search = query.search.trim();
+  }
+  if (query.filter) {
+    params.filter = query.filter;
   }
 
   return apiGet<SellerCommissionsResponse>(
     `/commission/seller/${encodeURIComponent(sellerId)}`,
-    Object.keys(params).length > 0 ? { params } : undefined,
+    { params },
     'Failed to load seller earnings',
   );
 }

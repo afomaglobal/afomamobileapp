@@ -1,64 +1,77 @@
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, spacing } from '../../../design-system';
 import type { SellerStackParamList } from '../../../app/navigation/sellerTypes';
+import { formatLocalMoney } from '../../../utils/currencyFormat';
+import { Columns, Loaded, RowsPanel, SetupPanel } from '../../dashboard/components/DashboardParts';
+import { OrdersPanel } from '../../dashboard/components/OrdersPanel';
+import { BestSellersPanel, PerformancePanel } from '../../dashboard/components/PerformancePanel';
+import { WorkPanel } from '../../dashboard/components/WorkPanel';
+import { countText, workCount } from '../../dashboard/dashboardFigures';
+import type { SellerOverview, SellerSetupStep } from '../../dashboard/types';
+import { useDashboard } from '../../dashboard/useDashboard';
 import { authReturnTo } from '../../auth/utils/authNavigation';
-import { AdminDashboardKpiCard } from '../../admin/dashboard/components/AdminDashboardKpiCard';
-import { SellerDashboardEarningsSection } from '../dashboard/components/SellerDashboardEarningsSection';
 import { SellerDashboardHeader } from '../dashboard/components/SellerDashboardHeader';
-import { SellerDashboardOrderOverviewSection } from '../dashboard/components/SellerDashboardOrderOverviewSection';
-import { SellerDashboardRecentOrdersSection } from '../dashboard/components/SellerDashboardRecentOrdersSection';
 import { SellerDashboardSetupAlert } from '../dashboard/components/SellerDashboardSetupAlert';
 import { SellerSellingStatusBanner } from '../membership/components/SellerSellingStatusBanner';
 import { useSellerMembership } from '../membership/hooks/useSellerMembership';
-import { SellerOperationalAlertsSection } from '../dashboard/components/SellerOperationalAlertsSection';
-import { useSellerDashboard } from '../dashboard/hooks/useSellerDashboard';
-import type { SellerDashboardOrder } from '../dashboard/types';
 import { sellerDashboardTheme } from '../dashboard/utils/sellerDashboardTheme';
 import { useRequireSeller } from '../hooks/useRequireSeller';
 import { useSellerProfile } from '../hooks/useSellerProfile';
-import { hasPendingPayoutAmount } from '../utils/sellerDashboardDisplay';
 import {
   getSellerDisplayName,
   isSellerProductCreationAllowed,
 } from '../utils/sellerSetupSections';
 import { navigateToSellerSetupHub } from '../utils/sellerSetupNavigation';
-import type { SellerOrderSummary } from '../orders/types/sellerOrder';
 
 type Props = NativeStackScreenProps<SellerStackParamList, 'SellerDashboard'>;
 
 const DASHBOARD_RETURN_TO = authReturnTo.sellerDashboard();
 
-function sumOptionalCounts(...values: Array<number | null | undefined>): number {
-  return values.reduce<number>((total, value) => total + Math.max(0, Number(value ?? 0)), 0);
-}
+const plural = (value: number, one: string, many: string) => `${countText(value)} ${value === 1 ? one : many}`;
+
+const moneyRows = ({ currency, waiting, waitingOrders, paid }: SellerOverview['money']) => [
+  {
+    key: 'waiting',
+    label: 'Waiting to be paid to you',
+    detail: waitingOrders ? `From ${plural(waitingOrders, 'order', 'orders')}` : undefined,
+    value: formatLocalMoney(waiting, currency, 'Not available now'),
+  },
+  { key: 'paid', label: 'Paid to you so far', value: formatLocalMoney(paid, currency, 'Not available now') },
+];
+
+const shopRows = ({ followers, rating, reviews, live, inReview }: SellerOverview['shop']) => [
+  { key: 'followers', label: 'Followers', detail: 'They hear about new listings', value: countText(followers) },
+  {
+    key: 'rating',
+    label: 'Rating',
+    detail: reviews ? `From ${plural(reviews, 'review', 'reviews')}` : 'No reviews yet',
+    value: rating ? `${rating} out of 5` : '–',
+  },
+  {
+    key: 'live',
+    label: 'Live listings',
+    detail: inReview ? `${countText(inReview)} waiting for approval` : undefined,
+    value: countText(live),
+  },
+];
 
 export function SellerDashboardScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
   const { isAuthorized, sellerId } = useRequireSeller(DASHBOARD_RETURN_TO);
   const { profile } = useSellerProfile(isAuthorized ? sellerId : undefined);
   const { membership } = useSellerMembership(isAuthorized ? sellerId : undefined);
-  const {
-    orderCounts,
-    payoutSummary,
-    latestOrders,
-    followerCount,
-    errors,
-    isRefreshing,
-    refresh,
-  } = useSellerDashboard(isAuthorized ? sellerId : undefined);
+  const { overview, performance, period, setPeriod, isRefreshing, refresh } = useDashboard<SellerOverview>(
+    isAuthorized && sellerId ? `/seller-dashboard/seller/${encodeURIComponent(sellerId)}` : null,
+  );
+  const retry = () => void refresh();
+  const setup = overview.data?.setup;
 
   const setupComplete = isSellerProductCreationAllowed(profile?.profileSetup, profile);
   const shopName = getSellerDisplayName(profile);
-
-  const alertCount = useMemo(() => {
-    const pendingOrders = Number(orderCounts?.pendingOrdersCount ?? 0);
-    const pendingPayoutFlag = hasPendingPayoutAmount(payoutSummary?.totalPendingPayoutAmount) ? 1 : 0;
-    return sumOptionalCounts(pendingOrders, pendingPayoutFlag);
-  }, [orderCounts?.pendingOrdersCount, payoutSummary?.totalPendingPayoutAmount]);
 
   const handleBack = useCallback(() => {
     const parent = navigation.getParent();
@@ -76,30 +89,51 @@ export function SellerDashboardScreen({ navigation }: Props) {
     navigation.navigate('SellerOrders');
   }, [navigation]);
 
-  const handleOpenPendingEarnings = useCallback(() => {
-    navigation.navigate('SellerEarnings', { payoutStatus: 'Pending' });
+  const handleOpenEarnings = useCallback(() => {
+    navigation.navigate('SellerEarnings');
   }, [navigation]);
 
-  const handleOpenCompletedEarnings = useCallback(() => {
-    navigation.navigate('SellerEarnings', { payoutStatus: 'Paid' });
+  const handleOpenPayoutAccount = useCallback(() => {
+    navigation.navigate('SellerSetupSection', { section: 'paymentInfo' });
   }, [navigation]);
 
   const handleContinueSetup = useCallback(() => {
     navigateToSellerSetupHub(navigation);
   }, [navigation]);
 
-  const handleOrderPress = useCallback(
-    (order: SellerDashboardOrder) => {
-      if (!order._id) {
-        return;
+  const handleSetupStep = useCallback(
+    (key: SellerSetupStep['key']) => {
+      if (key === 'shop') {
+        navigateToSellerSetupHub(navigation);
+      } else if (key === 'account') {
+        handleOpenPayoutAccount();
+      } else {
+        navigation.navigate('SellerProducts');
       }
-
-      navigation.navigate('SellerOrderDetail', {
-        orderId: order._id,
-        initialOrder: order as SellerOrderSummary,
-      });
     },
-    [navigation],
+    [handleOpenPayoutAccount, navigation],
+  );
+
+  const handleOpenWork = useCallback(
+    (key: string) => {
+      switch (key) {
+        case 'bookings':
+          navigation.navigate('SellerOrders', { initialFilter: 'appointments' });
+          return;
+        case 'stock':
+          navigation.navigate('SellerProducts', { listingKind: 'products', initialFilter: 'low' });
+          return;
+        case 'disapproved':
+          navigation.navigate('SellerProducts', { initialFilter: 'changes' });
+          return;
+        case 'account':
+          handleOpenPayoutAccount();
+          return;
+        default:
+          navigation.navigate('SellerOrders');
+      }
+    },
+    [handleOpenPayoutAccount, navigation],
   );
 
   if (!isAuthorized) {
@@ -110,7 +144,7 @@ export function SellerDashboardScreen({ navigation }: Props) {
     <View style={styles.screen}>
       <SellerDashboardHeader
         shopName={shopName}
-        alertCount={alertCount}
+        alertCount={workCount(overview.data?.work ?? [])}
         onBackPress={handleBack}
         onAlertsPress={handleOpenOrders}
       />
@@ -124,44 +158,52 @@ export function SellerDashboardScreen({ navigation }: Props) {
         }
       >
         <SellerSellingStatusBanner membership={membership} />
-        {!setupComplete ? <SellerDashboardSetupAlert profile={profile} onContinue={handleContinueSetup} /> : null}
+        {!setupComplete && !setup && (overview.data || overview.error) ? <SellerDashboardSetupAlert profile={profile} onContinue={handleContinueSetup} /> : null}
 
-        <SellerDashboardOrderOverviewSection
-          orderCounts={orderCounts}
-          error={errors.counts}
-          onRetry={() => void refresh()}
-          onPendingPress={handleOpenOrders}
-          onDispatchedPress={handleOpenOrders}
-          onCompletedPress={handleOpenOrders}
-        />
+        <Loaded answer={overview} height={300} onRetry={retry}>
+          {({ work }) => (
+            <>
+              {setup ? <SetupPanel setup={setup} onStep={handleSetupStep} /> : null}
+              {setup && !work.length ? null : <WorkPanel work={work} onOpen={handleOpenWork} />}
+            </>
+          )}
+        </Loaded>
 
-        {followerCount !== null ? (
-          <AdminDashboardKpiCard label="Followers" value={String(followerCount)} icon="people-outline" />
+        {setup ? null : (
+          <Loaded answer={performance} height={520} onRetry={retry}>
+            {(data) => (
+              <Columns>
+                <PerformancePanel
+                  title="How your shop is doing"
+                  data={data}
+                  period={period}
+                  onPeriod={setPeriod}
+                  loading={performance.loading && !isRefreshing}
+                />
+                <BestSellersPanel data={data} period={period} loading={performance.loading && !isRefreshing} />
+              </Columns>
+            )}
+          </Loaded>
+        )}
+
+        {overview.data ? (
+          <Columns>
+            <OrdersPanel
+              orders={overview.data.orders}
+              what={(order) => order.items}
+              onOrder={(orderId) => navigation.navigate('SellerOrderDetail', { orderId })}
+              onViewAll={handleOpenOrders}
+            />
+            <>
+              <RowsPanel
+                title="Your money"
+                rows={moneyRows(overview.data.money)}
+                action={{ label: 'View Earnings', onPress: handleOpenEarnings }}
+              />
+              <RowsPanel title="Your shop" rows={shopRows(overview.data.shop)} />
+            </>
+          </Columns>
         ) : null}
-
-        <SellerDashboardEarningsSection
-          payoutSummary={payoutSummary}
-          error={errors.payouts}
-          onRetry={() => void refresh()}
-          onPendingPress={handleOpenPendingEarnings}
-          onCompletedPress={handleOpenCompletedEarnings}
-        />
-
-        <SellerOperationalAlertsSection
-          orderCounts={orderCounts}
-          payoutSummary={payoutSummary}
-          onPendingOrdersPress={handleOpenOrders}
-          onDispatchedOrdersPress={handleOpenOrders}
-          onPendingPayoutsPress={handleOpenPendingEarnings}
-        />
-
-        <SellerDashboardRecentOrdersSection
-          orders={latestOrders}
-          error={errors.orders}
-          onRetry={() => void refresh()}
-          onViewAllPress={handleOpenOrders}
-          onOrderPress={handleOrderPress}
-        />
       </ScrollView>
     </View>
   );
@@ -177,7 +219,7 @@ const styles = StyleSheet.create({
   },
   content: {
     paddingHorizontal: spacing.lg,
-    gap: sellerDashboardTheme.sectionGap,
+    gap: spacing.lg,
     paddingTop: spacing.md,
   },
 });

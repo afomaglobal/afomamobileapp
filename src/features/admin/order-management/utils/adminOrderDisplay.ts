@@ -1,8 +1,5 @@
 import type { AdminOrderListItem } from '../types/adminOrderManagement';
-import {
-  formatCustomerName,
-  formatSellerDisplayName,
-} from '../../../orders/utils/orderDisplay';
+import { formatCustomerName } from '../../../orders/utils/orderDisplay';
 import {
   formatSellerOrderStatus,
   getSellerOrderCarrierLabel,
@@ -40,15 +37,6 @@ export function getAdminOrderCustomerName(order: AdminOrderListItem): string {
 
   const legacyName = (order.userInfo as { name?: string } | undefined)?.name?.trim();
   return legacyName || '—';
-}
-
-export function getAdminOrderSellerName(order: AdminOrderListItem): string {
-  const firstLine = order.cart?.[0];
-  if (!firstLine) {
-    return '—';
-  }
-
-  return formatSellerDisplayName(firstLine) ?? '—';
 }
 
 export function getAdminOrderCarrierLabel(order: AdminOrderListItem): string {

@@ -1,7 +1,7 @@
 import type { OrderUserInfo } from '../../../../services/types/order';
 
-/** Server-side payout status filter — web parity. */
-export type SellerEarningsPayoutStatusFilter = '' | 'Pending' | 'InProcess' | 'Paid';
+export type SellerEarningsFilter = 'all' | 'pending' | 'inprocess' | 'paid' | 'cancelled';
+export type SellerEarningsCounts = Partial<Record<SellerEarningsFilter, number>>;
 
 export interface SellerCommissionSellerRef {
   _id?: string;
@@ -16,7 +16,7 @@ export interface SellerCommissionOrderRef {
   conversionRate?: number | string;
 }
 
-/** Commission row returned by GET /commission/seller/{sellerId}. */
+/** One payout of GET /commission/seller/{sellerId}?view=payouts: all the seller's items in one order, a reward or a referral. */
 export interface SellerCommissionRecord {
   _id?: string;
   payoutStatus?: string;
@@ -32,7 +32,16 @@ export interface SellerCommissionRecord {
   /** What the affiliate whose link or coupon made this sale got from the seller, in CAD and in displayCurrency. */
   affiliateFee?: number;
   affiliateFeeDisplay?: number | null;
+  /** Part of it was sent already: what is still to come, in CAD and in displayCurrency. */
+  leftAmount?: number;
+  leftAmountDisplay?: number | null;
+  /** The customer paid the seller at the appointment, so AFOMA sends nothing. */
+  payAtVenue?: boolean;
+  rewardMilestone?: string;
+  rewardDescription?: string;
+  payoutDate?: string;
   createdAt?: string;
+  /** Missing on what they earned on an order of a shop they referred. */
   seller?: SellerCommissionSellerRef;
   orderId?: SellerCommissionOrderRef;
 }
@@ -40,12 +49,15 @@ export interface SellerCommissionRecord {
 export interface SellerCommissionsQuery {
   page?: number;
   limit?: number;
-  payoutStatus?: SellerEarningsPayoutStatusFilter;
+  search?: string;
+  filter?: Exclude<SellerEarningsFilter, 'all'>;
 }
 
 export interface SellerCommissionsResponse {
   commissions?: SellerCommissionRecord[];
+  totalCount?: number;
   totalPages?: number;
+  counts?: SellerEarningsCounts;
 }
 
 /** Seller-scoped cart line shown on an earnings card. */

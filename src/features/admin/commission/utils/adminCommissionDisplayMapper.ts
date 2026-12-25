@@ -2,10 +2,9 @@ import type {
   AdminCommissionCartItem,
   AdminCommissionDisplayRow,
   AdminCommissionPartyRef,
-  AdminCommissionRecipientRoleFilter,
   AdminCommissionRecord,
 } from '../types/adminCommission';
-import { payoutState, sumCommissionLocal, type CommissionLocalAmounts } from '../../utils/adminMoney';
+import { payoutState, sumCommissionLocal } from '../../utils/adminMoney';
 import { formatOrderDisplayId } from '../../../orders/utils/orderNumber';
 import { getRawOrderId } from './adminCommissionRecordMerge';
 
@@ -21,220 +20,77 @@ function getCartItems(cart: unknown): AdminCommissionCartItem[] {
   return [];
 }
 
-function formatPartyName(party?: AdminCommissionPartyRef): string {
-  const firstName = party?.firstName?.trim() ?? '';
-  const lastName = party?.lastName?.trim() ?? '';
-  const fullName = `${firstName} ${lastName}`.trim();
-  return fullName || '—';
+const formatPartyName = (party?: AdminCommissionPartyRef | null): string =>
+  `${party?.firstName?.trim() ?? ''} ${party?.lastName?.trim() ?? ''}`.trim() || 'Deleted account';
+
+const add = (records: AdminCommissionRecord[], key: 'commissionAmount' | 'payoutAmount' | 'affiliateAmount' | 'referralAmount') =>
+  records.reduce((sum, record) => sum + (Number(record[key]) || 0), 0);
+
+function payeeType(record: AdminCommissionRecord): AdminCommissionDisplayRow['type'] {
+  if (record.seller) return 'seller';
+  if (Number(record.affiliateAmount) > 0) return 'affiliate';
+  return Number(record.referralAmount) > 0 ? 'referral' : 'seller';
 }
 
-function formatProductNames(items: AdminCommissionCartItem[]): string {
-  const names = items
-    .map((item) => item.productData?.productName?.trim())
-    .filter(Boolean) as string[];
+const isCancelled = (record: AdminCommissionRecord) =>
+  record.payoutStatus === 'Canceled' || record.payoutStatus === 'Cancelled';
 
-  return names.length > 0 ? names.join(', ') : '—';
+/**
+ * One row per payout, as on the website: a payee's records on one order, which are paid together.
+ * Records without an order (a subscription share, a seller reward) stand alone.
+ */
+export function mapAdminCommissionRecordsToDisplayRows(records: AdminCommissionRecord[]): AdminCommissionDisplayRow[] {
+  const groups = new Map<string, AdminCommissionRecord[]>();
+  records.forEach((record) => {
+    const orderId = getRawOrderId(record);
+    const payee = record.seller?._id ?? record.userId?._id ?? '';
+    const key = orderId ? [orderId, payeeType(record), payee].join(':') : record._id;
+    groups.set(key, [...(groups.get(key) ?? []), record]);
+  });
+  return [...groups.values()].map(toDisplayRow);
 }
 
-function toNumber(value?: number | string | null): number {
-  if (value == null || value === '') {
-    return 0;
-  }
+function toDisplayRow(own: AdminCommissionRecord[]): AdminCommissionDisplayRow {
+  const [first] = own;
+  const type = payeeType(first);
+  const orderId = getRawOrderId(first) ?? '';
+  const order = typeof first.orderId === 'object' && first.orderId ? first.orderId : undefined;
+  const sellerId = first.seller?._id;
+  const names =
+    type === 'seller'
+      ? getCartItems(order?.cart)
+          .filter((item) => item.productData?.seller?._id === sellerId)
+          .map((item) => item.productData?.productName?.trim())
+          .filter(Boolean)
+      : [];
 
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
+  // A cancelled item isn't paid: the rest of the order still counts.
+  const live = own.filter((record) => !isCancelled(record));
+  const kept = live.length ? live : own;
+  const open = own.filter((record) => (record.payoutStatus || 'Pending') === 'Pending' && !record.isPayout);
+  const state = payoutState(own);
+  const amountKey = type === 'seller' ? 'payoutAmount' : type === 'affiliate' ? 'affiliateAmount' : 'referralAmount';
+  const orderDisplayId = orderId ? formatOrderDisplayId(order ?? { _id: orderId }) : '—';
+  const waits = state.status === 'Pending' && first.payableFrom && new Date(first.payableFrom) > new Date();
 
-function buildDisplayRow(
-  source: AdminCommissionRecord,
-  type: AdminCommissionDisplayRow['type'],
-  options: {
-    orderId: string;
-    /** Every record paid together with `source`. */
-    records: AdminCommissionRecord[];
-    recipientName: string;
-    productNames: string;
-    commissionAmount: number;
-    payoutAmount?: number;
-    local?: CommissionLocalAmounts;
-    affiliateAmount?: number;
-    referralAmount?: number;
-  },
-): AdminCommissionDisplayRow {
-  const state = payoutState(options.records);
   return {
-    commissionId: source._id,
-    orderId: options.orderId,
-    orderDisplayId: formatOrderDisplayId(
-      typeof source.orderId === 'object' ? source.orderId : { _id: options.orderId },
-    ),
+    commissionId: first._id,
+    orderId,
+    orderDisplayId,
+    source: orderId ? orderDisplayId : first.rewardDescription || 'Seller reward',
     type,
     payoutStatus: state.status,
     isPayout: state.isPayout,
-    commissionAmount: options.commissionAmount,
-    payoutAmount: options.payoutAmount,
-    local: options.local,
-    affiliateAmount: options.affiliateAmount,
-    referralAmount: options.referralAmount,
-    recipientName: options.recipientName,
-    productNames: options.productNames,
-    purchasedAt: source.createdAt,
-    rowKey: `${source._id}:${type}`,
+    commissionAmount: add(kept, 'commissionAmount'),
+    [amountKey]: add(kept, amountKey),
+    local: (type === 'seller' && sumCommissionLocal(kept)) || undefined,
+    partPaid: open.length > 0 && own.some((record) => !open.includes(record) && !isCancelled(record)),
+    left: { cad: add(open, amountKey), local: type === 'seller' ? sumCommissionLocal(open)?.payout : undefined },
+    heldUntil: waits ? first.payableFrom : undefined,
+    warnings: [...new Set(own.flatMap((record) => record.warnings ?? []))],
+    recipientName: formatPartyName(type === 'seller' ? first.seller : first.userId),
+    productNames: names.join(', ') || '—',
+    purchasedAt: first.createdAt,
+    rowKey: `${first._id}:${type}`,
   };
-}
-
-/**
- * Web parity: group raw page commissions by order, expand seller/affiliate/referral rows.
- * Pagination remains on raw documents — map only the current page's records.
- */
-export function mapAdminCommissionRecordsToDisplayRows(
-  records: AdminCommissionRecord[],
-  roleFilter: AdminCommissionRecipientRoleFilter = '',
-): AdminCommissionDisplayRow[] {
-  const groupedByOrderId: Record<string, AdminCommissionRecord[]> = {};
-
-  records.forEach((record) => {
-    const orderId = getRawOrderId(record);
-    if (!orderId) {
-      return;
-    }
-
-    if (!groupedByOrderId[orderId]) {
-      groupedByOrderId[orderId] = [];
-    }
-
-    groupedByOrderId[orderId].push(record);
-  });
-
-  const displayRows: AdminCommissionDisplayRow[] = [];
-
-  Object.values(groupedByOrderId).forEach((orderGroup) => {
-    const orderMeta = orderGroup.find((record) => getRawOrderId(record)) ?? orderGroup[0];
-    const cartItems = getCartItems(
-      typeof orderMeta.orderId === 'object' && orderMeta.orderId !== null
-        ? orderMeta.orderId.cart
-        : undefined,
-    );
-    const orderId = getRawOrderId(orderMeta) ?? '';
-
-    if (!orderId) {
-      return;
-    }
-
-    const cartBySeller: Record<string, AdminCommissionCartItem[]> = {};
-    const sellerDetailsMap: Record<string, AdminCommissionPartyRef | undefined> = {};
-
-    cartItems.forEach((item) => {
-      const sellerId = item.productData?.seller?._id;
-      if (!sellerId) {
-        return;
-      }
-
-      if (!cartBySeller[sellerId]) {
-        cartBySeller[sellerId] = [];
-        sellerDetailsMap[sellerId] = item.productData?.seller;
-      }
-
-      cartBySeller[sellerId].push(item);
-    });
-
-    if (roleFilter === 'seller' || roleFilter === '') {
-      Object.entries(cartBySeller).forEach(([sellerId, sellerCart]) => {
-        const sellerCommission = orderGroup.find((record) => record.seller?._id === sellerId);
-        if (!sellerCommission) {
-          return;
-        }
-
-        let totalCommission = 0;
-        let totalPayout = 0;
-
-        orderGroup.forEach((record) => {
-          if (record.seller?._id === sellerId) {
-            totalCommission += toNumber(record.commissionAmount);
-            totalPayout += toNumber(record.payoutAmount);
-          }
-        });
-
-        const seller = sellerDetailsMap[sellerId] ?? sellerCommission.seller;
-
-        displayRows.push(
-          buildDisplayRow(sellerCommission, 'seller', {
-            orderId,
-            records: orderGroup.filter((record) => record.seller?._id === sellerId),
-            recipientName: formatPartyName(seller),
-            productNames: formatProductNames(sellerCart),
-            commissionAmount: totalCommission,
-            payoutAmount: totalPayout,
-            local:
-              sumCommissionLocal(orderGroup.filter((record) => record.seller?._id === sellerId)) ??
-              undefined,
-          }),
-        );
-      });
-    }
-
-    if (roleFilter === 'affiliate' || roleFilter === '') {
-      const affiliateCommission = orderGroup.find(
-        (record) => record.userId?._id && record.affiliateAmount,
-      );
-
-      if (affiliateCommission) {
-        let totalAffiliateCommission = 0;
-        let affiliatePayout = 0;
-        let affiliateUser: AdminCommissionPartyRef | undefined;
-
-        orderGroup.forEach((record) => {
-          if (record.userId?._id && record.affiliateAmount) {
-            affiliateUser = record.userId;
-            totalAffiliateCommission += toNumber(record.commissionAmount);
-            affiliatePayout += toNumber(record.affiliateAmount);
-          }
-        });
-
-        displayRows.push(
-          buildDisplayRow(affiliateCommission, 'affiliate', {
-            orderId,
-            records: orderGroup.filter((record) => record.userId?._id && record.affiliateAmount),
-            recipientName: formatPartyName(affiliateUser),
-            productNames: '—',
-            commissionAmount: totalAffiliateCommission,
-            affiliateAmount: affiliatePayout,
-          }),
-        );
-      }
-    }
-
-    if (roleFilter === 'referral' || roleFilter === '') {
-      const referralCommission = orderGroup.find(
-        (record) => record.userId?._id && record.referralAmount,
-      );
-
-      if (referralCommission) {
-        let totalReferralCommission = 0;
-        let referralPayout = 0;
-        let referralUser: AdminCommissionPartyRef | undefined;
-
-        orderGroup.forEach((record) => {
-          if (record.userId?._id && record.referralAmount) {
-            referralUser = record.userId;
-            totalReferralCommission += toNumber(record.commissionAmount);
-            referralPayout += toNumber(record.referralAmount);
-          }
-        });
-
-        displayRows.push(
-          buildDisplayRow(referralCommission, 'referral', {
-            orderId,
-            records: orderGroup.filter((record) => record.userId?._id && record.referralAmount),
-            recipientName: formatPartyName(referralUser),
-            productNames: '—',
-            commissionAmount: totalReferralCommission,
-            referralAmount: referralPayout,
-          }),
-        );
-      }
-    }
-  });
-
-  return displayRows;
 }

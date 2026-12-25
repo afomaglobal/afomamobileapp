@@ -1,5 +1,5 @@
 import type { AppBadgeProps } from '../../../../components/ui/AppBadge';
-import { formatCadAmount } from '../../../../utils/currencyFormat';
+import { formatCadAmount, formatCodeMoney } from '../../../../utils/currencyFormat';
 import { formatOrderDate } from '../../../orders/utils/orderDisplay';
 import type { AdminCommissionDisplayRow, AdminCommissionDisplayType } from '../types/adminCommission';
 
@@ -8,7 +8,7 @@ export function formatAdminCommissionAmount(amount?: number | null): string {
 }
 
 export function formatAdminCommissionSummaryAmount(amount?: number | null): string {
-  return formatCadAmount(amount, 'CAD 0.00');
+  return formatCodeMoney(amount ?? 0, 'CAD');
 }
 
 export function formatAdminCommissionRecipientType(type: AdminCommissionDisplayType): string {
@@ -31,7 +31,11 @@ export function formatAdminCommissionPayoutStatus(status?: string): string {
   }
 
   if (normalized.toLowerCase() === 'inprocess') {
-    return 'In Progress';
+    return 'In Process';
+  }
+
+  if (normalized === 'Canceled') {
+    return 'Cancelled';
   }
 
   return normalized;

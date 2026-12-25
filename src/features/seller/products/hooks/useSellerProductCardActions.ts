@@ -150,12 +150,6 @@ export function useSellerProductCardActions(
         case 'submitForReview':
           handleSubmitForReview(product);
           break;
-        case 'activate':
-          handleToggleActive(product, 1);
-          break;
-        case 'deactivate':
-          handleToggleActive(product, 0);
-          break;
         case 'delete':
           handleDelete(product);
           break;
@@ -168,7 +162,6 @@ export function useSellerProductCardActions(
       handleDelete,
       handleEdit,
       handleSubmitForReview,
-      handleToggleActive,
       menuProduct,
       navigation,
     ],
@@ -183,6 +176,7 @@ export function useSellerProductCardActions(
     closeMenu,
     handleMenuAction,
     handleEdit,
+    handleToggleActive,
     busyProductId,
   };
 }

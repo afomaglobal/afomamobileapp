@@ -1,4 +1,5 @@
 import type { Product, ProductCategoryRef, ProductVariation } from '../../../../services/types/product';
+import type { PriceStockChange } from '../utils/sellerListings';
 import { getProductById } from '../../../../services/api/productsApi';
 import { apiClient } from '../../../../services/api/client';
 import { apiGet, apiPost, apiPut } from '../../../../services/api/request';
@@ -62,7 +63,6 @@ export interface SellerProductWritePayload {
   currencyPrice: number | string;
   currencyRate: number;
   productStatus?: string;
-  listingFeePaymentRef?: string;
 }
 
 export interface StandardProductWritePayload extends SellerProductWritePayload {
@@ -196,6 +196,16 @@ export async function updateProductsActiveStatus(
     { status, ids: productIds },
     undefined,
     'Failed to update product status',
+  );
+}
+
+/** PUT /products/price-stock/{productId} — price and stock only; the listing keeps its approval. */
+export async function updateProductPriceStock(productId: string, change: PriceStockChange): Promise<void> {
+  await apiPut<void>(
+    `/products/price-stock/${encodeURIComponent(productId)}`,
+    change,
+    undefined,
+    'Failed to save price and stock',
   );
 }
 

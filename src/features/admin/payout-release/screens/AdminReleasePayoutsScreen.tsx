@@ -5,6 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '../../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../../components/ecommerce/ErrorState';
+import { ListCard, ListLine, ListText } from '../../../../components/list/ListCard';
+import { filterGroup, ListTop } from '../../../../components/list/ListTop';
 import { AppButton } from '../../../../components/ui/AppButton';
 import { AppCard } from '../../../../components/ui/AppCard';
 import { AppText } from '../../../../components/ui/AppText';
@@ -12,11 +14,12 @@ import { colors, spacing } from '../../../../design-system';
 import { ApiError, getErrorMessage } from '../../../../services/api/errors';
 import { formatCodeMoney } from '../../../../utils/currencyFormat';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
-import { ScrollableOrderStatusTabs } from '../../../orders/components/ScrollableOrderStatusTabs';
 import { AdminCommissionCardSkeleton } from '../../commission/components/AdminCommissionCardSkeleton';
+import { AdminProductCardActionsMenu } from '../../product-management/components/AdminProductCardActionsMenu';
 import { useRequireFullAccess } from '../../hooks/useRequireFullAccess';
 import { getPayoutsToRelease, postReleasePayout } from '../api/payoutReleaseApi';
-import type { PayoutsToRelease, ReleasePayee, ReleasePayeeType, ReleaseResult } from '../types/payoutRelease';
+import { ReleasePayeeSheet } from '../components/ReleasePayeeSheet';
+import type { PayoutsToRelease, ReleasePayee, ReleaseResult } from '../types/payoutRelease';
 import {
   canRelease,
   releaseAll,
@@ -28,16 +31,18 @@ import {
   releaseTotals,
   whereTo,
 } from '../utils/payoutRelease';
+import {
+  findPeople,
+  inFilter,
+  PAYEE_FILTERS,
+  PAYEE_LABEL,
+  payeeInitials,
+  releaseFilters,
+  releaseStatus,
+  type PayeeFilter,
+  type ReleaseFilter,
+} from '../utils/payoutReleaseList';
 
-type TypeFilter = '' | ReleasePayeeType;
-
-const TYPE_TABS: { value: TypeFilter; label: string }[] = [
-  { value: '', label: 'Everyone' },
-  { value: 'seller', label: 'Sellers' },
-  { value: 'affiliate', label: 'Affiliates' },
-  { value: 'referral', label: 'Referrals' },
-];
-const TYPE_LABEL: Record<ReleasePayeeType, string> = { seller: 'Seller', affiliate: 'Affiliate', referral: 'Referral' };
 const SKELETON_ITEMS = ['p1', 'p2', 'p3'] as const;
 
 /** An answer of the server says what happened; without one the money may be on its way. */
@@ -53,7 +58,11 @@ export function AdminReleasePayoutsScreen() {
   const [data, setData] = useState<PayoutsToRelease | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [type, setType] = useState<TypeFilter>('');
+  const [type, setType] = useState<PayeeFilter>('');
+  const [filter, setFilter] = useState<ReleaseFilter>('');
+  const [search, setSearch] = useState('');
+  const [menuPerson, setMenuPerson] = useState<ReleasePayee | null>(null);
+  const [details, setDetails] = useState<ReleasePayee | null>(null);
   const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
   const [failed, setFailed] = useState<ReleaseResult[]>([]);
@@ -89,13 +98,19 @@ export function AdminReleasePayoutsScreen() {
   );
 
   const people = data?.people ?? [];
-  const rows = people.filter((p) => !type || p.type === type);
+  const found = findPeople(people, { type, search });
+  const rows = inFilter(found, filter);
   const chosen = people.filter((p) => picked.has(p.id));
   const totals = releaseTotals(people, picked, data?.balances);
   const short = totals.filter((t) => t.short).map((t) => t.currency);
   const overview = releaseOverview(people, picked, data?.balances);
   const open = rows.filter(canRelease);
-  const allPicked = open.length > 0 && open.every((p) => picked.has(p.id));
+  const ticked = open.filter((p) => picked.has(p.id)).length;
+  const allPicked = open.length > 0 && ticked === open.length;
+  const hidden = chosen.length - ticked; // ticked, but not in the list because of a filter
+  const hiddenText = hidden
+    ? `${hidden} ticked ${hidden === 1 ? 'person is' : 'people are'} hidden by your search or filter, but still included.`
+    : '';
   const isReleasing = progress !== null;
 
   const pick = (list: ReleasePayee[], on: boolean) => {
@@ -139,6 +154,7 @@ export function AdminReleasePayoutsScreen() {
       'Release Payouts',
       [
         releaseQuestion(chosen),
+        hiddenText,
         short.length ? `There isn't enough ${short.join(', ')} in Korapay for all of them, so some will not be sent.` : '',
         toCheck.length ? `Please look at these first: ${toCheck.join(', ')}. They have a warning in the list.` : '',
       ]
@@ -151,58 +167,35 @@ export function AdminReleasePayoutsScreen() {
     );
   };
 
-  const showOrders = (person: ReleasePayee) =>
-    Alert.alert(
-      person.name,
-      person.orders
-        .map((o) => `${o.orderNo ? `Order ${o.orderNo}` : o.title || 'Seller reward'}: ${formatCodeMoney(o.amount, o.currency)}`)
-        .join('\n'),
-    );
-
   const renderItem = ({ item }: { item: ReleasePayee }) => {
-    const isOpen = canRelease(item);
     const isPicked = picked.has(item.id);
+    const amount = formatCodeMoney(item.amount, item.currency);
     return (
-      <AppCard variant="flat" style={styles.card}>
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityLabel={`Pay ${item.name}, ${formatCodeMoney(item.amount, item.currency)}`}
-          accessibilityState={{ checked: isPicked, disabled: !isOpen || isReleasing }}
-          disabled={!isOpen || isReleasing}
-          onPress={() => pick([item], !isPicked)}
-          style={styles.row}
-        >
-          <Ionicons
-            name={isPicked ? 'checkbox' : 'square-outline'}
-            size={24}
-            color={isOpen ? colors.primary : colors.border}
-          />
-          <View style={styles.copy}>
-            <View style={styles.titleRow}>
-              <AppText variant="label" style={styles.name}>
-                {item.name}
-              </AppText>
-              <AppText variant="label">{formatCodeMoney(item.amount, item.currency)}</AppText>
-            </View>
-            <AppText variant="caption" color="textMuted">
-              {TYPE_LABEL[item.type]}
-            </AppText>
-            <AppText variant="bodySmall" color="textSecondary">
-              {whereTo(item)}
-            </AppText>
-            {item.warnings.map((warning) => (
-              <AppText key={warning} variant="caption" style={styles.warningText}>
-                {warning}
-              </AppText>
-            ))}
-          </View>
-        </Pressable>
-        <Pressable accessibilityRole="button" onPress={() => showOrders(item)} hitSlop={8} style={styles.orders}>
-          <AppText variant="bodySmall" color="textLink">
-            {item.orders.length} {item.orders.length === 1 ? 'Order' : 'Orders'}
+      <ListCard
+        title={item.name}
+        initials={payeeInitials(item)}
+        status={releaseStatus(item)}
+        onPress={() => setDetails(item)}
+        onMenuPress={() => setMenuPerson(item)}
+        tick={
+          canRelease(item)
+            ? {
+                checked: isPicked,
+                label: `Pay ${item.name}, ${amount}`,
+                onChange: () => pick([item], !isPicked),
+                disabled: isReleasing,
+              }
+            : undefined
+        }
+      >
+        <ListLine value={amount} hint={PAYEE_LABEL[item.type]} />
+        <ListText lines={2}>{whereTo(item)}</ListText>
+        {item.warnings.map((warning) => (
+          <AppText key={warning} variant="caption" style={styles.warningText}>
+            {warning}
           </AppText>
-        </Pressable>
-      </AppCard>
+        ))}
+      </ListCard>
     );
   };
 
@@ -251,7 +244,22 @@ export function AdminReleasePayoutsScreen() {
         </View>
       ) : null}
 
-      <ScrollableOrderStatusTabs tabs={TYPE_TABS} activeValue={type} onChange={setType} />
+      <ListTop
+        search={search}
+        onSearch={setSearch}
+        placeholder="Search name, email or order"
+        searchLabel="Search payouts"
+        groups={[
+          filterGroup('Can Be Paid', releaseFilters(found), filter, setFilter),
+          filterGroup('Payee', PAYEE_FILTERS, type, setType),
+        ]}
+        count={data ? `${ticked} of ${rows.length} ticked` : undefined}
+      />
+      {hiddenText ? (
+        <AppText variant="bodySmall" color="warningText" accessibilityLiveRegion="polite">
+          {hiddenText}
+        </AppText>
+      ) : null}
 
       {open.length ? (
         <Pressable
@@ -296,8 +304,8 @@ export function AdminReleasePayoutsScreen() {
             <ErrorState message={error} onAction={() => void load()} style={styles.inlineError} />
           ) : (
             <EmptyState
-              title={type ? 'Nobody Here Right Now' : 'Everyone Has Been Paid'}
-              message="New payouts show here once an order is delivered."
+              title={people.length ? 'Nobody Found' : 'Everyone Has Been Paid'}
+              message={people.length ? 'Try another search or filter.' : 'New payouts show here once an order is delivered.'}
             />
           )
         }
@@ -320,6 +328,7 @@ export function AdminReleasePayoutsScreen() {
             tintColor={colors.primary}
           />
         }
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       />
       <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
@@ -346,6 +355,18 @@ export function AdminReleasePayoutsScreen() {
           />
         )}
       </View>
+
+      <AdminProductCardActionsMenu
+        visible={Boolean(menuPerson)}
+        productName={menuPerson?.name}
+        actions={[{ id: 'view', label: 'View Details' }]}
+        onClose={() => setMenuPerson(null)}
+        onSelect={() => {
+          setMenuPerson(null);
+          setDetails(menuPerson);
+        }}
+      />
+      <ReleasePayeeSheet person={details} onClose={() => setDetails(null)} />
     </View>
   );
 }
@@ -357,16 +378,12 @@ const styles = StyleSheet.create({
   separator: { height: spacing.md },
   card: { gap: spacing.xs },
   attention: { backgroundColor: colors.warningBg },
-  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  copy: { flex: 1, gap: spacing.xs },
-  titleRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.md },
   name: { flex: 1 },
   money: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   enough: { color: colors.success, fontWeight: '600' },
   warningText: { color: colors.warningText, fontWeight: '600' },
-  orders: { alignSelf: 'flex-end', paddingVertical: spacing.xs },
   notice: { backgroundColor: colors.warningBg, color: colors.warningText, padding: spacing.md, borderRadius: 8, gap: spacing.xs },
-  selectAll: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  selectAll: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingLeft: 10 },
   inlineError: { marginTop: 0 },
   waiting: { paddingTop: spacing.lg },
   footer: {

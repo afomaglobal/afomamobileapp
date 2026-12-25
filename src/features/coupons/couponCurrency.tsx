@@ -10,6 +10,7 @@ import { StyleSheet } from 'react-native';
 import { AppText } from '../../components/ui/AppText';
 import { colors, spacing } from '../../design-system';
 import { apiGet } from '../../services/api/request';
+import { formatCouponAmount } from './couponAmount';
 
 export interface CouponCurrencyInfo {
   currency: string;
@@ -18,16 +19,7 @@ export interface CouponCurrencyInfo {
   loading: boolean;
 }
 
-const WHOLE_UNIT_CURRENCIES = new Set(['NGN', 'UGX', 'RWF', 'XOF', 'XAF']);
-
-export function formatCouponAmount(amount: unknown, currency?: string | null): string {
-  const code = String(currency || 'CAD').toUpperCase();
-  const whole = WHOLE_UNIT_CURRENCIES.has(code);
-  return `${code} ${(Number(amount) || 0).toLocaleString('en-US', {
-    minimumFractionDigits: whole ? 0 : 2,
-    maximumFractionDigits: whole ? 0 : 2,
-  })}`;
-}
+export { formatCouponAmount };
 
 /** The currency the signed-in user enters coupons in (GET /currencies/mine). */
 export function useCouponCurrency(): CouponCurrencyInfo {

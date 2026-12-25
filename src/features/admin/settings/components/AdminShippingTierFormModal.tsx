@@ -13,6 +13,7 @@ import { AppButton } from '../../../../components/ui/AppButton';
 import { AppInput } from '../../../../components/ui/AppInput';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../../design-system';
+import { useKeyboardHeight } from '../../../../hooks/useKeyboardHeight';
 import type { AdminShippingTierDraft } from '../types/adminShippingConfig';
 import {
   validateAdminShippingTierDraft,
@@ -44,6 +45,7 @@ export function AdminShippingTierFormModal({
 }: AdminShippingTierFormModalProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
+  const keyboardHeight = useKeyboardHeight(visible);
   const [draft, setDraft] = useState<AdminShippingTierDraft>(EMPTY_DRAFT);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [countryPickerVisible, setCountryPickerVisible] = useState(false);
@@ -87,14 +89,15 @@ export function AdminShippingTierFormModal({
             style={[
               styles.sheet,
               {
-                maxHeight: Math.round(windowHeight * 0.78),
+                maxHeight: Math.round((windowHeight - keyboardHeight) * 0.78),
+                marginBottom: keyboardHeight,
                 paddingBottom: insets.bottom + spacing.lg,
               },
             ]}
           >
             <View style={styles.handle} />
             <AppText variant="h3" style={styles.title}>
-              {editingIndex != null ? 'Edit tier' : 'Add tier'}
+              {editingIndex != null ? 'Edit Tier' : 'Add Tier'}
             </AppText>
 
             <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.form}>
@@ -113,7 +116,7 @@ export function AdminShippingTierFormModal({
               <View style={styles.countrySection}>
                 <AppText variant="label">Countries</AppText>
                 <AppButton
-                  label={draft.countires.length ? `${draft.countires.length} selected` : 'Select countries'}
+                  label={draft.countires.length ? `${draft.countires.length} selected` : 'Select Countries'}
                   variant="outline"
                   onPress={() => setCountryPickerVisible(true)}
                   fullWidth
@@ -133,8 +136,8 @@ export function AdminShippingTierFormModal({
             </ScrollView>
 
             <View style={styles.actions}>
-              <AppButton label="Cancel" variant="secondary" onPress={onDismiss} fullWidth />
-              <AppButton label={editingIndex != null ? 'Update tier' : 'Add tier'} onPress={handleSave} fullWidth />
+              <AppButton label={editingIndex != null ? 'Update' : 'Add'} onPress={handleSave} fullWidth />
+              <AppButton label="Cancel" variant="ghost" onPress={onDismiss} fullWidth />
             </View>
           </View>
         </View>

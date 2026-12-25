@@ -4,7 +4,6 @@ import type { SellerProductCardAction } from '../components/SellerProductCardAct
 import { getProductRouteId } from '../../../products/utils/productDisplay';
 
 export function buildSellerProductCardActions(product: Product): SellerProductCardAction[] {
-  const isActive = product.status === 1;
   const canSubmit = canSubmitProductForReview(product.productStatus);
   const canPreview = Boolean(getProductRouteId(product)?.trim() || product.slug?.trim());
 
@@ -14,15 +13,10 @@ export function buildSellerProductCardActions(product: Product): SellerProductCa
   ];
 
   if (canSubmit) {
-    actions.push({ id: 'submitForReview', label: 'Submit for review' });
+    actions.push({ id: 'submitForReview', label: 'Submit for Review' });
   }
 
-  actions.push(
-    isActive
-      ? { id: 'deactivate', label: 'Deactivate' }
-      : { id: 'activate', label: 'Activate' },
-    { id: 'delete', label: 'Delete', destructive: true },
-  );
+  actions.push({ id: 'delete', label: 'Delete', destructive: true });
 
   return actions;
 }

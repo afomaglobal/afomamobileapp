@@ -14,7 +14,7 @@ export async function getAffiliateCommissions(
   userId: string,
   query?: AffiliateCommissionsQuery,
 ): Promise<AffiliateCommissionsResponse> {
-  const params: Record<string, string> = {};
+  const params: Record<string, string> = { summary: '1' };
 
   if (query?.page != null) {
     params.page = String(query.page);
@@ -25,10 +25,13 @@ export async function getAffiliateCommissions(
   if (query?.payoutStatus?.trim()) {
     params.payoutStatus = query.payoutStatus.trim();
   }
+  if (query?.search?.trim()) {
+    params.search = query.search.trim();
+  }
 
   return apiGet<AffiliateCommissionsResponse>(
     `/commission/affiliate/${userId}`,
-    Object.keys(params).length > 0 ? { params } : undefined,
+    { params },
     'Failed to load referral earnings',
   );
 }

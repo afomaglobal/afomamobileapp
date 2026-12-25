@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useFocusEffect } from '@react-navigation/native';
 
 import { getErrorMessage } from '../../../../services/api/errors';
@@ -7,34 +7,42 @@ import {
   type SellerBookingEvent,
 } from '../../../services/api/serviceBookingApi';
 import { getSellerOrdersPage } from '../api/sellerOrdersApi';
+import type { OrderCounts } from '../../../orders/utils/orderList';
 import type {
   GetSellerOrdersParams,
-  SellerOrderStatusFilter,
+  SellerOrderFilter,
   SellerOrderSummary,
 } from '../types/sellerOrder';
-import { peekSellerOrderSessionPatches } from '../state/sellerOrderSessionPatch';
+import { clearSellerOrderSessionPatch, peekSellerOrderSessionPatches } from '../state/sellerOrderSessionPatch';
 import { getSellerServiceLines } from '../utils/sellerServiceOrder';
 
 const ITEMS_PER_PAGE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
 
-export function useSellerOrders(sellerId?: string) {
+export function useSellerOrders(sellerId?: string, initialFilter: SellerOrderFilter = 'all') {
   const [orders, setOrders] = useState<SellerOrderSummary[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalOrders, setTotalOrders] = useState(0);
   const [isLoading, setIsLoading] = useState(Boolean(sellerId));
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [counts, setCounts] = useState<OrderCounts | undefined>();
   const [error, setError] = useState<string | null>(null);
   const [searchInput, setSearchInput] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<SellerOrderStatusFilter>('');
+  const [filter, setFilter] = useState<SellerOrderFilter>(initialFilter);
 
   const [events, setEvents] = useState<SellerBookingEvent[]>([]);
   const [eventKey, setEventKey] = useState(''); // '' = all events
 
   const requestVersionRef = useRef(0);
   const hasCachedOrdersRef = useRef(false);
+
+  // Opened again from somewhere else with another filter.
+  useEffect(() => {
+    setFilter(initialFilter);
+    setEventKey('');
+  }, [initialFilter]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -67,10 +75,11 @@ export function useSellerOrders(sellerId?: string) {
       try {
         const params: GetSellerOrdersParams = {
           limit: ITEMS_PER_PAGE,
+          summary: 1,
           search: searchTerm || undefined,
-          ...(statusFilter === 'ServiceAppointments'
+          ...(filter === 'appointments'
             ? { appointments: 1, event: eventKey || undefined }
-            : { status: statusFilter || undefined }),
+            : { group: filter === 'all' ? undefined : filter }),
         };
 
         let resolvedPage = page;
@@ -87,11 +96,14 @@ export function useSellerOrders(sellerId?: string) {
         }
 
         let nextOrders = Array.isArray(response.orders) ? response.orders : [];
-        if (statusFilter === 'ServiceAppointments') {
+        if (filter === 'appointments') {
           nextOrders = nextOrders.filter((order) => getSellerServiceLines(order).length > 0);
         }
 
+        // The server's answer is newer than what was remembered from earlier changes.
+        nextOrders.forEach((order) => order._id && clearSellerOrderSessionPatch(order._id));
         setOrders(nextOrders);
+        setCounts(response.counts);
         setTotalPages(Math.max(1, response.totalPages ?? 1));
         setTotalOrders(response.totalOrders ?? 0);
         setCurrentPage(resolvedPage);
@@ -112,11 +124,11 @@ export function useSellerOrders(sellerId?: string) {
         }
       }
     },
-    [eventKey, searchTerm, sellerId, statusFilter],
+    [eventKey, filter, searchTerm, sellerId],
   );
 
   const loadEvents = useCallback(async () => {
-    if (!sellerId || statusFilter !== 'ServiceAppointments') {
+    if (!sellerId || filter !== 'appointments') {
       return;
     }
     try {
@@ -124,7 +136,7 @@ export function useSellerOrders(sellerId?: string) {
     } catch {
       setEvents([]); // the list still works without the filter
     }
-  }, [sellerId, statusFilter]);
+  }, [filter, sellerId]);
 
   useEffect(() => {
     void loadEvents();
@@ -156,21 +168,22 @@ export function useSellerOrders(sellerId?: string) {
     void loadPage(nextPage, 'initial');
   }, [currentPage, loadPage, totalPages]);
 
-  const applyStatusFilter = useCallback((nextStatus: SellerOrderStatusFilter) => {
-    setStatusFilter(nextStatus);
+  const applyFilter = useCallback((next: SellerOrderFilter) => {
+    setFilter(next);
     setEventKey('');
   }, []);
 
-  const hasActiveFilters = useMemo(
-    () => Boolean(searchTerm || statusFilter),
-    [searchTerm, statusFilter],
-  );
+  const hasActiveFilters = Boolean(searchTerm) || filter !== 'all';
 
+  // After a change on the order's page: show it at once, then load the list with its new counts.
+  const openPageRef = useRef({ currentPage, loadPage });
+  openPageRef.current = { currentPage, loadPage };
   const applySessionPatchesToList = useCallback(() => {
     const patches = peekSellerOrderSessionPatches();
     if (patches.size === 0) {
       return;
     }
+    void openPageRef.current.loadPage(openPageRef.current.currentPage, 'refresh');
 
     setOrders((current) =>
       current.map((order) => {
@@ -180,7 +193,7 @@ export function useSellerOrders(sellerId?: string) {
         }
 
         const patch = patches.get(orderId);
-        return patch ? { ...order, ...patch } : order;
+        return patch ? { ...order, ...patch, stage: undefined } : order;
       }),
     );
   }, []);
@@ -201,12 +214,13 @@ export function useSellerOrders(sellerId?: string) {
     error,
     searchInput,
     setSearchInput,
-    statusFilter,
+    filter,
     events,
     eventKey,
     setEventKey,
+    counts,
     hasActiveFilters,
-    applyStatusFilter,
+    applyFilter,
     refresh,
     goToPreviousPage,
     goToNextPage,

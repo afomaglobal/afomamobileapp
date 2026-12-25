@@ -1,85 +1,86 @@
-import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { useEffect, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '../../../../components/ui/AppButton';
 import { AppInput } from '../../../../components/ui/AppInput';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../../design-system';
+import { useKeyboardHeight } from '../../../../hooks/useKeyboardHeight';
 import type { AdminShippingMatrixMap, AdminShippingTierDraft } from '../types/adminShippingConfig';
 
 export interface AdminShippingMatrixModalProps {
-  visible: boolean;
+  /** The tier it ships from; null when closed. */
   originTierName: string | null;
   tiers: AdminShippingTierDraft[];
   matrix: AdminShippingMatrixMap;
   onDismiss: () => void;
-  onChangeCell: (fromTier: string, toTier: string, value: string) => void;
+  onSave: (fromTier: string, values: Record<string, string>) => void;
 }
 
-export function AdminShippingMatrixModal({
-  visible,
-  originTierName,
-  tiers,
-  matrix,
-  onDismiss,
-  onChangeCell,
-}: AdminShippingMatrixModalProps) {
+/** The surcharges from one tier to each tier. It stays above the keyboard. */
+export function AdminShippingMatrixModal({ originTierName, tiers, matrix, onDismiss, onSave }: AdminShippingMatrixModalProps) {
   const insets = useSafeAreaInsets();
   const { height: windowHeight } = useWindowDimensions();
+  const keyboardHeight = useKeyboardHeight(originTierName != null);
+  const [values, setValues] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (originTierName) setValues({ ...matrix[originTierName] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when it opens
+  }, [originTierName]);
 
   if (!originTierName) {
     return null;
   }
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onDismiss}>
+    <Modal visible animationType="slide" transparent onRequestClose={onDismiss}>
       <View style={styles.overlay}>
-        <Pressable accessibilityRole="button" style={styles.backdrop} onPress={onDismiss} />
+        <Pressable accessibilityRole="button" accessibilityLabel="Close" style={styles.backdrop} onPress={onDismiss} />
         <View
           style={[
             styles.sheet,
             {
-              maxHeight: Math.round(windowHeight * 0.82),
-              paddingBottom: insets.bottom + spacing.lg,
+              maxHeight: Math.round((windowHeight - keyboardHeight) * 0.88),
+              marginBottom: keyboardHeight,
+              paddingBottom: keyboardHeight ? spacing.md : insets.bottom + spacing.lg,
             },
           ]}
         >
-          <View style={styles.handle} />
-          <AppText variant="h3" style={styles.title}>
-            Shipping cost matrix
-          </AppText>
-          <AppText variant="caption" color="textSecondary">
-            Origin: {originTierName}. Tap Save All on the main screen to persist changes.
+          <AppText variant="h3">{`Surcharges from ${originTierName}`}</AppText>
+          <AppText variant="bodySmall" color="textSecondary">
+            In CAD, for each tier it ships to. Leave empty for no surcharge.
           </AppText>
 
-          <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.list}>
-            {tiers.map((destination) => (
-              <View key={destination.tierName} style={styles.row}>
-                <View style={styles.rowCopy}>
-                  <AppText variant="bodyMedium" style={styles.destination}>
-                    → {destination.tierName}
-                  </AppText>
-                </View>
+          <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
+            {tiers.map(({ tierName }, index) => (
+              <View key={tierName} style={[styles.row, index > 0 && styles.line]}>
+                <AppText style={styles.name}>{`To ${tierName}`}</AppText>
                 <AppInput
-                  label="Surcharge"
+                  accessibilityLabel={`Surcharge to ${tierName} in CAD`}
                   tone="surface"
-                  value={matrix[originTierName]?.[destination.tierName] ?? '0'}
-                  onChangeText={(value) => onChangeCell(originTierName, destination.tierName, value)}
+                  placeholder="0"
+                  value={Number(values[tierName]) === 0 ? '' : values[tierName] ?? ''}
+                  // Some phones have a comma on this keyboard.
+                  onChangeText={(text) => setValues((old) => ({ ...old, [tierName]: text.replace(',', '.') }))}
                   keyboardType="decimal-pad"
-                  containerStyle={styles.inputWrap}
+                  containerStyle={styles.amount}
+                  style={styles.amountText}
                 />
               </View>
             ))}
           </ScrollView>
 
-          <AppButton label="Done" onPress={onDismiss} fullWidth />
+          <AppButton
+            label="Update"
+            fullWidth
+            onPress={() => {
+              onSave(originTierName, values);
+              onDismiss();
+            }}
+          />
+          <AppButton label="Cancel" variant="ghost" fullWidth onPress={onDismiss} />
         </View>
       </View>
     </Modal>
@@ -87,52 +88,19 @@ export function AdminShippingMatrixModal({
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: 'flex-end',
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: colors.overlay,
-  },
+  overlay: { flex: 1, justifyContent: 'flex-end' },
+  backdrop: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.overlay },
   sheet: {
+    gap: spacing.md,
+    padding: spacing.lg,
+    borderTopLeftRadius: radius.xl,
+    borderTopRightRadius: radius.xl,
     backgroundColor: colors.background,
-    borderTopLeftRadius: radius.large,
-    borderTopRightRadius: radius.large,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
-    gap: spacing.md,
   },
-  handle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: radius.pill,
-    backgroundColor: colors.borderStrong,
-  },
-  title: {
-    color: colors.textPrimary,
-  },
-  list: {
-    gap: spacing.md,
-    paddingBottom: spacing.sm,
-  },
-  row: {
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.small,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
-  },
-  rowCopy: {
-    gap: spacing.xs,
-  },
-  destination: {
-    color: colors.textPrimary,
-    fontWeight: '600',
-  },
-  inputWrap: {
-    marginBottom: 0,
-  },
+  scroll: { flexShrink: 1, flexGrow: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
+  line: { borderTopWidth: 1, borderTopColor: colors.border },
+  name: { flex: 1 },
+  amount: { width: 120, marginBottom: 0 },
+  amountText: { textAlign: 'right' },
 });

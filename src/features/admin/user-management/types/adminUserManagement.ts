@@ -4,8 +4,11 @@ import type { UserRole } from '../../../auth/types';
 /** Managed user roles — matches web `lib/select-option.js` userRole. */
 export type AdminManagedUserRole = UserRole;
 
-/** List filter roles — web sends lowercased values; admin role is not filterable. */
 export type AdminUserRoleFilter = '' | 'customer' | 'seller' | 'affiliate';
+
+/** The filters of the admin's user list; the server counts them. */
+export type AdminUserListFilter = 'all' | 'waiting' | 'customer' | 'seller' | 'affiliate' | 'admin';
+export type AdminUserCounts = Record<AdminUserListFilter, number>;
 
 export interface AdminUserListItem extends GeoFields {
   _id: string;
@@ -18,6 +21,9 @@ export interface AdminUserListItem extends GeoFields {
   userRole?: AdminManagedUserRole;
   /** Affiliates only; missing = approved. */
   affiliateStatus?: 'Pending' | 'Approved' | 'Disapproved';
+  /** Affiliates only: where they share links. */
+  social_media?: string;
+  social_media_handle?: string;
   /** Elevated admin permissions for managed admin users — not the acting admin's gate. */
   fullAccess?: boolean;
   userProfile?: string;
@@ -36,13 +42,16 @@ export interface AdminUserListQuery {
   page: number;
   limit: number;
   search?: string;
-  role?: AdminUserRoleFilter;
+  group?: Exclude<AdminUserListFilter, 'all'>;
+  /** Adds the count of every filter. */
+  summary?: 1;
 }
 
 export interface AdminUserListResponse {
   users?: AdminUserListItem[];
   totalUsers?: number;
   totalPages?: number;
+  counts?: AdminUserCounts;
 }
 
 /** POST /users — create roles exclude seller (web create-user parity). */

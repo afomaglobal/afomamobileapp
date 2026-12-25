@@ -3,12 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import { Skeleton } from '../../../../components/ecommerce';
 import { colors, radius, shadows, spacing } from '../../../../design-system';
 
-const AVATAR_SIZE = 80;
+const AVATAR_SIZE = 48;
 
 export function AdminUserCardSkeleton() {
   return (
     <View style={styles.card}>
-      <View style={styles.accent} />
       <View style={styles.body}>
         <Skeleton variant="rect" width={AVATAR_SIZE} height={AVATAR_SIZE} style={styles.avatar} />
         <View style={styles.content}>
@@ -36,22 +35,14 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     ...shadows.card,
   },
-  accent: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
-    backgroundColor: colors.borderStrong,
-  },
   body: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: 10,
     paddingRight: spacing.md,
-    paddingLeft: spacing.md + 4,
-    minHeight: AVATAR_SIZE + spacing.md * 2,
+    paddingLeft: spacing.md,
+    minHeight: AVATAR_SIZE + 20,
   },
   avatar: {
     borderRadius: radius.pill,

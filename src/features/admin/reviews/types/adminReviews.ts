@@ -21,6 +21,7 @@ export interface AdminReviewPopulatedProduct {
   _id?: string;
   productName?: string;
   slug?: string;
+  images?: Array<{ imageUrl?: string }>;
   sku?: string;
   productStatus?: string;
   Category?: { _id?: string; name?: string; slug?: string };
@@ -42,6 +43,7 @@ export interface AdminReviewListItem {
   quality?: number;
   sellerId?: string;
   isReply?: boolean;
+  replyReviewId?: string | { reviewStatus?: string };
   UserId?: AdminReviewPopulatedUser | string;
   productId?: AdminReviewPopulatedProduct | string;
   createdAt?: string;

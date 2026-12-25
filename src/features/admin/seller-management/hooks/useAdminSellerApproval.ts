@@ -4,6 +4,7 @@ import { getErrorMessage } from '../../../../services/api/errors';
 import { changeAdminSellerApprovalStatus } from '../api/adminSellerManagementApi';
 import type { AdminSellerApprovalChoice, AdminSellerListItem } from '../types/adminSellerManagement';
 import { resolveAdminSellerChangeStatusPayload } from '../utils/adminSellerApproval';
+import { requestAdminSellerListRefresh } from '../state/adminSellerListRefresh';
 import { setAdminSellerSessionPatch } from '../state/adminSellerSessionPatch';
 
 export function useAdminSellerApproval(sellerId?: string) {
@@ -36,6 +37,7 @@ export function useAdminSellerApproval(sellerId?: string) {
         };
 
         setAdminSellerSessionPatch(sellerId, patch);
+        requestAdminSellerListRefresh();
         return patch;
       } catch (err) {
         setError(getErrorMessage(err, 'Failed to update approval status'));

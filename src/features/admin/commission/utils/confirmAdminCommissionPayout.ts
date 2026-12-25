@@ -12,12 +12,14 @@ export async function confirmAdminCommissionPayout(
 ): Promise<void> {
   try {
     const plan = await postAdminCommissionPay(row.commissionId, true);
-    const text = payoutPlanText(plan, `order ${row.orderDisplayId} (all their items in it)`);
+    const what = row.orderId ? `order ${row.orderDisplayId} (all their items in it)` : row.source;
+    const text = payoutPlanText(plan, what);
+    const description = [text.description, ...(row.warnings ?? [])].join('\n\n');
     if (!text.confirmLabel) {
-      Alert.alert(text.title, text.description);
+      Alert.alert(text.title, description);
       return;
     }
-    Alert.alert(text.title, text.description, [
+    Alert.alert(text.title, description, [
       { text: 'Cancel', style: 'cancel' },
       {
         text: text.confirmLabel,

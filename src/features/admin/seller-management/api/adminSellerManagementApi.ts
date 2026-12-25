@@ -26,6 +26,14 @@ function buildSellerListParams(query: AdminSellerListQuery): Record<string, stri
     params.shopStatus = query.shopStatus;
   }
 
+  if (query.group) {
+    params.group = query.group;
+  }
+
+  if (query.summary) {
+    params.summary = query.summary;
+  }
+
   return params;
 }
 
@@ -55,6 +63,7 @@ export async function getAdminSellerList(query: AdminSellerListQuery): Promise<A
     sellers,
     totalSellers: response.totalSellers ?? sellers.length,
     totalPages: response.totalPages ?? 1,
+    counts: response.counts,
   };
 }
 

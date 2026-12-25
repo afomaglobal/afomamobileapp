@@ -2,208 +2,104 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { getAffiliateCommissions } from '../../../../services/api/commissionApi';
 import { getErrorMessage } from '../../../../services/api/errors';
-import type { AffiliateCommissionRecord } from '../../../../services/types/commission';
-import {
-  buildReferralEarningsListCacheKey,
-  getReferralEarningsListCache,
-  getReferralEarningsSummaryCache,
-  setReferralEarningsListCache,
-  setReferralEarningsSummaryCache,
-} from '../../../../services/cache/screenCache';
-import type {
-  ReferralEarningsPayoutStatusFilter,
-  ReferralEarningsSummary,
-} from '../types/referralEarning';
-import { REFERRAL_EARNINGS_PAGE_SIZE } from '../utils/referralEarningsListTabs';
-import {
-  buildReferralEarningsSummary,
-  referralSummaryFromTotals,
-} from '../utils/referralEarningsSummary';
+import type { AffiliateCommissionRecord, AffiliateEarningsCounts } from '../../../../services/types/commission';
+import type { ReferralEarningsPayoutStatusFilter, ReferralEarningsSummary } from '../types/referralEarning';
+import { referralSummaryFromTotals } from '../utils/referralEarningsSummary';
 
-const SUMMARY_FETCH_LIMIT = 100;
+const SEARCH_DEBOUNCE_MS = 300;
+const PAGE_SIZE = 10;
 
-export function useReferralEarnings(userId?: string, initialStatusFilter: ReferralEarningsPayoutStatusFilter = '') {
-  const listCacheKey = userId ? buildReferralEarningsListCacheKey(userId, 1, initialStatusFilter) : '';
-  const cachedList = listCacheKey ? getReferralEarningsListCache(listCacheKey) : undefined;
-  const cachedSummary = userId ? getReferralEarningsSummaryCache(userId) : undefined;
-
-  const [commissions, setCommissions] = useState<AffiliateCommissionRecord[]>(cachedList?.commissions ?? []);
-  const [currentPage, setCurrentPage] = useState(cachedList?.currentPage ?? 1);
-  const [totalPages, setTotalPages] = useState(cachedList?.totalPages ?? 1);
-  const [totalCount, setTotalCount] = useState(cachedList?.totalCount ?? 0);
-  const [statusFilter, setStatusFilterState] = useState<ReferralEarningsPayoutStatusFilter>(initialStatusFilter);
-  const [summary, setSummary] = useState<ReferralEarningsSummary | null>(cachedSummary ?? null);
-  const [isLoading, setIsLoading] = useState(Boolean(userId) && !cachedList);
+/** One page of an affiliate's earnings with search, filter and counts, and all that is pending and was paid. */
+export function useReferralEarnings(userId?: string, initialFilter: ReferralEarningsPayoutStatusFilter = '') {
+  const [rows, setRows] = useState<AffiliateCommissionRecord[]>([]);
+  const [counts, setCounts] = useState<AffiliateEarningsCounts | undefined>();
+  // null until loaded, so the card shows a dash instead of CAD 0.00 first.
+  const [summary, setSummary] = useState<ReferralEarningsSummary | null>(null);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [filter, setFilter] = useState<ReferralEarningsPayoutStatusFilter>(initialFilter);
+  const [searchInput, setSearchInput] = useState('');
+  const [search, setSearch] = useState('');
+  const [isLoading, setIsLoading] = useState(Boolean(userId));
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [summaryError, setSummaryError] = useState<string | null>(null);
+  const requestRef = useRef(0); // only the latest request may update the list
+  const loadedRef = useRef(false);
 
-  const requestVersionRef = useRef(0);
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchInput.trim()), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
-  const loadSummary = useCallback(async () => {
-    if (!userId) {
-      setSummary(null);
-      setSummaryError(null);
-      return;
-    }
-
-    try {
-      const [pendingResponse, paidResponse] = await Promise.all([
-        getAffiliateCommissions(userId, {
-          payoutStatus: 'Pending',
-          page: 1,
-          limit: SUMMARY_FETCH_LIMIT,
-        }),
-        getAffiliateCommissions(userId, {
-          payoutStatus: 'Paid',
-          page: 1,
-          limit: SUMMARY_FETCH_LIMIT,
-        }),
-      ]);
-
-      const nextSummary = referralSummaryFromTotals(pendingResponse) ?? buildReferralEarningsSummary(
-        pendingResponse.commissions ?? [],
-        paidResponse.commissions ?? [],
-        pendingResponse.totalCount ?? 0,
-        paidResponse.totalCount ?? 0,
-      );
-
-      setSummary(nextSummary);
-      setSummaryError(null);
-      setReferralEarningsSummaryCache(userId, nextSummary);
-    } catch (err) {
-      setSummary(null);
-      setSummaryError(getErrorMessage(err, 'Failed to load referral summary'));
-    }
-  }, [userId]);
-
-  const loadCommissions = useCallback(
-    async (page: number, mode: 'initial' | 'refresh') => {
+  const loadPage = useCallback(
+    async (page: number) => {
       if (!userId) {
-        setCommissions([]);
-        setError(null);
         setIsLoading(false);
         return;
       }
-
-      const requestVersion = requestVersionRef.current + 1;
-      requestVersionRef.current = requestVersion;
-
-      if (mode === 'refresh') {
-        setIsRefreshing(true);
-      } else if (!getReferralEarningsListCache(buildReferralEarningsListCacheKey(userId, page, statusFilter))) {
-        setIsLoading(true);
-      }
-
+      const request = ++requestRef.current;
+      if (loadedRef.current) setIsRefreshing(true);
+      else setIsLoading(true);
       setError(null);
-
       try {
-        const response = await getAffiliateCommissions(userId, {
-          page,
-          limit: REFERRAL_EARNINGS_PAGE_SIZE,
-          payoutStatus: statusFilter || undefined,
-        });
-
-        if (requestVersion !== requestVersionRef.current) {
-          return;
+        const query = { page, limit: PAGE_SIZE, search: search || undefined, payoutStatus: filter || undefined };
+        let shownPage = page;
+        let found = await getAffiliateCommissions(userId, query);
+        const lastPage = Math.max(1, found.totalPages ?? 1);
+        if (page > lastPage) {
+          // Fewer pages than before, e.g. the last one was paid under "Pending".
+          shownPage = lastPage;
+          found = await getAffiliateCommissions(userId, { ...query, page: lastPage });
         }
-
-        const nextCommissions = Array.isArray(response.commissions) ? response.commissions : [];
-        const nextTotalPages = Math.max(1, response.totalPages ?? 1);
-        const nextTotalCount = response.totalCount ?? nextCommissions.length;
-
-        setCommissions(nextCommissions);
-        setTotalPages(nextTotalPages);
-        setTotalCount(nextTotalCount);
-        setCurrentPage(page);
-
-        setReferralEarningsListCache(
-          buildReferralEarningsListCacheKey(userId, page, statusFilter),
-          {
-            commissions: nextCommissions,
-            totalPages: nextTotalPages,
-            totalCount: nextTotalCount,
-            currentPage: page,
-            statusFilter,
-          },
-        );
-      } catch (err) {
-        if (requestVersion !== requestVersionRef.current) {
-          return;
-        }
-
-        setCommissions([]);
-        setError(getErrorMessage(err, 'Failed to load referral earnings'));
+        if (request !== requestRef.current) return;
+        setRows(Array.isArray(found.commissions) ? found.commissions : []);
+        setCounts(found.counts);
+        setSummary(referralSummaryFromTotals(found));
+        setTotal(found.totalCount ?? 0);
+        setTotalPages(Math.max(1, found.totalPages ?? 1));
+        setCurrentPage(shownPage);
+        loadedRef.current = true;
+      } catch (loadError) {
+        if (request === requestRef.current) setError(getErrorMessage(loadError, 'Failed to load your earnings'));
       } finally {
-        if (requestVersion === requestVersionRef.current) {
+        if (request === requestRef.current) {
           setIsLoading(false);
           setIsRefreshing(false);
         }
       }
     },
-    [statusFilter, userId],
+    [filter, search, userId],
   );
 
+  // Another filter or search starts on its first page.
   useEffect(() => {
-    if (!cachedSummary) {
-      void loadSummary();
-    }
-  }, [cachedSummary, loadSummary]);
+    void loadPage(1);
+  }, [loadPage]);
 
-  useEffect(() => {
-    void loadCommissions(1, 'initial');
-  }, [loadCommissions]);
-
-  const hasActiveFilters = Boolean(statusFilter);
-
-  const setStatusFilter = useCallback((next: ReferralEarningsPayoutStatusFilter) => {
-    setStatusFilterState(next);
-    setCurrentPage(1);
-  }, []);
-
-  const goToPreviousPage = useCallback(() => {
-    const nextPage = Math.max(1, currentPage - 1);
-    if (nextPage === currentPage) {
-      return;
-    }
-    void loadCommissions(nextPage, 'initial');
-  }, [currentPage, loadCommissions]);
-
-  const goToNextPage = useCallback(() => {
-    const nextPage = Math.min(totalPages, currentPage + 1);
-    if (nextPage === currentPage) {
-      return;
-    }
-    void loadCommissions(nextPage, 'initial');
-  }, [currentPage, loadCommissions, totalPages]);
-
-  const refresh = useCallback(async () => {
-    await Promise.all([loadSummary(), loadCommissions(currentPage, 'refresh')]);
-  }, [currentPage, loadCommissions, loadSummary]);
-
-  const retrySummary = useCallback(async () => {
-    await loadSummary();
-  }, [loadSummary]);
+  const latestRef = useRef({ currentPage, loadPage });
+  latestRef.current = { currentPage, loadPage };
+  const refresh = useCallback(() => latestRef.current.loadPage(latestRef.current.currentPage), []);
 
   return {
-    commissions,
-    // null until loaded, so the card shows a dash instead of CAD 0.00 first.
+    rows,
+    counts,
     summary,
-    totalCount,
+    total,
     currentPage,
     totalPages,
-    statusFilter,
-    hasActiveFilters,
+    filter,
+    setFilter,
+    searchInput,
+    setSearchInput,
+    hasActiveFilters: Boolean(search) || Boolean(filter),
     isLoading,
     isRefreshing,
     error,
-    summaryError,
-    setStatusFilter,
     refresh,
-    retrySummary,
-    goToPreviousPage,
-    goToNextPage,
-    canGoPrevious: currentPage > 1 && !isLoading,
-    canGoNext: currentPage < totalPages && !isLoading,
+    goToPreviousPage: () => void loadPage(currentPage - 1),
+    goToNextPage: () => void loadPage(currentPage + 1),
+    canGoPrevious: currentPage > 1 && !isRefreshing,
+    canGoNext: currentPage < totalPages && !isRefreshing,
   };
 }

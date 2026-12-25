@@ -123,6 +123,7 @@ export async function getSellerProductsManagementPage(
   return {
     products: normalizeProductList(data),
     pagination: Array.isArray(data) ? undefined : data.pagination,
+    counts: Array.isArray(data) ? undefined : data.counts,
   };
 }
 

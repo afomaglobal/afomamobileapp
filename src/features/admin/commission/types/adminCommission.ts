@@ -1,10 +1,9 @@
 import type { CommissionLocalAmounts } from '../../utils/adminMoney';
 
-/** Server-side payout status filter — web admin commission parity. */
-export type AdminCommissionPayoutStatusFilter = '' | 'Pending' | 'InProcess' | 'Paid';
-
-/** Server-side recipient-role filter — distinct from acting admin JWT fullAccess. */
-export type AdminCommissionRecipientRoleFilter = '' | 'seller' | 'affiliate' | 'referral';
+/** Filters of the list; the server counts them. */
+export type AdminCommissionFilter = 'all' | 'pending' | 'inprocess' | 'paid' | 'cancelled';
+export type AdminCommissionPayeeFilter = 'all' | 'seller' | 'affiliate' | 'referral';
+export type AdminCommissionCounts = Partial<Record<AdminCommissionFilter, number>>;
 
 export interface AdminCommissionPartyRef {
   _id?: string;
@@ -67,6 +66,12 @@ export interface AdminCommissionRecord {
   payoutStatus?: string;
   isPayout?: boolean;
   payoutDate?: string;
+  /** What a record without an order is for. */
+  rewardDescription?: string;
+  /** A share of a subscription fee isn't paid before this day. */
+  payableFrom?: string;
+  /** What to check before paying an affiliate. */
+  warnings?: string[];
   createdAt?: string;
   updatedAt?: string;
 }
@@ -75,16 +80,15 @@ export interface AdminCommissionListQuery {
   page: number;
   limit: number;
   search?: string;
-  payoutStatus?: AdminCommissionPayoutStatusFilter;
-  role?: AdminCommissionRecipientRoleFilter;
+  filter?: Exclude<AdminCommissionFilter, 'all'>;
+  role?: Exclude<AdminCommissionPayeeFilter, 'all'>;
 }
 
 export interface AdminCommissionListResponse {
   commissions?: AdminCommissionRecord[];
-  totalCommissions?: number;
+  totalCount?: number;
   totalPages?: number;
-  currentPage?: number;
-  limit?: number;
+  counts?: AdminCommissionCounts;
 }
 
 export interface AdminCommissionTotalAmountResponse {
@@ -116,6 +120,8 @@ export interface AdminCommissionDisplayRow {
   commissionId: string;
   orderId: string;
   orderDisplayId: string;
+  /** The order number, or what a payout without an order is for. */
+  source: string;
   type: AdminCommissionDisplayType;
   payoutStatus: string;
   isPayout: boolean;
@@ -125,6 +131,11 @@ export interface AdminCommissionDisplayRow {
   local?: CommissionLocalAmounts;
   affiliateAmount?: number;
   referralAmount?: number;
+  /** Some items were paid before; `left` is what still has to be paid. */
+  partPaid?: boolean;
+  left?: { cad: number; local?: number | null };
+  heldUntil?: string;
+  warnings?: string[];
   recipientName: string;
   productNames: string;
   purchasedAt?: string;
@@ -132,9 +143,9 @@ export interface AdminCommissionDisplayRow {
   rowKey: string;
 }
 
-/** Navigation params — dashboard can preset payout-status filter. */
+/** Navigation params — dashboard can preset the filter. */
 export type AdminCommissionManagementParams = {
-  initialPayoutStatus?: Exclude<AdminCommissionPayoutStatusFilter, ''>;
+  initialFilter?: AdminCommissionFilter;
 };
 
 export type AdminCommissionDetailParams = {

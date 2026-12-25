@@ -1,4 +1,5 @@
 import { apiGet, apiPut } from '../../../../services/api/request';
+import type { ReviewListPage, ReviewListQuery } from '../../../reviews/reviewList';
 import type {
   AdminReviewDetailRecord,
   AdminReviewListItem,
@@ -7,34 +8,9 @@ import type {
   AdminReviewStatusUpdateResult,
 } from '../types/adminReviews';
 
-function normalizeAdminReviewsListResponse(response: unknown): AdminReviewListItem[] {
-  if (!Array.isArray(response)) {
-    return [];
-  }
-
-  return [...response].reverse();
-}
-
-/** GET /reviews/ — customer reviews (non-replies), populated references. */
-export async function getAdminReviewsList(): Promise<AdminReviewListItem[]> {
-  const response = await apiGet<AdminReviewListItem[]>(
-    '/reviews/',
-    undefined,
-    'Failed to load reviews',
-  );
-
-  return normalizeAdminReviewsListResponse(response);
-}
-
-/** GET /reviews/all/replies — seller replies only, populated references. */
-export async function getAdminReviewRepliesList(): Promise<AdminReviewListItem[]> {
-  const response = await apiGet<AdminReviewListItem[]>(
-    '/reviews/all/replies',
-    undefined,
-    'Failed to load seller replies',
-  );
-
-  return normalizeAdminReviewsListResponse(response);
+/** GET /reviews?page= — one page of reviews and seller replies, with search, filters and counts (admins only). */
+export async function getAdminReviewsPage(query: ReviewListQuery): Promise<ReviewListPage<AdminReviewListItem>> {
+  return apiGet<ReviewListPage<AdminReviewListItem>>('/reviews', { params: { ...query } }, 'Failed to load reviews');
 }
 
 /** GET /reviews/:id — unpopulated id references. */
