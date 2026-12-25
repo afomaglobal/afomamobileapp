@@ -316,6 +316,7 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         value={values.agree}
         onChange={(next) => handleChange('agree', next)}
         error={fieldErrors.agree}
+        audience={isSeller ? 'seller' : isAffiliate ? 'affiliate' : 'buyer'}
         disabled={loading}
       />
 

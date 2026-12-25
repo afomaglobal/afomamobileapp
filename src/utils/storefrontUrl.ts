@@ -33,8 +33,15 @@ export function buildStorefrontPrivacyPolicyUrl(): string {
   return `${getStorefrontBaseUrl()}/privacy-policy`;
 }
 
-export function buildStorefrontTermsUrl(): string {
-  return `${getStorefrontBaseUrl()}/terms-conditions`;
+const TERMS_PATH = {
+  buyer: 'user-terms-conditions',
+  seller: 'terms-conditions',
+  affiliate: 'affiliate-terms-conditions',
+};
+
+/** The terms of the account being opened, like on the website. */
+export function buildStorefrontTermsUrl(audience: keyof typeof TERMS_PATH = 'buyer'): string {
+  return `${getStorefrontBaseUrl()}/${TERMS_PATH[audience]}`;
 }
 
 export function buildStorefrontAccountDeletionUrl(): string {

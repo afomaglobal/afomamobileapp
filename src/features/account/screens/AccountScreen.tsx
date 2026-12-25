@@ -330,11 +330,20 @@ export function AccountScreen(_props: Props) {
       onPress: () => stackNavigation.navigate('PrivacyPolicy'),
     },
     {
-      key: 'terms',
+      key: 'buyer-terms',
       icon: 'terms',
-      label: 'Terms & Conditions',
-      onPress: () => stackNavigation.navigate('TermsConditions'),
+      label: 'Buyer Terms',
+      onPress: () => stackNavigation.navigate('TermsConditions', { audience: 'buyer' }),
     },
+    // Your own terms; guests and admins get them all, like the website's footer.
+    ...(['seller', 'affiliate'] as const)
+      .filter((audience) => !isAuthenticated || isAdmin || role === audience)
+      .map((audience): AccountMenuItem => ({
+        key: `${audience}-terms`,
+        icon: 'terms',
+        label: audience === 'seller' ? 'Seller Terms' : 'Affiliate Terms',
+        onPress: () => stackNavigation.navigate('TermsConditions', { audience }),
+      })),
     {
       key: 'logout',
       icon: 'logout',
@@ -359,7 +368,7 @@ export function AccountScreen(_props: Props) {
 
   if (!isAuthLoading && !isAuthenticated) {
     const guestItems = preferenceItems.filter((item) =>
-      ['help', 'privacy', 'terms'].includes(item.key),
+      ['help', 'privacy', 'buyer-terms', 'seller-terms', 'affiliate-terms'].includes(item.key),
     );
     return (
       <ScrollView

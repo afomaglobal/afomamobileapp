@@ -13,6 +13,8 @@ export interface RegistrationAgreeFieldProps {
   /** What is confirmed. Without it: the terms and the privacy policy. */
   label?: string;
   error?: string;
+  /** Whose terms to link to. */
+  audience?: 'buyer' | 'seller' | 'affiliate';
   disabled?: boolean;
 }
 
@@ -21,10 +23,11 @@ export function RegistrationAgreeField({
   onChange,
   label,
   error,
+  audience,
   disabled = false,
 }: RegistrationAgreeFieldProps) {
   const openTerms = () => {
-    void Linking.openURL(buildStorefrontTermsUrl());
+    void Linking.openURL(buildStorefrontTermsUrl(audience));
   };
 
   const openPrivacy = () => {

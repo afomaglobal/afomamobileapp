@@ -1,29 +1,36 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { getErrorMessage } from '../../../services/api/errors';
+import { ApiError, getErrorMessage } from '../../../services/api/errors';
 import { getSettingsByType, parseSettingsHtmlContent } from '../../../services/api/settingsApi';
 import {
   getTermsConditionsCache,
   setTermsConditionsCache,
 } from '../../../services/cache/screenCache';
 
-const TERMS_SETTINGS_TYPE = 'terms-conditions';
+const TERMS_SETTINGS_TYPE = {
+  buyer: 'buyer-terms-conditions',
+  seller: 'terms-conditions',
+  affiliate: 'affiliate-terms-conditions',
+} as const;
 
-export function useTermsConditions() {
-  const initialCache = getTermsConditionsCache();
+export type TermsAudience = keyof typeof TERMS_SETTINGS_TYPE;
+
+export function useTermsConditions(audience: TermsAudience) {
+  const type = TERMS_SETTINGS_TYPE[audience];
+  const initialCache = getTermsConditionsCache(type);
   const [htmlContent, setHtmlContent] = useState(initialCache ?? '');
   const [isLoading, setIsLoading] = useState(!initialCache);
   const [error, setError] = useState<string | null>(null);
 
   const loadTerms = useCallback(async () => {
-    const cached = getTermsConditionsCache();
+    const cached = getTermsConditionsCache(type);
     setError(null);
     if (!cached) {
       setIsLoading(true);
     }
 
     try {
-      const response = await getSettingsByType(TERMS_SETTINGS_TYPE);
+      const response = await getSettingsByType(type);
       const rawContent = response.settings?.[0]?.content;
       const parsed = parseSettingsHtmlContent(rawContent);
 
@@ -34,16 +41,17 @@ export function useTermsConditions() {
       }
 
       setHtmlContent(parsed);
-      setTermsConditionsCache(parsed);
+      setTermsConditionsCache(type, parsed);
     } catch (err) {
-      if (!getTermsConditionsCache()) {
+      if (!getTermsConditionsCache(type)) {
         setHtmlContent('');
       }
-      setError(getErrorMessage(err, 'Failed to load Terms & Conditions'));
+      const notWritten = err instanceof ApiError && err.statusCode === 404;
+      setError(notWritten ? "We're still preparing these terms." : getErrorMessage(err, 'Failed to load Terms & Conditions'));
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [type]);
 
   useEffect(() => {
     void loadTerms();

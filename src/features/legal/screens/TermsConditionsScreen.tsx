@@ -12,10 +12,17 @@ import { useTermsConditions } from '../hooks/useTermsConditions';
 
 type Props = NativeStackScreenProps<ShoppingStackParamList, 'TermsConditions'>;
 
-export function TermsConditionsScreen(_props: Props) {
+const TEXT = {
+  buyer: { title: 'Buyer Terms and Conditions', about: 'The terms for everyone who buys on AFOMA Marketplace.' },
+  seller: { title: 'Seller Terms and Conditions', about: 'The terms for everyone who sells on AFOMA Marketplace.' },
+  affiliate: { title: 'Affiliate Terms and Conditions', about: 'The terms for AFOMA affiliates.' },
+};
+
+export function TermsConditionsScreen({ route }: Props) {
   const insets = useSafeAreaInsets();
+  const audience = route.params?.audience ?? 'buyer';
   // Terms are public: anyone can read them, signed in or not.
-  const { htmlContent, isLoading, error, reload } = useTermsConditions();
+  const { htmlContent, isLoading, error, reload } = useTermsConditions(audience);
 
   if (error && !htmlContent) {
     return (
@@ -29,10 +36,10 @@ export function TermsConditionsScreen(_props: Props) {
     <View style={[styles.screen, { paddingBottom: insets.bottom }]}>
       <View style={styles.header}>
         <AppText variant="h3" style={styles.title}>
-          AFOMA Marketplace Terms and Conditions
+          {TEXT[audience].title}
         </AppText>
         <AppText variant="bodySmall" color="textSecondary">
-          The terms for everyone who buys and sells on AFOMA Marketplace.
+          {TEXT[audience].about}
         </AppText>
       </View>
 

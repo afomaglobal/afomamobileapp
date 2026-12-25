@@ -102,7 +102,7 @@ export type ShoppingStackParamList = {
     chatId?: string;
     receiverId?: string;
   };
-  TermsConditions: undefined;
+  TermsConditions: { audience?: 'buyer' | 'seller' | 'affiliate' } | undefined;
   PrivacyPolicy: undefined;
   NotificationPreferences: undefined;
   BellNotifications: undefined;

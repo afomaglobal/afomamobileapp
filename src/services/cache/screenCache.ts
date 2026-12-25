@@ -153,12 +153,13 @@ export function setSellerProfileCache(sellerId: string, profile: SellerProfile):
   });
 }
 
-let termsConditionsHtmlCache: string | undefined;
+/** By settings type: buyer and seller terms. */
+const termsConditionsHtmlCache = new Map<string, string>();
 
-export function getTermsConditionsCache(): string | undefined {
-  return termsConditionsHtmlCache;
+export function getTermsConditionsCache(type: string): string | undefined {
+  return termsConditionsHtmlCache.get(type);
 }
 
-export function setTermsConditionsCache(html: string): void {
-  termsConditionsHtmlCache = html;
+export function setTermsConditionsCache(type: string, html: string): void {
+  termsConditionsHtmlCache.set(type, html);
 }

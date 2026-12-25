@@ -13,6 +13,8 @@ const PUBLIC_CATALOG_GET_PREFIXES = [
   '/global-attribute',
   '/settings/public',
   '/settings/type/terms-conditions',
+  '/settings/type/buyer-terms-conditions',
+  '/settings/type/affiliate-terms-conditions',
   '/follows/count',
 ];
 
