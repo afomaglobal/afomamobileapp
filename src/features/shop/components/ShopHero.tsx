@@ -13,6 +13,7 @@ import {
   getSellerBannerUrl,
   getSellerInitials,
   getSellerStoreTitle,
+  getShopNameDetails,
 } from '../utils/sellerDisplay';
 import { getSellerSocialLinks } from '../utils/sellerSocialLinks';
 import { SellerSocialLinksRow } from './SellerSocialLinksRow';
@@ -57,6 +58,7 @@ export function ShopHero({
   const bannerUrl = getSellerBannerUrl(seller);
   const avatarUrl = getSellerAvatarUrl(seller);
   const title = getSellerStoreTitle(seller);
+  const nameDetails = getShopNameDetails(seller, followerCount);
   const hasReviews = Boolean(averageRating && reviewCount > 0);
   const socialLinks = useMemo(() => getSellerSocialLinks(seller), [seller]);
   const showSocialLinks = showDescriptionPreview && socialLinks.length > 0;
@@ -112,6 +114,12 @@ export function ShopHero({
           {title}
         </AppText>
 
+        {nameDetails ? (
+          <AppText variant="bodySmall" color="textSecondary">
+            {nameDetails}
+          </AppText>
+        ) : null}
+
         <View style={styles.statsRow}>
           {isReviewsLoading ? (
             <Skeleton variant="text" height={14} width={120} />
@@ -138,7 +146,6 @@ export function ShopHero({
               {serviceCount > 0
                 ? ` · ${serviceCount} service${serviceCount === 1 ? '' : 's'}`
                 : ''}
-              {followerCount ? ` · ${followerCount} followers` : ''}
             </AppText>
           )}
         </View>

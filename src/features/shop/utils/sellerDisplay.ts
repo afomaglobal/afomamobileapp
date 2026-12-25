@@ -29,6 +29,12 @@ export function getSellerLocationLabel(seller: Seller): string | undefined {
   return parts.length > 0 ? parts.join(', ') : undefined;
 }
 
+/** Under the shop's name: "Lagos, Nigeria · 25 followers", with whichever of the two it has. */
+export function getShopNameDetails(seller: Seller, followerCount?: number | null): string {
+  const followers = followerCount ? `${followerCount.toLocaleString('en-US')} followers` : undefined;
+  return [getSellerLocationLabel(seller), followers].filter(Boolean).join(' · ');
+}
+
 export function isSellerShopPaused(seller: Seller | null | undefined): boolean {
   return Number(seller?.shop_status) === 0;
 }
