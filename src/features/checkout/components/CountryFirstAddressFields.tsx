@@ -144,6 +144,19 @@ export function CountryFirstAddressFields({
         />
       ) : null}
 
+      {picked || edited ? (
+        <Pressable
+          accessibilityRole="button"
+          disabled={disabled}
+          hitSlop={8}
+          onPress={clearAddress}
+        >
+          <AppText variant="bodyMedium" color="textLink">
+            Search Again
+          </AppText>
+        </Pressable>
+      ) : null}
+
       {!showAddress && region.countryCode ? (
         <Pressable
           accessibilityRole="button"
@@ -231,19 +244,6 @@ export function CountryFirstAddressFields({
             onFocus={onFieldFocus}
           />
         </>
-      ) : null}
-
-      {picked || edited ? (
-        <Pressable
-          accessibilityRole="button"
-          disabled={disabled}
-          hitSlop={8}
-          onPress={clearAddress}
-        >
-          <AppText variant="bodyMedium" color="textLink">
-            Change address
-          </AppText>
-        </Pressable>
       ) : null}
     </View>
   );

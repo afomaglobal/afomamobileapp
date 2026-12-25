@@ -101,7 +101,7 @@ describe('address form phone', () => {
 
   it('is required and must look like a phone number', () => {
     assert.equal(validateSavedAddressForm({ ...valid, phone: '' }).phone, 'Required');
-    assert.equal(validateSavedAddressForm({ ...valid, phone: '12ab' }).phone, 'Enter a complete phone number');
+    assert.equal(validateSavedAddressForm({ ...valid, phone: '12ab' }).phone, "This phone number isn't valid. Check the number and country code.");
     assert.equal(validateSavedAddressForm({ ...valid, phone: '+234 801 234 5678' }).phone, undefined);
   });
 

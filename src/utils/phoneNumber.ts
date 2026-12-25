@@ -15,7 +15,7 @@ import {
 import { resolveCountryCode } from '../features/checkout/utils/resolveAddressRegionCodes';
 import type { SelectOption } from './regionOptions';
 
-export const PHONE_ERROR = 'Enter a complete phone number';
+export const PHONE_ERROR = "This phone number isn't valid. Check the number and country code.";
 
 /** "ng" or "Nigeria" -> "NG"; undefined when unknown. */
 function phoneCountry(country?: string | null): CountryCode | undefined {

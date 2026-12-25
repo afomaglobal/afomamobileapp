@@ -20,6 +20,8 @@ import {
   resolveCountryStateSelection,
 } from '../../../utils/regionOptions';
 import type { SavedAddressFormField, SavedAddressFormValues } from '../types/deliveryAddress';
+import { addressProblemsText } from '../utils/addressProblems';
+import { ADDRESS_PROBLEMS_HEIGHT, AddressProblems } from './AddressProblems';
 import { SavedAddressForm } from './SavedAddressForm';
 
 export interface SavedAddressFormSheetProps {
@@ -60,7 +62,8 @@ export function SavedAddressFormSheet({
   const sheetMaxHeight = Math.round(windowHeight * 0.88);
   const scrollMaxHeight = Math.max(
     160,
-    sheetMaxHeight - SHEET_CHROME_HEIGHT - insets.bottom - spacing.md - FOOTER_BUTTON_HEIGHT,
+    sheetMaxHeight - SHEET_CHROME_HEIGHT - insets.bottom - spacing.md - FOOTER_BUTTON_HEIGHT -
+      (addressProblemsText(errors) ? ADDRESS_PROBLEMS_HEIGHT : 0),
   );
 
   const countryStateValue = useMemo(
@@ -124,6 +127,7 @@ export function SavedAddressFormSheet({
         footer={
           <KeyboardStickyView offset={{ closed: 0, opened: spacing.sm }}>
             <View style={{ paddingBottom: Math.max(insets.bottom, spacing.sm) }}>
+              <AddressProblems errors={errors} />
               <AppButton
                 label={isSaving ? 'Saving...' : 'Save address'}
                 onPress={onSave}

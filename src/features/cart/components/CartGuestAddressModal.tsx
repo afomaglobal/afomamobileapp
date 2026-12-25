@@ -19,6 +19,7 @@ import {
   getStateSelectOptions,
   resolveCountryStateSelection,
 } from '../../../utils/regionOptions';
+import { AddressProblems } from '../../checkout/components/AddressProblems';
 import { ShippingAddressForm } from '../../checkout/components/ShippingAddressForm';
 import type { ShippingAddress, ShippingAddressField } from '../../checkout/types/shippingAddress';
 
@@ -152,6 +153,7 @@ export function CartGuestAddressModal({
 
           <KeyboardStickyView offset={{ closed: 0, opened: spacing.sm }}>
             <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
+              <AddressProblems errors={errors} />
               <AppButton
                 label={isSubmitting ? 'Submitting...' : 'Continue'}
                 onPress={onSubmit}

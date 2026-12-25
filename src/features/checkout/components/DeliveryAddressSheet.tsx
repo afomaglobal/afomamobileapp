@@ -24,6 +24,7 @@ import { AppText } from '../../../components/ui/AppText';
 import { useBottomSheetDismiss } from '../../../components/ui/bottomSheetDismiss';
 import { colors, radius, shadows, spacing } from '../../../design-system';
 import { DeliveryAddressRow } from './DeliveryAddressRow';
+import { ADDRESS_PROBLEMS_HEIGHT, AddressProblems } from './AddressProblems';
 import { SavedAddressForm } from './SavedAddressForm';
 import { useDeliveryAddresses } from '../hooks/useDeliveryAddresses';
 import type { AuthUser } from '../../auth/types';
@@ -373,7 +374,7 @@ export function DeliveryAddressSheet({
             <View style={styles.formBody}>
               {/* Scrolls the focused field above the keyboard; the Save button rides on top of it. */}
               <KeyboardAwareScrollView
-                style={[styles.scrollArea, { maxHeight: formScrollMaxHeight }]}
+                style={[styles.scrollArea, { maxHeight: formScrollMaxHeight - (Object.keys(formErrors).length ? ADDRESS_PROBLEMS_HEIGHT : 0) }]}
                 contentContainerStyle={styles.formContent}
                 bottomOffset={FORM_FOOTER_HEIGHT + spacing.xl}
                 keyboardShouldPersistTaps="handled"
@@ -392,6 +393,7 @@ export function DeliveryAddressSheet({
               </KeyboardAwareScrollView>
 
               <KeyboardStickyView offset={{ closed: 0, opened: spacing.sm }}>
+                <AddressProblems errors={formErrors} />
                 <AppButton
                   label={isSaving ? 'Saving...' : 'Save address'}
                   fullWidth
