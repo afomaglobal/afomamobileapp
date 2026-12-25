@@ -16,7 +16,7 @@ export function CategoryBrowseRow({ label, onPress }: CategoryBrowseRowProps) {
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
-      <AppText variant="bodyMedium" style={styles.label} numberOfLines={2}>
+      <AppText variant="bodyMedium" style={styles.label}>
         {label}
       </AppText>
       <AppText variant="bodyMedium" color="textMuted" style={styles.chevron}>

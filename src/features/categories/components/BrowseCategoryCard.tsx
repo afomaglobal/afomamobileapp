@@ -40,7 +40,7 @@ export function BrowseCategoryCard({
         <BrowseCategoryCardImage image={image} />
 
         <View style={styles.content}>
-          <AppText variant="h3" numberOfLines={2} style={styles.name}>
+          <AppText variant="h3" style={styles.name}>
             {name}
           </AppText>
           {productCount !== undefined && productCount > 0 ? (

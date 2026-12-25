@@ -64,7 +64,7 @@ export function CategoryList({ categories, onCategoryPress }: CategoryListProps)
             <View style={styles.iconCircle}>
               <Text style={styles.iconText}>{getCategoryInitial(displayName)}</Text>
             </View>
-            <Text style={styles.cardText} numberOfLines={2}>
+            <Text style={styles.cardText}>
               {displayName}
             </Text>
           </Pressable>

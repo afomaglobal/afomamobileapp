@@ -37,7 +37,6 @@ export function CategoryTreeRow({
       <AppText
         variant="bodyMedium"
         style={[styles.label, expanded && styles.labelExpanded]}
-        numberOfLines={2}
       >
         {label}
       </AppText>

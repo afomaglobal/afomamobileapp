@@ -53,7 +53,7 @@ export function HomeCategoryShortcuts({
             <View style={styles.circle}>
               <Text style={styles.initial}>{getCategoryInitial(displayName)}</Text>
             </View>
-            <Text style={styles.label} numberOfLines={2}>
+            <Text style={styles.label}>
               {displayName}
             </Text>
           </Pressable>
@@ -70,7 +70,7 @@ const styles = StyleSheet.create({
     paddingBottom: 4,
   },
   item: {
-    width: 78,
+    width: 92,
     alignItems: 'center',
     gap: 8,
   },

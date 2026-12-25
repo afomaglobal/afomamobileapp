@@ -50,7 +50,7 @@ export function ShopCategoryGridCard({
       <View style={styles.scrim} pointerEvents="none" />
 
       <View style={styles.titleWrap} pointerEvents="none">
-        <AppText variant="bodyMedium" style={styles.title} numberOfLines={2}>
+        <AppText variant="bodyMedium" style={styles.title}>
           {name}
         </AppText>
       </View>
@@ -88,7 +88,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(23, 37, 84, 0.48)',
   },
   titleWrap: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'flex-end',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,

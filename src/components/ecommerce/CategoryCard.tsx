@@ -53,7 +53,6 @@ export function CategoryCard({
       </View>
       <AppText
         variant="label"
-        numberOfLines={2}
         style={[styles.name, isHorizontal && styles.nameHorizontal]}
       >
         {name}

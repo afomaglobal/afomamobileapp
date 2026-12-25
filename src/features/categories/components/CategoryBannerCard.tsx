@@ -47,7 +47,7 @@ export function CategoryBannerCard({
 
       <View style={styles.scrim} pointerEvents="none" />
       <View style={styles.titleWrap} pointerEvents="none">
-        <AppText variant="h2" style={styles.title} numberOfLines={2}>
+        <AppText variant="h2" style={styles.title}>
           {name.toUpperCase()}
         </AppText>
       </View>
@@ -57,7 +57,7 @@ export function CategoryBannerCard({
 
 const styles = StyleSheet.create({
   banner: {
-    height: CATEGORY_BANNER_HEIGHT,
+    minHeight: CATEGORY_BANNER_HEIGHT,
     overflow: 'hidden',
     justifyContent: 'center',
   },
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(23, 37, 84, 0.42)',
   },
   titleWrap: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,

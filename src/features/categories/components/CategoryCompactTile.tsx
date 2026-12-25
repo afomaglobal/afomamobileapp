@@ -71,7 +71,6 @@ export function CategoryCompactTile({
           <AppText
             key={`${line}-${index}`}
             variant="bodyMedium"
-            numberOfLines={1}
             style={styles.labelLine}
           >
             {line}
