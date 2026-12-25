@@ -3,6 +3,7 @@ import type {
   RegistrationFormErrors,
   RegistrationFormValues,
 } from '../types/registration';
+import { completePhone } from '../../../utils/phoneNumber';
 import { isValidEmail } from './validation';
 
 const NAME_PATTERN = /^[a-zA-Z\s]+$/;
@@ -35,6 +36,17 @@ export function validateRegistrationForm(
   // Affiliates: the country decides the currency they are paid in.
   if (accountType !== 'buyer' && !values.country.trim()) {
     errors.country = 'Required';
+  }
+
+  if (accountType === 'affiliate') {
+    if (!values.phone.trim()) {
+      errors.phone = 'Required';
+    } else if (!completePhone(values.phone, values.countryCode || values.country)) {
+      errors.phone = 'Enter a complete WhatsApp number';
+    }
+    if (!values.adult) {
+      errors.adult = 'You must be 18 or older to become an affiliate';
+    }
   }
 
   if (!values.agree) {

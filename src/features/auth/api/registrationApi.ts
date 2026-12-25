@@ -27,6 +27,8 @@ export interface RegisterAffiliatePayload {
   firstName: string;
   lastName: string;
   email: string;
+  /** Their WhatsApp number. */
+  phone?: string;
   userRole: 'affiliate';
   country: string;
   countryCode?: string;

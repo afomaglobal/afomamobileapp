@@ -7,15 +7,16 @@ import { validateRegistrationForm } from './registrationValidation';
 const empty = createEmptyRegistrationFormValues();
 const missing = (type: 'buyer' | 'seller' | 'affiliate') => Object.keys(validateRegistrationForm(empty, type)).sort();
 
-test('Required at sign-up: affiliates and sellers give their country, buyers do not', () => {
-  assert.deepEqual(missing('affiliate'), ['agree', 'country', 'email', 'firstName', 'lastName']);
-  assert.deepEqual(missing('seller'), missing('affiliate'));
+test('Required at sign-up: affiliates and sellers give their country, affiliates also a WhatsApp number and that they are 18', () => {
+  assert.deepEqual(missing('affiliate'), ['adult', 'agree', 'country', 'email', 'firstName', 'lastName', 'phone']);
+  assert.deepEqual(missing('seller'), ['agree', 'country', 'email', 'firstName', 'lastName']);
   assert.deepEqual(missing('buyer'), ['agree', 'email', 'firstName', 'lastName']);
 });
 
 test('A complete affiliate form passes, with or without how they found us', () => {
-  const values = { ...empty, firstName: 'Ngozi', lastName: 'Eze', email: 'ngozi@x.test', country: 'Nigeria', agree: true };
+  const values = { ...empty, firstName: 'Ngozi', lastName: 'Eze', email: 'ngozi@x.test', country: 'Nigeria', phone: '+2348031234567', adult: true, agree: true };
   assert.deepEqual(validateRegistrationForm(values, 'affiliate'), {});
+  assert.deepEqual(Object.keys(validateRegistrationForm({ ...values, phone: '+234803' }, 'affiliate')), ['phone']);
   assert.deepEqual(validateRegistrationForm({ ...values, referralSource: 'google_search' }, 'affiliate'), {});
 });
 

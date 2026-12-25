@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { CountryStateFields } from '../../../components/forms';
+import { PhoneField } from '../../../components/forms/PhoneField';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppInput } from '../../../components/ui/AppInput';
 import { AppText } from '../../../components/ui/AppText';
@@ -27,6 +28,7 @@ import {
 } from '../types/registration';
 import { useRegistrationCountryOptions } from '../utils/registrationCountries';
 import { validateRegistrationForm } from '../utils/registrationValidation';
+import { completePhone } from '../../../utils/phoneNumber';
 
 const CODE_UNKNOWN = 'No affiliate has this code. Check it, or leave it empty.';
 
@@ -143,6 +145,7 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
           firstName: values.firstName.trim(),
           lastName: values.lastName.trim(),
           email: values.email.trim().toLowerCase(),
+          phone: completePhone(values.phone, values.countryCode || values.country),
           userRole: 'affiliate',
           country: values.country,
           countryCode: values.countryCode,
@@ -264,6 +267,17 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         />
       ) : null}
 
+      {isAffiliate ? (
+        <PhoneField
+          label="WhatsApp number *"
+          value={values.phone}
+          onChange={(phone) => handleChange('phone', phone)}
+          country={values.countryCode || values.country}
+          error={fieldErrors.phone}
+          disabled={loading}
+        />
+      ) : null}
+
       {/* Affiliates: these optional questions are hidden for now, same as web. */}
       {isAffiliate ? null : (
         <RegistrationReferralFields
@@ -286,6 +300,16 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
             shop and list products from this app during onboarding.
           </AppText>
         </View>
+      ) : null}
+
+      {isAffiliate ? (
+        <RegistrationAgreeField
+          label="I am 18 or older"
+          value={values.adult}
+          onChange={(next) => handleChange('adult', next)}
+          error={fieldErrors.adult}
+          disabled={loading}
+        />
       ) : null}
 
       <RegistrationAgreeField

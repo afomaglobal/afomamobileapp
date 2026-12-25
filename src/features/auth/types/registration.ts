@@ -4,6 +4,8 @@ export interface RegistrationFormValues {
   firstName: string;
   lastName: string;
   email: string;
+  /** Affiliates: their WhatsApp number. */
+  phone: string;
   streetAddress: string;
   city: string;
   country: string;
@@ -16,6 +18,8 @@ export interface RegistrationFormValues {
   affiliateCode: string;
   socialMedia: string;
   socialMediaHandle: string;
+  /** Affiliates: 18 or older. */
+  adult: boolean;
   agree: boolean;
 }
 
@@ -28,6 +32,7 @@ export function createEmptyRegistrationFormValues(): RegistrationFormValues {
     firstName: '',
     lastName: '',
     email: '',
+    phone: '',
     streetAddress: '',
     city: '',
     country: '',
@@ -39,6 +44,7 @@ export function createEmptyRegistrationFormValues(): RegistrationFormValues {
     affiliateCode: '',
     socialMedia: '',
     socialMediaHandle: '',
+    adult: false,
     agree: false,
   };
 }

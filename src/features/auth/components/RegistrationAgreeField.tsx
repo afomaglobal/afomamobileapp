@@ -10,6 +10,8 @@ import {
 export interface RegistrationAgreeFieldProps {
   value: boolean;
   onChange: (next: boolean) => void;
+  /** What is confirmed. Without it: the terms and the privacy policy. */
+  label?: string;
   error?: string;
   disabled?: boolean;
 }
@@ -17,6 +19,7 @@ export interface RegistrationAgreeFieldProps {
 export function RegistrationAgreeField({
   value,
   onChange,
+  label,
   error,
   disabled = false,
 }: RegistrationAgreeFieldProps) {
@@ -34,6 +37,7 @@ export function RegistrationAgreeField({
         <Pressable
           accessibilityRole="checkbox"
           accessibilityState={{ checked: value }}
+          accessibilityLabel={label}
           disabled={disabled}
           onPress={() => onChange(!value)}
           style={({ pressed }) => [styles.checkboxHit, pressed && !disabled ? styles.pressed : null]}
@@ -47,6 +51,16 @@ export function RegistrationAgreeField({
           </View>
         </Pressable>
         <View style={styles.labelBlock}>
+          {label ? (
+            <AppText
+              variant="bodySmall"
+              color="textSecondary"
+              style={styles.labelLine}
+              onPress={disabled ? undefined : () => onChange(!value)}
+            >
+              {label}
+            </AppText>
+          ) : (
           <AppText variant="bodySmall" color="textSecondary" style={styles.labelLine}>
             I agree to the{' '}
             <AppText
@@ -69,6 +83,7 @@ export function RegistrationAgreeField({
               Privacy Policy
             </AppText>
           </AppText>
+          )}
         </View>
       </View>
       {error ? (
