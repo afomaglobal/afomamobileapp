@@ -1,4 +1,5 @@
 import { apiDelete, apiGet } from '../../../../services/api/request';
+import { orderScopeParams } from '../../../orders/utils/orderScope';
 import type {
   AdminOrderDetail,
   AdminOrderListItem,
@@ -21,7 +22,7 @@ function buildAdminOrderListParams(query: AdminOrderListQuery): Record<string, s
     params.group = query.group;
   }
 
-  return params;
+  return { ...params, ...orderScopeParams(query.scope ?? {}) };
 }
 
 /** GET /orders — platform-wide admin order list (web parity). */

@@ -47,6 +47,7 @@ export interface PanelRow {
   label: string;
   detail?: string;
   value: string;
+  onPress?: () => void;
 }
 
 export function RowsPanel({
@@ -55,12 +56,15 @@ export function RowsPanel({
   rows,
   empty,
   action,
+  choices,
 }: {
   title: string;
   note?: string;
   rows: PanelRow[];
   empty?: string;
   action?: { label: string; onPress: () => void };
+  /** Buttons that change what the rows are. */
+  choices?: ReactNode;
 }) {
   return (
     <View style={panelStyles.panel}>
@@ -68,16 +72,26 @@ export function RowsPanel({
         <AppText accessibilityRole="header" style={panelStyles.title}>
           {title}
         </AppText>
+        {choices ? <View style={styles.choices}>{choices}</View> : null}
         {note ? <AppText variant="bodySmall">{note}</AppText> : null}
       </View>
       {rows.map((row, i) => (
-        <View key={row.key} accessible style={[panelStyles.row, i > 0 && panelStyles.divider]}>
+        <Pressable
+          key={row.key}
+          accessible
+          accessibilityRole={row.onPress ? 'button' : undefined}
+          disabled={!row.onPress}
+          onPress={row.onPress}
+          style={({ pressed }) => [panelStyles.row, i > 0 && panelStyles.divider, pressed && panelStyles.pressed]}
+        >
           <View style={panelStyles.grow}>
-            <AppText variant="bodyMedium">{row.label}</AppText>
+            <AppText variant="bodyMedium" color={row.onPress ? 'textLink' : 'textPrimary'}>
+              {row.label}
+            </AppText>
             {row.detail ? <AppText variant="bodySmall">{row.detail}</AppText> : null}
           </View>
           <AppText style={panelStyles.number}>{row.value}</AppText>
-        </View>
+        </Pressable>
       ))}
       {!rows.length && empty ? (
         <AppText variant="bodySmall" style={styles.empty}>
@@ -146,6 +160,7 @@ const styles = StyleSheet.create({
   sideWide: { flex: 3, minWidth: 0 },
   empty: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   center: { textAlign: 'center' },
+  choices: { paddingVertical: spacing.sm },
   setup: { padding: spacing.lg, gap: spacing.sm, borderRadius: radius.large, backgroundColor: colors.primaryPressed },
   step: {
     flexDirection: 'row',

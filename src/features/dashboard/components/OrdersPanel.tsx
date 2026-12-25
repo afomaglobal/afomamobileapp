@@ -8,7 +8,8 @@ import {
   resolveSellerDashboardOrderStatusIcon,
   resolveSellerDashboardOrderStatusTone,
 } from '../../seller/utils/sellerDashboardDisplay';
-import { countText, metricText, placedText } from '../dashboardFigures';
+import type { OrderGroup } from '../../orders/utils/orderList';
+import { countText, metricText, placedText, stageFilter } from '../dashboardFigures';
 import type { DashboardOrder, DashboardOrders } from '../types';
 import { panelStyles } from './dashboardStyles';
 
@@ -25,9 +26,11 @@ export interface OrdersPanelProps {
   what: (order: DashboardOrder) => string;
   onOrder: (id: string) => void;
   onViewAll: () => void;
+  /** Opens the list with this filter, for the same 30 days. */
+  onStage: (filter: OrderGroup) => void;
 }
 
-export function OrdersPanel({ orders, what, onOrder, onViewAll }: OrdersPanelProps) {
+export function OrdersPanel({ orders, what, onOrder, onViewAll, onStage }: OrdersPanelProps) {
   const { stages, leftOut, currency, latest } = orders;
 
   return (
@@ -47,19 +50,32 @@ export function OrdersPanel({ orders, what, onOrder, onViewAll }: OrdersPanelPro
             </View>
             <View style={styles.names}>
               {stages.map(({ name, count }) => (
-                <View key={name} accessible style={styles.stage}>
+                <Pressable
+                  key={name}
+                  accessible
+                  accessibilityRole={count ? 'button' : undefined}
+                  disabled={!count}
+                  onPress={() => onStage(stageFilter(name))}
+                  style={({ pressed }) => [styles.stage, pressed && panelStyles.pressed]}
+                >
                   <View style={[styles.dot, { backgroundColor: STAGE_COLORS[name] }]} />
-                  <AppText variant="bodySmall" style={panelStyles.grow}>
+                  <AppText variant="bodySmall" color={count ? 'textLink' : 'textSecondary'} style={panelStyles.grow}>
                     {name}
                   </AppText>
                   <AppText style={panelStyles.number}>{countText(count)}</AppText>
-                </View>
+                </Pressable>
               ))}
             </View>
             {leftOut ? (
-              <AppText variant="bodySmall">
-                {countText(leftOut)} more {leftOut === 1 ? 'was' : 'were'} cancelled or returned.
-              </AppText>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => onStage('closed')}
+                style={({ pressed }) => [styles.leftOut, pressed && panelStyles.pressed]}
+              >
+                <AppText variant="bodySmall" color="textLink">
+                  {countText(leftOut)} more {leftOut === 1 ? 'was' : 'were'} cancelled or returned.
+                </AppText>
+              </Pressable>
             ) : null}
           </View>
           {latest.map((order) => (
@@ -113,8 +129,8 @@ export function OrdersPanel({ orders, what, onOrder, onViewAll }: OrdersPanelPro
 const styles = StyleSheet.create({
   stages: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.md },
   track: { flexDirection: 'row', gap: 2, height: 10, borderRadius: radius.small, overflow: 'hidden' },
-  names: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '8%', rowGap: spacing.sm },
-  stage: { width: '46%', flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  names: { flexDirection: 'row', flexWrap: 'wrap', columnGap: '8%', rowGap: 0 },
+  stage: { width: '46%', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   dot: { width: 9, height: 9, borderRadius: 3 },
   order: {
     paddingHorizontal: spacing.lg,
@@ -123,6 +139,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
+  leftOut: { minHeight: 44, justifyContent: 'center' },
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   center: { textAlign: 'center' },
   empty: { alignItems: 'center', gap: spacing.xs, padding: spacing.xxl },

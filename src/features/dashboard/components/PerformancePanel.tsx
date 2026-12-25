@@ -4,8 +4,9 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../design-system';
-import { changeText, DASHBOARD_PERIODS, metricsOf, metricText, periodText } from '../dashboardFigures';
+import { changeText, DASHBOARD_PERIODS, metricsOf, metricText } from '../dashboardFigures';
 import type { DashboardPerformance, DashboardPeriod } from '../types';
+import { Choices } from './Choices';
 import { panelStyles } from './dashboardStyles';
 import { TrendChart } from './TrendChart';
 
@@ -15,10 +16,12 @@ export interface PerformancePanelProps {
   period: DashboardPeriod;
   onPeriod: (period: DashboardPeriod) => void;
   loading: boolean;
+  /** Opens the orders of a day or month of the chart. */
+  onDay?: (key: string) => void;
 }
 
 /** The numbers of a period, each compared with the one before; press one to see it in the chart. */
-export function PerformancePanel({ title, data, period, onPeriod, loading }: PerformancePanelProps) {
+export function PerformancePanel({ title, data, period, onPeriod, loading, onDay }: PerformancePanelProps) {
   const [chosen, setChosen] = useState<string | null>(null);
   const metrics = metricsOf(data);
   const metric = metrics.find((item) => item.key === chosen) ?? metrics[0];
@@ -29,21 +32,7 @@ export function PerformancePanel({ title, data, period, onPeriod, loading }: Per
         <AppText accessibilityRole="header" style={panelStyles.title}>
           {title}
         </AppText>
-        <View style={styles.periods}>
-          {DASHBOARD_PERIODS.map(({ value, label }) => (
-            <Pressable
-              key={value}
-              accessibilityRole="button"
-              accessibilityState={{ selected: value === period }}
-              onPress={() => onPeriod(value)}
-              style={[styles.period, value === period && styles.periodOn]}
-            >
-              <AppText variant="label" color={value === period ? 'textInverse' : 'textSecondary'} numberOfLines={1}>
-                {label}
-              </AppText>
-            </Pressable>
-          ))}
-        </View>
+        <Choices options={DASHBOARD_PERIODS} value={period} onChange={onPeriod} />
       </View>
       <View style={loading && styles.loading}>
         <View style={styles.metrics}>
@@ -87,53 +76,9 @@ export function PerformancePanel({ title, data, period, onPeriod, loading }: Per
           previousKeys={data.previousKeys}
           period={period}
           currency={data.currency}
+          // Only where there is something to see.
+          onOpen={onDay && ((i) => (data.series.orders.current[i] ? () => onDay(data.keys[i]) : undefined))}
         />
-      </View>
-    </View>
-  );
-}
-
-export interface BestSellersPanelProps {
-  data: DashboardPerformance;
-  period: DashboardPeriod;
-  loading: boolean;
-}
-
-export function BestSellersPanel({ data, period, loading }: BestSellersPanelProps) {
-  const { bestSellers, currency } = data;
-  const size = (item: (typeof bestSellers)[number]) => item.amount ?? item.sold;
-  const most = Math.max(1, ...bestSellers.map(size));
-
-  return (
-    <View style={panelStyles.panel}>
-      <View style={panelStyles.head}>
-        <AppText accessibilityRole="header" style={panelStyles.title}>
-          Best sellers, {periodText(period).now.toLowerCase()}
-        </AppText>
-      </View>
-      <View style={[styles.best, loading && styles.loading]}>
-        {bestSellers.length ? (
-          bestSellers.map((item, i) => (
-            <View key={item.id} style={[styles.bestItem, i > 0 && panelStyles.divider]}>
-              <View style={styles.bestTop}>
-                <AppText variant="bodyMedium" numberOfLines={2} style={panelStyles.grow}>
-                  {item.name}
-                </AppText>
-                {item.amount != null ? (
-                  <AppText style={panelStyles.number}>{metricText(item.amount, true, currency)}</AppText>
-                ) : null}
-              </View>
-              <View style={styles.track}>
-                <View style={[styles.bar, { width: `${Math.max(2, (size(item) / most) * 100)}%` }]} />
-              </View>
-              <AppText variant="bodySmall">{[`${item.sold} sold`, item.note].filter(Boolean).join(', ')}</AppText>
-            </View>
-          ))
-        ) : (
-          <AppText variant="bodySmall" style={styles.bestItem}>
-            Nothing was sold in this period.
-          </AppText>
-        )}
       </View>
     </View>
   );
@@ -141,9 +86,6 @@ export function BestSellersPanel({ data, period, loading }: BestSellersPanelProp
 
 const styles = StyleSheet.create({
   head: { padding: spacing.lg, gap: spacing.md },
-  periods: { flexDirection: 'row', padding: 3, borderRadius: radius.medium, backgroundColor: colors.background },
-  period: { flex: 1, minHeight: 40, alignItems: 'center', justifyContent: 'center', borderRadius: 6 },
-  periodOn: { backgroundColor: colors.primary },
   loading: { opacity: 0.5 },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', borderBottomWidth: 1, borderBottomColor: colors.divider },
   metric: {
@@ -167,9 +109,4 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   change: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  best: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  bestItem: { paddingVertical: spacing.md, gap: 6 },
-  bestTop: { flexDirection: 'row', gap: spacing.md },
-  track: { height: 5, borderRadius: radius.pill, backgroundColor: colors.divider, overflow: 'hidden' },
-  bar: { height: '100%', borderRadius: radius.pill, backgroundColor: colors.primary },
 });

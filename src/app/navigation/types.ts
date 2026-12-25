@@ -90,6 +90,7 @@ export type ShoppingStackParamList = {
   Orders: undefined;
   AccountDetails: undefined;
   AddressBook: undefined;
+  AffiliateDashboard: undefined;
   AffiliateLinks: undefined;
   AffiliateSellers: undefined;
   ReferralEarnings: { payoutStatus?: 'Pending' | 'Paid' } | undefined;

@@ -60,7 +60,7 @@ export type AdminStackParamList = {
     sellerId?: string;
   };
   AdminOrderManagement:
-    | { initialFilter?: import('../../orders/utils/orderList').OrderFilter }
+    | ({ initialFilter?: import('../../orders/utils/orderList').OrderFilter } & import('../../orders/utils/orderScope').OrderScope)
     | undefined;
   AdminOrderDetail: {
     orderId: string;

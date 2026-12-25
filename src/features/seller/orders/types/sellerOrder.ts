@@ -38,6 +38,11 @@ export interface GetSellerOrdersParams {
   /** Also the counts per filter and each order's stage. */
   summary?: 1;
   search?: string;
+  /** Exact times: `from` included, `to` not. */
+  from?: string;
+  to?: string;
+  /** One of a buyer's orders, for all of theirs. */
+  buyer?: string;
   /** Only orders with a booked service. */
   appointments?: 1;
   /** Only orders with a booking of this event (key from `fetchSellerBookingEvents`). */

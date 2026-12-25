@@ -4,7 +4,8 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { SellerReviewListItem } from '../../features/seller/reviews/types/sellerReview';
 import type { SellerCoupon } from '../../features/seller/coupons/types/sellerCoupon';
 import type { SellerCommissionRecord, SellerEarningsFilter } from '../../features/seller/earnings/types/sellerEarning';
-import type { SellerOrderSummary } from '../../features/seller/orders/types/sellerOrder';
+import type { OrderScope } from '../../features/orders/utils/orderScope';
+import type { SellerOrderFilter, SellerOrderSummary } from '../../features/seller/orders/types/sellerOrder';
 import type { SellerSetupSectionId } from '../../features/seller/types/sellerProfile';
 
 export type SellerStackParamList = {
@@ -27,7 +28,7 @@ export type SellerStackParamList = {
   };
   SellerServiceTeamsSettings: undefined;
   SellerProductVariations: { productId: string };
-  SellerOrders: { initialFilter?: 'appointments' } | undefined;
+  SellerOrders: ({ initialFilter?: SellerOrderFilter } & Omit<OrderScope, 'seller' | 'sellerName'>) | undefined;
   SellerOrderDetail: {
     orderId: string;
     initialOrder?: SellerOrderSummary;

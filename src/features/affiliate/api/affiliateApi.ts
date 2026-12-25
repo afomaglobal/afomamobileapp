@@ -11,6 +11,8 @@ export interface AffiliateShop {
   joinedAt: string;
   /** From its subscription fees so far, in `currency`; null when there is no rate. */
   earned: number | null;
+  /** On a paid plan now; missing from an older server. */
+  paying?: boolean;
 }
 
 export interface AffiliateLinks {

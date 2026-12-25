@@ -42,3 +42,19 @@ export const shopFilters = (shops: AffiliateShop[]) =>
   FILTERS.map((option) => ({ ...option, count: inShopFilter(shops, option.value).length }));
 
 export const shopCount = (count: number): string => (count === 1 ? '1 seller' : `${count} sellers`);
+
+/** For the dashboard: the five that earned them most, and whether each pays for a plan now. */
+export const topShops = (shops: AffiliateShop[], currency: string) =>
+  [...shops]
+    .sort((a, b) => (b.earned ?? 0) - (a.earned ?? 0))
+    .slice(0, 5)
+    .map((shop) => ({
+      key: shop._id,
+      label: shop.name,
+      detail: shop.paying == null ? joinedText(shop) : shop.paying ? 'Pays a subscription' : 'No paid subscription',
+      value: shop.earned == null ? '–' : formatLocalMoney(shop.earned, currency),
+      slug: shop.storeSlug,
+    }));
+
+const SOURCES: Record<string, string> = { link: 'Your link', coupon: 'Your coupons', shop: 'Shops you brought', referral: 'Referrals' };
+export const sourceLabel = (key: string): string => SOURCES[key] ?? key;

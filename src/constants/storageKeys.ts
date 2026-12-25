@@ -9,5 +9,6 @@ export const STORAGE_KEYS = {
   selectedDeliveryAddress: 'afoma.selectedDeliveryAddress',
   appliedCoupon: 'afoma.appliedCoupon',
   affiliateLink: 'afoma.affiliateLink',
+  adminDashboardCurrency: 'afoma.adminDashboardCurrency',
   paypalPendingCheckout: 'afoma.paypalPendingCheckout',
 } as const;

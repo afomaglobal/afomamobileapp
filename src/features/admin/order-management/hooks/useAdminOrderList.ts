@@ -4,13 +4,14 @@ import { useFocusEffect } from '@react-navigation/native';
 import { getErrorMessage } from '../../../../services/api/errors';
 import { getAdminOrderList } from '../api/adminOrderManagementApi';
 import type { OrderCounts, OrderFilter } from '../../../orders/utils/orderList';
+import type { OrderScope } from '../../../orders/utils/orderScope';
 import type { AdminOrderListItem } from '../types/adminOrderManagement';
 import { clearAdminOrderSessionPatch, peekAdminOrderSessionPatches } from '../state/adminOrderSessionPatch';
 
 const ITEMS_PER_PAGE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
 
-export function useAdminOrderList(enabled: boolean, initialFilter: OrderFilter = 'all') {
+export function useAdminOrderList(enabled: boolean, initialFilter: OrderFilter = 'all', scope?: OrderScope) {
   const [orders, setOrders] = useState<AdminOrderListItem[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -66,6 +67,7 @@ export function useAdminOrderList(enabled: boolean, initialFilter: OrderFilter =
           limit: ITEMS_PER_PAGE,
           search: searchTerm || undefined,
           group: filter === 'all' ? undefined : filter,
+          scope,
         });
 
         const maxPage = Math.max(1, response.totalPages ?? 1);
@@ -76,6 +78,7 @@ export function useAdminOrderList(enabled: boolean, initialFilter: OrderFilter =
             limit: ITEMS_PER_PAGE,
             search: searchTerm || undefined,
             group: filter === 'all' ? undefined : filter,
+            scope,
           });
         }
 
@@ -108,7 +111,7 @@ export function useAdminOrderList(enabled: boolean, initialFilter: OrderFilter =
         }
       }
     },
-    [enabled, filter, searchTerm],
+    [enabled, filter, scope, searchTerm],
   );
 
   useEffect(() => {

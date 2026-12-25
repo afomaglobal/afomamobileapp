@@ -20,6 +20,7 @@ import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { OrderListPagination } from '../../../orders/components/OrderListPagination';
 import { OrderListSearchBar } from '../../../orders/components/OrderListSearchBar';
 import { orderDay, orderFilters } from '../../../orders/utils/orderList';
+import { useOrderScope } from '../../../orders/hooks/useOrderScope';
 import { AdminOrderCard } from '../components/AdminOrderCard';
 import { useAdminOrderList } from '../hooks/useAdminOrderList';
 import type { AdminOrderListItem } from '../types/adminOrderManagement';
@@ -31,6 +32,8 @@ const LIST_RETURN_TO = authReturnTo.adminOrderManagement();
 export function AdminOrderManagementScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { isAuthorized } = useRequireAdmin(LIST_RETURN_TO);
+
+  const { scope, scopeGroups } = useOrderScope(route.params);
 
   const {
     orders,
@@ -51,7 +54,7 @@ export function AdminOrderManagementScreen({ navigation, route }: Props) {
     goToNextPage,
     canGoPrevious,
     canGoNext,
-  } = useAdminOrderList(isAuthorized, route.params?.initialFilter);
+  } = useAdminOrderList(isAuthorized, route.params?.initialFilter, scope);
 
   const handleOrderPress = useCallback(
     (order: AdminOrderListItem) => {
@@ -87,7 +90,7 @@ export function AdminOrderManagementScreen({ navigation, route }: Props) {
         onSearch={setSearchInput}
         placeholder="Buyer, seller or order no."
         searchLabel="Search orders by buyer, seller or order number"
-        groups={[filterGroup('Show', orderFilters(counts), filter, setFilter)]}
+        groups={[filterGroup('Show', orderFilters(counts), filter, setFilter), ...scopeGroups]}
         count={totalOrders > 0 ? `${totalOrders} ${totalOrders === 1 ? 'order' : 'orders'}` : undefined}
       />
 
@@ -141,7 +144,7 @@ export function AdminOrderManagementScreen({ navigation, route }: Props) {
           <EmptyState
             title="No orders found"
             message={
-              hasActiveFilters || searchInput.trim()
+              hasActiveFilters || scopeGroups.length || searchInput.trim()
                 ? 'Try adjusting your search or filter.'
                 : 'Platform orders will appear here once customers checkout.'
             }

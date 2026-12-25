@@ -193,6 +193,12 @@ export function AccountScreen(_props: Props) {
     ...(role === 'affiliate'
       ? [
           {
+            key: 'affiliate-dashboard',
+            icon: 'dashboard',
+            label: 'Dashboard',
+            onPress: () => stackNavigation.navigate('AffiliateDashboard'),
+          } as AccountMenuItem,
+          {
             key: 'affiliate-links',
             icon: 'affiliate-links',
             label: 'My Links',

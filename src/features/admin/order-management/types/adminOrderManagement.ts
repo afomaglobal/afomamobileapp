@@ -1,6 +1,7 @@
 import type { CartLineItem } from '../../../../services/types/cart';
 import type { OrderBillingAddress, OrderDetail, OrderUserInfo } from '../../../../services/types/order';
 import type { OrderCounts, OrderGroup } from '../../../orders/utils/orderList';
+import type { OrderScope } from '../../../orders/utils/orderScope';
 import type { UnbookedShipment } from '../utils/adminShipmentProblem';
 
 export type AdminOrderStatusFilter =
@@ -46,6 +47,8 @@ export interface AdminOrderListQuery {
   limit: number;
   search?: string;
   group?: OrderGroup;
+  /** Days, buyer and shop it was opened for. */
+  scope?: OrderScope;
 }
 
 export type AdminOrderDetail = OrderDetail &

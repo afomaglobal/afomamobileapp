@@ -20,6 +20,7 @@ import { useRequireSeller } from '../../hooks/useRequireSeller';
 import { OrderListPagination } from '../../../orders/components/OrderListPagination';
 import { OrderListSearchBar } from '../../../orders/components/OrderListSearchBar';
 import { orderDay, orderFilters } from '../../../orders/utils/orderList';
+import { useOrderScope } from '../../../orders/hooks/useOrderScope';
 import { SellerEventFilter } from '../components/SellerEventFilter';
 import { SellerOrderCard } from '../components/SellerOrderCard';
 import { useSellerOrders } from '../hooks/useSellerOrders';
@@ -32,6 +33,7 @@ const ORDERS_RETURN_TO = authReturnTo.sellerOrders();
 export function SellerOrdersScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { isAuthorized, sellerId } = useRequireSeller(ORDERS_RETURN_TO);
+  const { scope, scopeGroups } = useOrderScope(route.params);
   const {
     orders,
     currentPage,
@@ -47,14 +49,15 @@ export function SellerOrdersScreen({ navigation, route }: Props) {
     events,
     eventKey,
     setEventKey,
-    hasActiveFilters,
+    hasActiveFilters: hasListFilters,
     applyFilter,
     refresh,
     goToPreviousPage,
     goToNextPage,
     canGoPrevious,
     canGoNext,
-  } = useSellerOrders(isAuthorized ? sellerId : undefined, route.params?.initialFilter);
+  } = useSellerOrders(isAuthorized ? sellerId : undefined, route.params?.initialFilter, scope);
+  const hasActiveFilters = hasListFilters || scopeGroups.length > 0;
 
   const handleOrderPress = useCallback(
     (order: SellerOrderSummary) => {
@@ -97,6 +100,7 @@ export function SellerOrdersScreen({ navigation, route }: Props) {
             filter,
             applyFilter,
           ),
+          ...scopeGroups,
         ]}
         count={totalOrders > 0 ? `${totalOrders} ${totalOrders === 1 ? 'order' : 'orders'}` : undefined}
       />

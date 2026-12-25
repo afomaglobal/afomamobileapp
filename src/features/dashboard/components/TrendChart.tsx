@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 
 import { AppText } from '../../../components/ui/AppText';
@@ -14,6 +14,7 @@ import {
   type DashboardMetric,
 } from '../dashboardFigures';
 import type { DashboardPeriod } from '../types';
+import { panelStyles } from './dashboardStyles';
 
 const HEIGHT = 190;
 const TOP = 8;
@@ -28,10 +29,12 @@ export interface TrendChartProps {
   previousKeys: string[];
   period: DashboardPeriod;
   currency: string;
+  /** What a point opens; undefined for nothing. */
+  onOpen?: (i: number) => (() => void) | undefined;
 }
 
 /** One number over the period next to the period before. Touch it to read a day. */
-export function TrendChart({ metric, keys, previousKeys, period, currency }: TrendChartProps) {
+export function TrendChart({ metric, keys, previousKeys, period, currency, onOpen }: TrendChartProps) {
   const [width, setWidth] = useState(0);
   const [touched, setTouched] = useState<number | null>(null);
   const words = periodText(period);
@@ -44,6 +47,7 @@ export function TrendChart({ metric, keys, previousKeys, period, currency }: Tre
   const x = (i: number) => LEFT + (last > 0 ? (i / last) * plotWidth : 0);
   const y = (value: number) => TOP + (1 - value / top) * HEIGHT;
   const line = (values: number[]) => values.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+  const open = shown === null ? undefined : onOpen?.(shown);
   const text = (value: number) => metricText(value, metric.money, currency);
 
   const touch = ({ nativeEvent }: GestureResponderEvent) => {
@@ -134,6 +138,15 @@ export function TrendChart({ metric, keys, previousKeys, period, currency }: Tre
           ) : null}
         </View>
       </View>
+      {open && shown !== null ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={open}
+          style={({ pressed }) => [styles.open, pressed && panelStyles.pressed]}
+        >
+          <AppText style={panelStyles.linkText}>View Orders, {keyText(keys[shown])}</AppText>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -149,6 +162,7 @@ const styles = StyleSheet.create({
   date: { position: 'absolute', top: HEIGHT + TOP + 8, width: LABEL_WIDTH, textAlign: 'center' },
   first: { textAlign: 'left' },
   last: { textAlign: 'right' },
+  open: { minHeight: 44, justifyContent: 'center' },
   tip: {
     position: 'absolute',
     top: 0,

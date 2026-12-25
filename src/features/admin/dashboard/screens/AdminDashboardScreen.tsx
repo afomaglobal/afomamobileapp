@@ -1,15 +1,21 @@
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AppText } from '../../../../components/ui/AppText';
+import { STORAGE_KEYS } from '../../../../constants/storageKeys';
 import { colors, spacing } from '../../../../design-system';
 import { Columns, Loaded, RowsPanel } from '../../../dashboard/components/DashboardParts';
 import { OrdersPanel } from '../../../dashboard/components/OrdersPanel';
-import { BestSellersPanel, PerformancePanel } from '../../../dashboard/components/PerformancePanel';
+import { PerformancePanel } from '../../../dashboard/components/PerformancePanel';
+import { Choices } from '../../../dashboard/components/Choices';
+import { RankPanel, type RankView } from '../../../dashboard/components/RankPanel';
+import { ShopsToWatchPanel } from '../../../dashboard/components/ShopsToWatchPanel';
 import { WorkPanel } from '../../../dashboard/components/WorkPanel';
-import { countText, workCount } from '../../../dashboard/dashboardFigures';
-import type { AdminOverview } from '../../../dashboard/types';
+import { countText, daysOf, overviewInNaira, performanceInNaira, periodText, workCount } from '../../../dashboard/dashboardFigures';
+import type { AdminOverview, DashboardPerformance, DashboardRanking } from '../../../dashboard/types';
 import { useDashboard } from '../../../dashboard/useDashboard';
 import type { AdminStackParamList } from '../../navigation/adminTypes';
 import { useRequireAdmin } from '../../hooks/useRequireAdmin';
@@ -21,6 +27,23 @@ import { adminDashboardTheme } from '../utils/adminDashboardTheme';
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminDashboard'>;
 
 const DASHBOARD_RETURN_TO = authReturnTo.adminDashboard();
+
+type ShownCurrency = 'CAD' | 'NGN';
+
+/** CAD or NGN for every amount on the screen, remembered on this phone. */
+function useShownCurrency() {
+  const [currency, setCurrency] = useState<ShownCurrency>('CAD');
+  useEffect(() => {
+    AsyncStorage.getItem(STORAGE_KEYS.adminDashboardCurrency)
+      .then((saved) => saved === 'NGN' && setCurrency('NGN'))
+      .catch(() => undefined);
+  }, []);
+  const choose = (value: ShownCurrency) => {
+    setCurrency(value);
+    AsyncStorage.setItem(STORAGE_KEYS.adminDashboardCurrency, value).catch(() => undefined);
+  };
+  return [currency, choose] as const;
+}
 
 export function AdminDashboardScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
@@ -82,9 +105,48 @@ export function AdminDashboardScreen({ navigation }: Props) {
     [navigation],
   );
 
-  const { overview, performance, period, setPeriod, isRefreshing, refresh } = useDashboard<AdminOverview>(
-    isAuthorized ? '/admin-dashboard' : null,
-  );
+  const dashboard = useDashboard<AdminOverview>(isAuthorized ? '/admin-dashboard' : null);
+  const { period, setPeriod, isRefreshing, refresh } = dashboard;
+  const [currency, setCurrency] = useShownCurrency();
+  // Only with full access, and only when there is a rate now.
+  const naira = dashboard.performance.data?.rates?.NGN;
+  const rate = currency === 'NGN' ? naira : undefined;
+  const overview = { ...dashboard.overview, data: dashboard.overview.data && overviewInNaira(dashboard.overview.data, rate) };
+  const performance = {
+    ...dashboard.performance,
+    data: dashboard.performance.data && performanceInNaira(dashboard.performance.data, rate),
+  };
+  const busy = performance.loading && !isRefreshing;
+  const time = periodText(period).now.toLowerCase();
+
+  /** What and who sold most. A server from before these figures only sends the products. */
+  const rankViews = ({ rankings, bestSellers, keys }: DashboardPerformance): { best: RankView[]; more: RankView[] } => {
+    const days = daysOf(keys);
+    const view = (key: DashboardRanking, label: string, more: Partial<RankView> = {}): RankView[] => {
+      const rows = rankings?.[key] ?? (key === 'products' ? bestSellers : undefined);
+      return rows ? [{ key, label, rows, ...more }] : [];
+    };
+    return {
+      best: [
+        ...view('products', 'Products', {
+          onOpen: ({ id, type }) =>
+            type ? () => navigation.navigate('AdminProductDetail', { productId: id, productType: type }) : undefined,
+        }),
+        ...view('shops', 'Shops', {
+          onOpen: ({ id, name }) => () => navigation.navigate('AdminOrderManagement', { seller: id, sellerName: name, ...days }),
+        }),
+      ],
+      more: [
+        ...view('buyers', 'Buyers', {
+          by: 'orders',
+          onOpen: ({ id, name }) => () => navigation.navigate('AdminOrderManagement', { buyer: id, buyerName: name, ...days }),
+        }),
+        ...view('affiliates', 'Affiliates', { by: 'orders' }),
+        ...view('categories', 'Categories'),
+        ...view('countries', 'Countries', { by: 'orders' }),
+      ],
+    };
+  };
   const retry = () => void refresh();
 
   const bottomInset = adminDashboardTheme.bottomNavHeight + insets.bottom + spacing.xl;
@@ -113,19 +175,46 @@ export function AdminDashboardScreen({ navigation }: Props) {
           {({ work }) => <WorkPanel work={work} onOpen={handleOpenWork} />}
         </Loaded>
 
-        <Loaded answer={performance} height={520} onRetry={retry}>
-          {(data) => (
-            <Columns>
-              <PerformancePanel
-                title="How AFOMA is doing"
-                data={data}
-                period={period}
-                onPeriod={setPeriod}
-                loading={performance.loading && !isRefreshing}
+        {naira ? (
+          <View style={styles.currency}>
+            <AppText variant="bodySmall" color="textSecondary">
+              {rate ? "Amounts in NGN at today's rate" : 'Amounts in CAD'}
+            </AppText>
+            <View style={styles.currencyChoice}>
+              <Choices
+                options={[
+                  { value: 'CAD', label: 'CAD' },
+                  { value: 'NGN', label: 'NGN' },
+                ]}
+                value={currency}
+                onChange={setCurrency}
               />
-              <BestSellersPanel data={data} period={period} loading={performance.loading && !isRefreshing} />
-            </Columns>
-          )}
+            </View>
+          </View>
+        ) : null}
+
+        <Loaded answer={performance} height={520} onRetry={retry}>
+          {(data) => {
+            const { best, more } = rankViews(data);
+            return (
+              <Columns>
+                <PerformancePanel
+                  title="How AFOMA is doing"
+                  data={data}
+                  period={period}
+                  onPeriod={setPeriod}
+                  loading={busy}
+                  onDay={(key) => navigation.navigate('AdminOrderManagement', daysOf([key]))}
+                />
+                <>
+                  <RankPanel title={`Best sellers, ${time}`} views={best} currency={data.currency} loading={busy} />
+                  {more.length ? (
+                    <RankPanel title={`Who, what and where, ${time}`} views={more} currency={data.currency} loading={busy} />
+                  ) : null}
+                </>
+              </Columns>
+            );
+          }}
         </Loaded>
 
         {overview.data ? (
@@ -135,8 +224,27 @@ export function AdminDashboardScreen({ navigation }: Props) {
               what={(order) => `${order.buyer} from ${order.shop}`}
               onOrder={(orderId) => navigation.navigate('AdminOrderDetail', { orderId })}
               onViewAll={handleOpenOrders}
+              onStage={(initialFilter) =>
+                navigation.navigate('AdminOrderManagement', { initialFilter, from: overview.data?.orders.from })
+              }
             />
             <>
+              {overview.data.shopsToWatch ? (
+                <ShopsToWatchPanel
+                  shops={overview.data.shopsToWatch}
+                  onOpen={(kind, { id, name }) => {
+                    if (kind === 'quiet') {
+                      navigation.navigate('AdminSellerDetail', { sellerId: id });
+                      return;
+                    }
+                    navigation.navigate('AdminOrderManagement', {
+                      seller: id,
+                      sellerName: name,
+                      ...(kind === 'cancelled' ? { initialFilter: 'closed', from: overview.data?.orders.from } : {}),
+                    });
+                  }}
+                />
+              ) : null}
               <RowsPanel
                 title="Searched for, but not found"
                 note="What buyers wanted in the last 30 days that no shop sells yet"
@@ -169,6 +277,8 @@ export function AdminDashboardScreen({ navigation }: Props) {
 }
 
 const styles = StyleSheet.create({
+  currency: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md },
+  currencyChoice: { width: 140 },
   screen: {
     flex: 1,
     backgroundColor: adminDashboardTheme.screenBackground,

@@ -7,6 +7,7 @@ import {
   type SellerBookingEvent,
 } from '../../../services/api/serviceBookingApi';
 import { getSellerOrdersPage } from '../api/sellerOrdersApi';
+import { orderScopeParams, type OrderScope } from '../../../orders/utils/orderScope';
 import type { OrderCounts } from '../../../orders/utils/orderList';
 import type {
   GetSellerOrdersParams,
@@ -18,8 +19,9 @@ import { getSellerServiceLines } from '../utils/sellerServiceOrder';
 
 const ITEMS_PER_PAGE = 10;
 const SEARCH_DEBOUNCE_MS = 300;
+const ALL_ORDERS: OrderScope = {};
 
-export function useSellerOrders(sellerId?: string, initialFilter: SellerOrderFilter = 'all') {
+export function useSellerOrders(sellerId?: string, initialFilter: SellerOrderFilter = 'all', scope: OrderScope = ALL_ORDERS) {
   const [orders, setOrders] = useState<SellerOrderSummary[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
@@ -77,6 +79,7 @@ export function useSellerOrders(sellerId?: string, initialFilter: SellerOrderFil
           limit: ITEMS_PER_PAGE,
           summary: 1,
           search: searchTerm || undefined,
+          ...orderScopeParams(scope),
           ...(filter === 'appointments'
             ? { appointments: 1, event: eventKey || undefined }
             : { group: filter === 'all' ? undefined : filter }),
@@ -124,7 +127,7 @@ export function useSellerOrders(sellerId?: string, initialFilter: SellerOrderFil
         }
       }
     },
-    [eventKey, filter, searchTerm, sellerId],
+    [eventKey, filter, scope, searchTerm, sellerId],
   );
 
   const loadEvents = useCallback(async () => {

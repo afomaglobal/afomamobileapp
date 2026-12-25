@@ -5,6 +5,7 @@ import { colors } from '../../design-system';
 import { StackHeaderBackButton } from './StackHeaderBackButton';
 import { AccountDetailsScreen } from '../../features/account/screens/AccountDetailsScreen';
 import { AddressBookScreen } from '../../features/account/screens/AddressBookScreen';
+import { AffiliateDashboardScreen } from '../../features/affiliate/screens/AffiliateDashboardScreen';
 import { AffiliateLinksScreen } from '../../features/affiliate/screens/AffiliateLinksScreen';
 import { AffiliateSellersScreen } from '../../features/affiliate/screens/AffiliateSellersScreen';
 import { ReferralEarningsScreen } from '../../features/account/screens/ReferralEarningsScreen';
@@ -101,6 +102,7 @@ export function ShoppingNavigator() {
         component={AddressBookScreen}
         options={{ title: 'Delivery Addresses' }}
       />
+      <Stack.Screen name="AffiliateDashboard" component={AffiliateDashboardScreen} options={{ title: 'Dashboard' }} />
       <Stack.Screen name="AffiliateLinks" component={AffiliateLinksScreen} options={{ title: 'My Links' }} />
       <Stack.Screen name="AffiliateSellers" component={AffiliateSellersScreen} options={{ title: 'My Sellers' }} />
       <Stack.Screen
