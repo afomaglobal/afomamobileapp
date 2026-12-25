@@ -23,6 +23,7 @@ import {
   getOrderCurrency,
 } from '../utils/orderPricing';
 import { addressLines, buyerName, isParcel, itemState, paymentText, shopNameOf, shopsOf, type PageOrder } from '../utils/orderProgress';
+import { DeliveryStateSection } from './DeliveryCheckSection';
 import { AddressCard, ButtonRow, ContactLine, InfoCard, ItemsCard, MoneyRows, OrderButton, OrderTitle, ProgressCard, type ItemView } from './OrderCards';
 import { OrderStatusSheet, type StatusChange } from './OrderStatusSheet';
 import { ShipmentButtons } from './ShipmentButtons';
@@ -161,7 +162,8 @@ export function ManageOrder({ order, admin = false, onChanged, onContactBuyer, n
         </ButtonRow>
       </OrderTitle>
       {notice}
-      <ProgressCard progress={manageProgress(order, admin)} />
+      <ProgressCard order={order} progress={manageProgress(order, admin)} />
+      <DeliveryStateSection order={order} orderId={order._id ?? ''} onSettled={admin ? onChanged : undefined} />
       {shops.map((shop) => (
         <ItemsCard
           key={shop.id}

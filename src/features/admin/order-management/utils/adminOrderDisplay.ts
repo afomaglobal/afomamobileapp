@@ -11,8 +11,6 @@ export const ADMIN_ORDER_STATUS_FILTERS = [
   { label: 'Shipped', value: 'Shipped' as const },
   { label: 'Delivered', value: 'Delivered' as const },
   { label: 'Cancelled', value: 'Cancelled' as const },
-  { label: 'On hold', value: 'OnHold' as const },
-  { label: 'Abandoned', value: 'Abandoned' as const },
   { label: 'Returned', value: 'Returned' as const },
 ];
 

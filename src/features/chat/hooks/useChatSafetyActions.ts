@@ -10,7 +10,7 @@ import {
 } from '../api/chatModerationApi';
 import type { ChatActionSheetOption, ChatActionSheetProps } from '../components/ChatActionSheet';
 
-export const CHAT_SUPPORT_EMAIL = 'contact@afoma.io';
+export const CHAT_SUPPORT_EMAIL = 'support@afoma.io';
 
 const REPORT_REASON_LABELS: Record<ChatReportReason, string> = {
   harassment: 'Harassment or bullying',

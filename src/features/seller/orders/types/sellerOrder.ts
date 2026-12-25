@@ -1,5 +1,5 @@
 import type { CartLineItem } from '../../../../services/types/cart';
-import type { OrderBillingAddress, OrderUserInfo } from '../../../../services/types/order';
+import type { OrderBillingAddress, OrderDelivery, OrderUserInfo } from '../../../../services/types/order';
 import type { OrderCounts, OrderFilter, OrderGroup } from '../../../orders/utils/orderList';
 
 export type SellerOrderFilter = OrderFilter | 'appointments';
@@ -22,6 +22,7 @@ export interface SellerOrderSummary {
   createdAt?: string;
   userInfo?: OrderUserInfo;
   cart?: CartLineItem[];
+  deliveries?: OrderDelivery[];
   currency?: string;
   conversionRate?: number | string;
 }

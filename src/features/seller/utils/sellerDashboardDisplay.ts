@@ -1,3 +1,4 @@
+import { formatOrderStatus } from '../../orders/utils/orderStatus';
 import { formatCustomerName, formatOrderDate, formatOrderDisplayId } from '../../orders/utils/orderDisplay';
 import type { AdminProductStatusChipTone } from '../../admin/product-management/components/AdminProductStatusChip';
 import type { SellerDashboardOrder } from '../dashboard/types';
@@ -34,24 +35,7 @@ export function hasPendingPayoutAmount(amount?: number | string | null): boolean
 
 /** Web parity for seller dashboard order status labels. */
 export function formatSellerDashboardOrderStatus(status?: string): string {
-  const normalized = status?.trim();
-  if (!normalized) {
-    return '—';
-  }
-
-  if (normalized === 'OutforDelivery') {
-    return 'Out for Delivery';
-  }
-
-  if (normalized === 'Cancelled') {
-    return 'Cancel Order';
-  }
-
-  if (normalized === 'OnHold') {
-    return 'On Hold';
-  }
-
-  return normalized;
+  return formatOrderStatus(status);
 }
 
 export function resolveSellerDashboardOrderStatusTone(status?: string): AdminProductStatusChipTone {

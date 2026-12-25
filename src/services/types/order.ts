@@ -5,7 +5,28 @@ import type { CartLineItem } from './cart';
  * Order types from customer my-orders flows.
  * TODO: Verify full order document and line item schema.
  */
-export interface OrderSummary {
+export type DeliveryProblemReason = 'not_received' | 'wrong_item' | 'damaged' | 'other';
+
+/** Did a shipped product arrive? Set by the server. */
+export interface OrderDelivery {
+  productId: string;
+  state: 'waiting' | 'received' | 'closed' | 'problem';
+  dispatchedAt?: string;
+  askAt?: string;
+  askedAt?: string;
+  closeAt?: string;
+  endedAt?: string;
+  by?: 'buyer' | 'courier' | 'admin' | 'system';
+  problem?: { reason?: DeliveryProblemReason; message?: string };
+}
+
+/** Who set the status (buyer, seller, admin, courier or system), and when. */
+export interface StatusChange {
+  statusBy?: string;
+  statusAt?: string;
+}
+
+export interface OrderSummary extends StatusChange {
   _id?: string;
   orderNumber?: string;
   status?: string;
@@ -20,6 +41,7 @@ export interface OrderSummary {
   serviceFees?: number | string;
   /** Present on GET /orders/getOrders/ByUserId/{userId} list responses. */
   cart?: CartLineItem[];
+  deliveries?: OrderDelivery[];
   /** With `summary`: which filter the order is under. */
   stage?: OrderGroup | null;
 }

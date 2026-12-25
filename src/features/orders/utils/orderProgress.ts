@@ -18,7 +18,6 @@ export type PageOrder = OrderDetail & {
 export type ItemStateKey =
   | 'pending'
   | 'processing'
-  | 'onHold'
   | 'delayed'
   | 'shipped'
   | 'delivered'
@@ -32,7 +31,6 @@ export type ItemStateKey =
 const STATES: Record<ItemStateKey, { label: string; tone: ListCardTone; step?: number }> = {
   pending: { label: 'Pending', tone: 'warning', step: 0 },
   processing: { label: 'Processing', tone: 'warning', step: 1 },
-  onHold: { label: 'On Hold', tone: 'warning', step: 1 },
   delayed: { label: 'Delayed', tone: 'danger', step: 1 },
   shipped: { label: 'Shipped', tone: 'warning', step: 2 },
   delivered: { label: 'Delivered', tone: 'success', step: 3 },
@@ -47,7 +45,7 @@ const STATES: Record<ItemStateKey, { label: string; tone: ListCardTone; step?: n
 // Sellers, admins and the courier tracking save different words for the same thing.
 const WORDS: Record<string, ItemStateKey | undefined> = {
   Processing: 'processing',
-  OnHold: 'onHold',
+  OnHold: 'processing',
   Delayed: 'delayed',
   Shipped: 'shipped',
   Dispatched: 'shipped',
@@ -111,7 +109,6 @@ const dayOf = (value?: string) => {
 const NOTES: Record<ItemStateKey, string> = {
   pending: "We've passed your order to the shop.",
   processing: 'The shop is getting your order ready.',
-  onHold: 'The shop has put your order on hold.',
   delayed: 'Your order is delayed.',
   shipped: 'Your order is on its way.',
   delivered: 'Your order has arrived.',

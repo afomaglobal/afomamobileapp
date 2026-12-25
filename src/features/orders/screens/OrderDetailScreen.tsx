@@ -27,6 +27,7 @@ import {
   ProgressCard,
   type ItemView,
 } from '../components/OrderCards';
+import { DeliveryCheckSection } from '../components/DeliveryCheckSection';
 import { ReviewSheet } from '../components/ReviewSheet';
 import { useCancelOrder } from '../hooks/useCancelOrder';
 import { useOrderDetail } from '../hooks/useOrderDetail';
@@ -168,7 +169,8 @@ export function OrderDetailScreen({ route, navigation }: Props) {
               ) : null}
             </ButtonRow>
           </OrderTitle>
-          <ProgressCard progress={orderProgress(shown)} />
+          <ProgressCard order={shown} progress={orderProgress(shown)} />
+          <DeliveryCheckSection order={shown} orderId={orderId} onChanged={() => void refresh()} />
           {shopsOf(shown).map((shop) => (
             <ItemsCard
               key={shop.id}

@@ -560,7 +560,7 @@ function ChatThreadContent({ route, navigation }: Props) {
             <AppText variant="caption" style={styles.blockedText}>
               {blockedByMe
                 ? 'You blocked this user, so neither of you can send new messages. The conversation is kept, and you can still report messages.'
-                : 'You can’t reply to this conversation. The messages are kept, and you can still report them or email contact@afoma.io for help.'}
+                : 'You can’t reply to this conversation. The messages are kept, and you can still report them or email support@afoma.io for help.'}
             </AppText>
             {blockedByMe ? (
               <Pressable

@@ -16,8 +16,10 @@ import {
   ServiceAppointmentDetails,
   type ServiceAppointmentDetailsProps,
 } from '../../services/components/ServiceAppointmentDetails';
+import { DELIVERY_CLOSED_LABEL, closedWithoutAnswer } from '../utils/deliveryCheck';
 import { formatOrderDateShort, formatOrderDisplayId } from '../utils/orderDisplay';
 import { deliveryOf, itemState, type OrderProgress, type PageOrder } from '../utils/orderProgress';
+import { getChangedBy } from '../utils/orderStatus';
 
 /**
  * The pieces every order screen is made of: the buyer's, the seller's and the admin's. The website has
@@ -145,15 +147,18 @@ export function OrderTitle({
 
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
 
-export function ProgressCard({ progress: { title, note, steps } }: { progress: OrderProgress }) {
+export function ProgressCard({ order, progress: { title, note, steps } }: { order: PageOrder; progress: OrderProgress }) {
+  const closed = closedWithoutAnswer(order);
+  const by = getChangedBy(order);
   const next = steps ? steps.findIndex((step) => !step.done) : -1;
   return (
     <View style={styles.card}>
       <View>
         <AppText variant="h3" accessibilityRole="header">
-          {title}
+          {closed ? DELIVERY_CLOSED_LABEL : title}
         </AppText>
-        <AppText variant="bodySmall">{note}</AppText>
+        {closed ? null : <AppText variant="bodySmall">{note}</AppText>}
+        {by ? <AppText variant="bodySmall">{by}</AppText> : null}
       </View>
       {steps ? (
         <View style={styles.steps}>
@@ -242,6 +247,7 @@ function Item({
   const photo = (typeof chosen === 'string' ? chosen : chosen?.imageUrl) || (product && getProductImageUrl(product));
   const options = (line.selectedVariations ?? []).map((v) => v.attributeValue).filter(Boolean).join(', ');
   const { label, tone } = itemState(line, order);
+  const by = getChangedBy(product);
   return (
     <View style={styles.item}>
       <View style={styles.itemRow}>
@@ -271,7 +277,10 @@ function Item({
       </View>
       <ServiceAppointmentDetails line={line} {...appointment} />
       <View style={styles.itemFoot}>
-        <ListStatus label={label} tone={tone} />
+        <View style={styles.shrink}>
+          <ListStatus label={label} tone={tone} />
+          {by ? <AppText variant="caption">{by}</AppText> : null}
+        </View>
         <View style={styles.amounts}>
           <AppText variant="bodyMedium" style={styles.strong}>
             {total}

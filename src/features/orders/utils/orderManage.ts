@@ -15,7 +15,6 @@ import {
 const NOTES: Record<ItemStateKey, string> = {
   pending: 'New order. Get the items ready.',
   processing: 'Get the items ready and hand them to the courier.',
-  onHold: 'This order is on hold.',
   delayed: 'This order is delayed.',
   shipped: 'On its way to the buyer.',
   delivered: 'The buyer has the order.',
@@ -63,25 +62,24 @@ export interface StatusChoice {
 }
 
 const ITEM_CHOICES: Array<Omit<StatusChoice, 'products'> & { to: ItemStateKey; adminOnly?: boolean }> = [
+  { value: 'Pending', label: 'Pending', hint: 'Not started yet', to: 'pending', adminOnly: true },
   { value: 'Processing', label: 'Processing', hint: "It's being prepared", to: 'processing' },
   { value: 'Dispatch', label: 'Shipped', hint: 'Handed to the courier', to: 'shipped' },
-  { value: 'Delivered', label: 'Delivered', hint: 'The buyer has everything', to: 'delivered', whole: true, adminOnly: true },
-  { value: 'Returned', label: 'Returned', hint: 'The buyer sent it back', to: 'returned', ask: true },
+  { value: 'Delivered', label: 'Delivered', hint: 'The buyer has everything', to: 'delivered', adminOnly: true },
+  { value: 'Returned', label: 'Returned', hint: 'The buyer sent it back', to: 'returned', ask: true, adminOnly: true },
   { value: 'Cancelled', label: 'Cancelled', hint: "It won't be sent", to: 'cancelled', ask: true },
 ];
+/** Once it is sent or ended, only an admin can still change it. */
 const SELLER_NEXT: Partial<Record<ItemStateKey, ItemStateKey[]>> = {
   pending: ['processing', 'shipped', 'cancelled'],
   processing: ['shipped', 'cancelled'],
-  onHold: ['processing', 'shipped', 'cancelled'],
   delayed: ['processing', 'shipped', 'cancelled'],
-  shipped: ['returned'],
-  delivered: ['returned'],
 };
 
 function canGet(choice: (typeof ITEM_CHOICES)[number], line: CartLineItem, order: PageOrder, admin: boolean) {
   if (!isParcel(line)) return false;
   const { key } = itemState(line, order);
-  if (choice.to === key || (choice.whole && (key === 'cancelled' || key === 'returned'))) return false;
+  if (choice.to === key) return false;
   return admin || (!choice.adminOnly && Boolean(SELLER_NEXT[key]?.includes(choice.to)));
 }
 
@@ -112,9 +110,12 @@ function wholeChoices(order: PageOrder, admin: boolean): StatusChoice[] {
 export function statusChoices(order: PageOrder, lines: CartLineItem[], admin = false): StatusChoice[] {
   const whole = wholeChoices(order, admin);
   if (whole.length) return whole;
+  // Changing several together leaves cancelled and returned ones alone, unless nothing else is left.
+  const live = liveLines(order, lines);
+  const chosen = live.length ? live : lines;
   return ITEM_CHOICES.map((choice) => {
     const products = new Map<string, { id: string; name: string }>();
-    for (const line of lines) {
+    for (const line of chosen) {
       const id = line.productData?._id;
       if (id && canGet(choice, line, order, admin)) {
         products.set(String(id), { id: String(id), name: line.productData?.productName ?? 'Item' });
@@ -134,7 +135,7 @@ export function nextStep(order: PageOrder, admin = false): { value: string; labe
   }
   const keys = lines.filter(isParcel).map((line) => itemState(line, order).key);
   if (keys.includes('pending')) return { value: 'Processing', label: 'Start Processing' };
-  if (keys.some((key) => key === 'processing' || key === 'onHold' || key === 'delayed')) {
+  if (keys.some((key) => key === 'processing' || key === 'delayed')) {
     return { value: 'Dispatch', label: 'Mark as Shipped' };
   }
   return admin && keys.includes('shipped') ? { value: 'Delivered', label: 'Mark as Delivered' } : null;
@@ -158,8 +159,8 @@ export function askText(choice: StatusChoice, count: number, admin = false) {
 }
 
 /** Items that still count: not cancelled or returned. */
-export const liveLines = (order: PageOrder) =>
-  (order.cart ?? []).filter((line) => itemState(line, order).step !== undefined);
+export const liveLines = (order: PageOrder, lines: CartLineItem[] = order.cart ?? []) =>
+  lines.filter((line) => itemState(line, order).step !== undefined);
 
 export interface Shipment {
   /** file: the label came with the booking. afoma: AFOMA's own delivery. */

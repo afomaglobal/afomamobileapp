@@ -56,7 +56,7 @@ type AccountMenuItem = {
   loading?: boolean;
 };
 
-const SUPPORT_EMAIL = 'contact@afoma.io';
+const SUPPORT_EMAIL = 'support@afoma.io';
 
 /** Opens Mail; when no mail app or account is set up, shows the address with a Copy button instead. */
 async function openSupportEmail(): Promise<void> {

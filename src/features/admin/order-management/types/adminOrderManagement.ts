@@ -1,5 +1,5 @@
 import type { CartLineItem } from '../../../../services/types/cart';
-import type { OrderBillingAddress, OrderDetail, OrderUserInfo } from '../../../../services/types/order';
+import type { OrderBillingAddress, OrderDelivery, OrderDetail, OrderUserInfo, StatusChange } from '../../../../services/types/order';
 import type { OrderCounts, OrderGroup } from '../../../orders/utils/orderList';
 import type { OrderScope } from '../../../orders/utils/orderScope';
 import type { UnbookedShipment } from '../utils/adminShipmentProblem';
@@ -11,11 +11,9 @@ export type AdminOrderStatusFilter =
   | 'Shipped'
   | 'Delivered'
   | 'Cancelled'
-  | 'OnHold'
-  | 'Abandoned'
   | 'Returned';
 
-export interface AdminOrderListItem {
+export interface AdminOrderListItem extends StatusChange {
   _id?: string;
   orderNumber?: string;
   status?: string;
@@ -25,6 +23,7 @@ export interface AdminOrderListItem {
   createdAt?: string;
   userInfo?: OrderUserInfo;
   cart?: CartLineItem[];
+  deliveries?: OrderDelivery[];
   currency?: string;
   conversionRate?: number | string;
   subTotal?: number | string;

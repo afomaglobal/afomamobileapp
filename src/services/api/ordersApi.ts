@@ -4,6 +4,7 @@ import type {
   CreateCheckoutOrderRequest,
   CreateCheckoutOrderResponse,
   CustomerOrdersListResponse,
+  DeliveryProblemReason,
   OrderDetail,
 } from '../types/order';
 import type { OrderReceipt } from '../types/orderReceipt';
@@ -115,6 +116,29 @@ export function extractCaptureOrderDetails(
 /** GET /orders/{orderId} — requires Bearer token (via api client interceptor) */
 export async function getOrderById(orderId: string): Promise<OrderDetail> {
   return apiGet<OrderDetail>(`/orders/${encodeURIComponent(orderId)}`, undefined, 'Failed to load order');
+}
+
+/** POST /orders/{orderId}/delivery/received — the buyer has these items; an admin settles a problem. */
+export async function confirmDelivery(orderId: string, productIds: string[]): Promise<void> {
+  await apiPost(
+    `/orders/${encodeURIComponent(orderId)}/delivery/received`,
+    { productIds },
+    undefined,
+    "We couldn't save your answer. Please try again.",
+  );
+}
+
+/** POST /orders/{orderId}/delivery/problem */
+export async function reportDeliveryProblem(
+  orderId: string,
+  body: { productIds: string[]; reason: DeliveryProblemReason; message?: string },
+): Promise<void> {
+  await apiPost(
+    `/orders/${encodeURIComponent(orderId)}/delivery/problem`,
+    body,
+    undefined,
+    "We couldn't save your answer. Please try again.",
+  );
 }
 
 /** GET /orders/{orderId}/receipt — the buyer's own paid order only. */

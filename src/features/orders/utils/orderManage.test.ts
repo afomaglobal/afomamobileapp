@@ -28,10 +28,13 @@ describe('what a seller or an admin can do with an order', () => {
     const of = (status: string, admin = false) => names(orderOf('Processing', [item('a', status)]), admin);
     assert.deepEqual(names(orderOf('Pending', [item('a')])), ['Processing', 'Shipped', 'Cancelled']);
     assert.deepEqual(of('Pending'), ['Shipped', 'Cancelled']); // the order says processing
-    assert.deepEqual(of('Dispatch'), ['Returned']);
-    assert.deepEqual(of('Cancelled'), []);
-    assert.deepEqual(of('Dispatch', true), ['Processing', 'Delivered', 'Returned', 'Cancelled']);
-    assert.deepEqual(of('Cancelled', true), ['Processing', 'Shipped', 'Returned']);
+    for (const status of ['Dispatch', 'Delivered', 'Cancelled', 'Returned']) assert.deepEqual(of(status), [], status);
+    assert.deepEqual(of('Dispatch', true), ['Pending', 'Processing', 'Delivered', 'Returned', 'Cancelled']);
+    assert.deepEqual(of('Cancelled', true), ['Pending', 'Processing', 'Shipped', 'Delivered', 'Returned']);
+    assert.equal(itemState(item('a', 'OnHold'), orderOf('Processing', [item('a', 'OnHold')])).label, 'Processing');
+    // A cancelled item isn't opened along with the others.
+    const part = orderOf('Shipped', [item('a', 'Dispatch'), item('b', 'Cancelled')]);
+    assert.ok(statusChoices(part, part.cart!, true).every((choice) => choice.products.map((product) => product.id).join() === 'a'));
   });
 
   it('bookings and files have one status for the whole order', () => {

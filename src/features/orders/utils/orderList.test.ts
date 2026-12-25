@@ -18,7 +18,7 @@ describe('order lists', () => {
   });
   it("the status is the order's own, unless only a part of it was cancelled", () => {
     const label = (status: string, stage?: OrderGroup | null) => orderStatus({ status, stage }).label;
-    assert.deepEqual([label('OnHold', 'processing'), label('Returned', 'closed'), label('Shipped')], ['On Hold', 'Returned', 'Shipped']);
+    assert.deepEqual([label('OnHold', 'processing'), label('Returned', 'closed'), label('Shipped')], ['Processing', 'Returned', 'Shipped']);
     assert.deepEqual([label('Cancelled', 'pending'), label('Processing', 'closed'), label('Odd', null), label('')], ['Pending', 'Cancelled', 'Odd', '—']);
   });
   it('says what was bought and from whom', () => {

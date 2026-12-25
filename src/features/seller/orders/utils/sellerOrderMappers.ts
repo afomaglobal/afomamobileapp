@@ -1,4 +1,5 @@
 import type { CartLineItem } from '../../../../services/types/cart';
+import { formatOrderStatus } from '../../../orders/utils/orderStatus';
 import type { SellerOrderDetail, SellerOrderSummary } from '../types/sellerOrder';
 
 export function getSellerOrderLineItems(order: SellerOrderSummary | SellerOrderDetail): CartLineItem[] {
@@ -28,30 +29,7 @@ export function getSellerOrderCarrierLabel(order: SellerOrderSummary | SellerOrd
 }
 
 /** Display label for order-level status (distinct from line fulfillment). */
-export function formatSellerOrderStatus(status?: string): string {
-  const normalized = status?.trim();
-  if (!normalized) {
-    return '—';
-  }
-
-  if (normalized === 'OutforDelivery') {
-    return 'Out for Delivery';
-  }
-
-  if (normalized === 'Cancelled' || normalized === 'Cancel order') {
-    return 'Cancelled';
-  }
-
-  if (normalized === 'OnHold') {
-    return 'On Hold';
-  }
-
-  if (normalized === 'Dispatch') {
-    return 'Dispatched';
-  }
-
-  return normalized;
-}
+export const formatSellerOrderStatus = formatOrderStatus;
 
 export function orderStatusBadgeVariant(
   status?: string,

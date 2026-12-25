@@ -112,6 +112,9 @@ export interface Product {
   description?: string;
   productStatus?: string;
   shippingStatus?: string;
+  /** Who set the shipping status in an order, and when. */
+  statusBy?: string;
+  statusAt?: string;
   status?: number;
   productType?: 'Standard' | 'Customizable' | 'Downloadable' | 'Service' | string;
   serviceDetails?: ServiceDetailsRef;

@@ -1,8 +1,10 @@
 import type { ListCardTone } from '../../../components/list/ListCard';
 import type { CartLineItem } from '../../../services/types/cart';
-import type { OrderUserInfo } from '../../../services/types/order';
+import type { OrderDelivery, OrderUserInfo } from '../../../services/types/order';
 import { placedText } from '../../dashboard/dashboardFigures';
 import { getProductDisplayName, getProductImageUrl } from '../../products/utils/productDisplay';
+import { DELIVERY_CLOSED_LABEL, closedWithoutAnswer } from './deliveryCheck';
+import { formatOrderStatus } from './orderStatus';
 
 /**
  * Order lists of admins and sellers. Same filters and words as the website (lib/orderList.js);
@@ -15,10 +17,11 @@ export type OrderCounts = Partial<Record<OrderFilter | 'appointments', number>>;
 /** What the lists read of an order. */
 export interface ListedOrder {
   status?: string;
-  /** Where the order is; for a seller, their own items. Cancelling one item marks the whole order cancelled. */
+  /** Where the order is; for a seller, their own items. In older orders one cancelled item marks the whole order. */
   stage?: OrderGroup | null;
   userInfo?: OrderUserInfo;
   cart?: CartLineItem[];
+  deliveries?: OrderDelivery[];
 }
 
 const GROUPS: Array<{ value: OrderGroup; label: string; tone: ListCardTone; alert?: boolean; need?: string; statuses: string[] }> = [
@@ -33,12 +36,6 @@ const GROUPS: Array<{ value: OrderGroup; label: string; tone: ListCardTone; aler
     statuses: ['Cancelled', 'Cancel order', 'Rejected', 'Abandoned', 'Returned'],
   },
 ];
-const STATUS_LABEL: Record<string, string> = {
-  OnHold: 'On Hold',
-  Dispatch: 'Dispatched',
-  OutforDelivery: 'Out for Delivery',
-  'Cancel order': 'Cancelled',
-};
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const QUIET = ['Abandoned', 'Returned'];
 
@@ -47,15 +44,18 @@ export const orderFilters = (counts?: OrderCounts): Array<{ value: OrderFilter; 
   ...GROUPS.map(({ value, label, alert, need }) => ({ value, label, alert, need, count: counts?.[value] })),
 ];
 
-export function orderStatus({ status = '', stage }: ListedOrder): { label: string; tone: ListCardTone } {
+export function orderStatus({ status = '', stage, deliveries }: ListedOrder): { label: string; tone: ListCardTone } {
   const group = GROUPS.find((g) => (stage ? g.value === stage : g.statuses.includes(status)));
   if (!group) {
-    return { label: STATUS_LABEL[status] || status || '—', tone: 'neutral' };
+    return { label: formatOrderStatus(status), tone: 'neutral' };
   }
   if (!group.statuses.includes(status)) {
     return { label: group.value === 'closed' ? 'Cancelled' : group.label, tone: group.tone };
   }
-  return { label: STATUS_LABEL[status] || status, tone: QUIET.includes(status) ? 'neutral' : group.tone };
+  if (closedWithoutAnswer({ status, deliveries })) {
+    return { label: DELIVERY_CLOSED_LABEL, tone: group.tone };
+  }
+  return { label: formatOrderStatus(status), tone: QUIET.includes(status) ? 'neutral' : group.tone };
 }
 
 const plural = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
