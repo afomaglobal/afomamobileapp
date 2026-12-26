@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 
 test('an affiliate application goes to the server as filled in', async () => {
-  const application = { firstName: 'Ngozi', lastName: 'Eze', email: 'ngozi@x.test', phone: '+2348031234567', userRole: 'affiliate' as const, country: 'Nigeria', countryCode: 'NG' };
+  const application = { firstName: 'Ngozi', lastName: 'Eze', email: 'ngozi@x.test', userRole: 'affiliate' as const, country: 'Nigeria', countryCode: 'NG' };
   await registerAffiliate(application);
   assert.deepEqual(sent, [['post', '/users', application]]);
 });

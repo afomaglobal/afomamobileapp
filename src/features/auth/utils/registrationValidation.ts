@@ -4,7 +4,6 @@ import type {
   RegistrationFormValues,
 } from '../types/registration';
 import { MIN_PASSWORD, PASSWORD_TOO_SHORT } from '../../../constants/auth';
-import { completePhone } from '../../../utils/phoneNumber';
 import { isValidEmail } from './validation';
 
 const NAME_PATTERN = /^[a-zA-Z\s]+$/;
@@ -37,21 +36,14 @@ export function validateRegistrationForm(
     errors.password = PASSWORD_TOO_SHORT;
   }
 
-  // Mailing address is not required at sign-up (App Store 5.1.1(v)); collected at checkout or in account settings.
+  // No phone or mailing address at sign-up (App Store 5.1.1(v)); asked at checkout or in account settings.
   // Affiliates: the country decides the currency they are paid in.
   if (accountType !== 'buyer' && !values.country.trim()) {
     errors.country = 'Required';
   }
 
-  if (accountType === 'affiliate') {
-    if (!values.phone.trim()) {
-      errors.phone = 'Required';
-    } else if (!completePhone(values.phone, values.countryCode || values.country)) {
-      errors.phone = 'Enter a complete WhatsApp number';
-    }
-    if (!values.adult) {
-      errors.adult = 'You must be 18 or older to become an affiliate';
-    }
+  if (accountType === 'affiliate' && !values.adult) {
+    errors.adult = 'You must be 18 or older to become an affiliate';
   }
 
   if (!values.agree) {

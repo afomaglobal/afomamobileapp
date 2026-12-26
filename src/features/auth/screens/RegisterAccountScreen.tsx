@@ -3,7 +3,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import { CountryStateFields } from '../../../components/forms';
-import { PhoneField } from '../../../components/forms/PhoneField';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppInput } from '../../../components/ui/AppInput';
 import { AppText } from '../../../components/ui/AppText';
@@ -21,7 +20,7 @@ import { loadAffiliateForSignUp, lookUpAffiliate } from '../../affiliate/utils/a
 import { AuthErrorText } from '../components/AuthForm';
 import { AuthFlowScreen } from '../components/AuthFlowScreen';
 import { RegistrationAgreeField } from '../components/RegistrationAgreeField';
-import { RegistrationReferralFields } from '../components/RegistrationReferralFields';
+import { AffiliateCodeField } from '../components/AffiliateCodeField';
 import {
   createEmptyRegistrationFormValues,
   type RegistrationFormErrors,
@@ -33,7 +32,6 @@ import { useAuth } from '../hooks/useAuth';
 import { completeAuthNavigation } from '../utils/authNavigation';
 import { otherEmail } from '../utils/providerAnswer';
 import { validateRegistrationForm } from '../utils/registrationValidation';
-import { completePhone } from '../../../utils/phoneNumber';
 
 const CODE_UNKNOWN = 'No affiliate has this code. Check it, or leave it empty.';
 
@@ -163,12 +161,7 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
           userRole: 'seller',
           status: 'Approved',
           countryCode: values.countryCode,
-          ...(values.referralSource.trim() ? { referral_source: values.referralSource.trim() } : {}),
           ...(values.affiliateCode.trim() ? { affiliateCode: values.affiliateCode.trim() } : {}),
-          ...(values.socialMedia.trim() ? { social_media: values.socialMedia.trim() } : {}),
-          ...(values.socialMediaHandle.trim()
-            ? { social_media_handle: values.socialMediaHandle.trim() }
-            : {}),
           ...(values.state.trim() ? { state: values.state.trim() } : {}),
           ...(values.stateCode.trim() ? { stateCode: values.stateCode.trim() } : {}),
           ...(values.city.trim() ? { city: values.city.trim() } : {}),
@@ -185,15 +178,9 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
           lastName: values.lastName.trim(),
           email: values.email.trim().toLowerCase(),
           ...(values.password ? { password: values.password } : {}),
-          phone: completePhone(values.phone, values.countryCode || values.country),
           userRole: 'affiliate',
           country: values.country,
           countryCode: values.countryCode,
-          ...(values.referralSource.trim() ? { referral_source: values.referralSource.trim() } : {}),
-          ...(values.socialMedia.trim() ? { social_media: values.socialMedia.trim() } : {}),
-          ...(values.socialMediaHandle.trim()
-            ? { social_media_handle: values.socialMediaHandle.trim() }
-            : {}),
         });
       } else {
         const response = await registerBuyer({
@@ -202,8 +189,6 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
           email: values.email.trim().toLowerCase(),
           ...(values.password ? { password: values.password } : {}),
           userRole: 'customer',
-          ...(values.referralSource.trim() ? { referral_source: values.referralSource.trim() } : {}),
-          ...(values.socialMedia.trim() ? { social_media: values.socialMedia.trim() } : {}),
         });
 
         const message =
@@ -325,30 +310,16 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         />
       ) : null}
 
-      {isAffiliate ? (
-        <PhoneField
-          label="WhatsApp number *"
-          value={values.phone}
-          onChange={(phone) => handleChange('phone', phone)}
-          country={values.countryCode || values.country}
-          error={fieldErrors.phone}
+      {isSeller ? (
+        <AffiliateCodeField
+          value={values.affiliateCode}
+          onChange={(next) => handleChange('affiliateCode', next)}
+          onBlur={() => void checkAffiliateCode()}
+          error={fieldErrors.affiliateCode}
+          invitedBy={invitedBy}
           disabled={loading}
         />
       ) : null}
-
-      {/* Affiliates: these optional questions are hidden for now, same as web. */}
-      {isAffiliate ? null : (
-        <RegistrationReferralFields
-          values={values}
-          errors={fieldErrors}
-          onChange={handleChange}
-          disabled={loading}
-          showSocialFields={isSeller}
-          askAffiliate={isSeller}
-          invitedBy={invitedBy}
-          onAffiliateCodeBlur={() => void checkAffiliateCode()}
-        />
-      )}
 
       {isSeller ? (
         <View style={styles.trialNote}>
