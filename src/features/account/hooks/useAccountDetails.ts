@@ -124,9 +124,13 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
     }
   }, [accessToken, authUserId, cachedUser, refreshSession]);
 
+  // Not again for a renewed session of the same person (a password change): that would undo what they typed.
+  const loadRef = useRef(loadProfile);
+  loadRef.current = loadProfile;
+  const hasSession = Boolean(accessToken);
   useEffect(() => {
-    void loadProfile();
-  }, [loadProfile]);
+    void loadRef.current();
+  }, [authUserId, hasSession]);
 
   const updateField = useCallback((field: AccountDetailsFormField, nextValue: string) => {
     setValues((current) => setAddressField(current, field, nextValue));

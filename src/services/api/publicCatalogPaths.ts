@@ -54,11 +54,12 @@ const PUBLIC_POST_PATHS = new Set([
   '/users/apple',
   '/users/verify-otp',
   '/users/send-otp-toEmail',
-  '/users/forgot-password',
+  '/users/password/sign-in',
+  '/users/password/forgot',
+  '/users/password/reset',
   '/users/verify-recaptcha',
   '/cart/add-cart',
   '/waitlist',
-  '/auth/login',
   '/auth/token',
   '/shipping/getRate',
   '/sellers/sellerByIds',
@@ -72,7 +73,7 @@ export function isPublicPostPath(url: string | undefined): boolean {
   if (PUBLIC_POST_PATHS.has(path)) {
     return true;
   }
-  return path.startsWith('/users/reset-password/') || path.startsWith('/guest-user');
+  return path.startsWith('/guest-user');
 }
 
 export function isPublicApiRequest(method: string, url: string | undefined): boolean {

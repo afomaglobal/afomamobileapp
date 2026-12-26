@@ -4,6 +4,8 @@ export interface RegistrationFormValues {
   firstName: string;
   lastName: string;
   email: string;
+  /** Optional: without one they sign in with an emailed code. */
+  password: string;
   /** Affiliates: their WhatsApp number. */
   phone: string;
   streetAddress: string;
@@ -32,6 +34,7 @@ export function createEmptyRegistrationFormValues(): RegistrationFormValues {
     firstName: '',
     lastName: '',
     email: '',
+    password: '',
     phone: '',
     streetAddress: '',
     city: '',

@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AppInput, type AppInputProps } from '../../../../components/ui/AppInput';
-import { AppText } from '../../../../components/ui/AppText';
-import { colors, spacing } from '../../../../design-system';
+import { AppInput, type AppInputProps } from './AppInput';
+import { AppText } from './AppText';
+import { colors, spacing } from '../../design-system';
 
-export interface AdminPasswordFieldProps extends Omit<AppInputProps, 'secureTextEntry'> {
+export interface PasswordFieldProps extends Omit<AppInputProps, 'secureTextEntry'> {
   label: string;
 }
 
-export function AdminPasswordField({ label, tone = 'default', style, ...inputProps }: AdminPasswordFieldProps) {
+export function PasswordField({ label, tone = 'default', style, ...inputProps }: PasswordFieldProps) {
   const [isVisible, setIsVisible] = useState(false);
 
   return (
@@ -26,6 +26,7 @@ export function AdminPasswordField({ label, tone = 'default', style, ...inputPro
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={isVisible ? 'Hide password' : 'Show password'}
+        hitSlop={spacing.md}
         onPress={() => setIsVisible((current) => !current)}
         style={styles.toggle}
       >

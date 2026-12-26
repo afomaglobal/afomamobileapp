@@ -15,7 +15,11 @@ export type AuthStackParamList = {
     returnTo?: AuthReturnTo;
     /** The Google or Apple account the code connects: a new code must do that too. */
     connecting?: ConnectingAccount;
+    /** The password was right, but this account needs the code as well. */
+    afterPassword?: boolean;
   };
+  Password: { email: string; returnTo?: AuthReturnTo };
+  NewPassword: { email: string; otpToken: string; returnTo?: AuthReturnTo };
   RegisterChoice: { account?: ProviderSignUp; returnTo?: AuthReturnTo } | undefined;
   RegisterAccount: {
     accountType: 'buyer' | 'seller' | 'affiliate';

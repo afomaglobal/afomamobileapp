@@ -10,6 +10,7 @@ export interface RegisterBuyerPayload {
   firstName: string;
   lastName: string;
   email: string;
+  password?: string;
   phone?: string;
   userRole: 'customer';
   referral_source?: string;
@@ -27,6 +28,7 @@ export interface RegisterAffiliatePayload {
   firstName: string;
   lastName: string;
   email: string;
+  password?: string;
   /** Their WhatsApp number. */
   phone?: string;
   userRole: 'affiliate';
@@ -42,6 +44,7 @@ export interface RegisterSellerPayload {
   firstName: string;
   lastName: string;
   email: string;
+  password?: string;
   phone?: string;
   country: string;
   state?: string;

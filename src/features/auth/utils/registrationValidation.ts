@@ -3,6 +3,7 @@ import type {
   RegistrationFormErrors,
   RegistrationFormValues,
 } from '../types/registration';
+import { MIN_PASSWORD, PASSWORD_TOO_SHORT } from '../../../constants/auth';
 import { completePhone } from '../../../utils/phoneNumber';
 import { isValidEmail } from './validation';
 
@@ -30,6 +31,10 @@ export function validateRegistrationForm(
     errors.email = 'Required';
   } else if (!isValidEmail(email)) {
     errors.email = 'Invalid email address';
+  }
+
+  if (values.password && values.password.length < MIN_PASSWORD) {
+    errors.password = PASSWORD_TOO_SHORT;
   }
 
   // Mailing address is not required at sign-up (App Store 5.1.1(v)); collected at checkout or in account settings.

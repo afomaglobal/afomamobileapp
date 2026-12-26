@@ -70,7 +70,7 @@ export function LoginScreen({ navigation, route }: Props) {
   /** They came from Create account to connect a Google or Apple account to the AFOMA account they have. */
   const connecting = route.params?.connecting;
 
-  const { requestOtp, signInWithProvider } = useAuth();
+  const { signInWithProvider } = useAuth();
 
   const insets = useSafeAreaInsets();
 
@@ -184,19 +184,9 @@ export function LoginScreen({ navigation, route }: Props) {
         return;
       }
 
-      const { otpToken } = await requestOtp(trimmedEmail);
-
       await setLastLoginEmail(trimmedEmail);
 
-      navigation.navigate('OtpVerification', {
-
-        email: trimmedEmail,
-
-        otpToken,
-
-        returnTo,
-
-      });
+      navigation.navigate('Password', { email: trimmedEmail, returnTo });
 
     } catch (err) {
 
@@ -314,7 +304,7 @@ export function LoginScreen({ navigation, route }: Props) {
               <AuthErrorText message={error} />
             ) : (
               <AppText variant="bodySmall" color="textSecondary">
-                We&apos;ll email you a 6-digit code. No password needed.
+                {connecting ? "We'll email you a 6-digit code." : 'Next, use your password or get a 6-digit code by email.'}
               </AppText>
             )}
 
@@ -322,7 +312,7 @@ export function LoginScreen({ navigation, route }: Props) {
 
             <AppButton
 
-              label="Sign In"
+              label="Continue"
 
               fullWidth
 

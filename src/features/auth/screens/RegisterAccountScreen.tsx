@@ -7,14 +7,16 @@ import { PhoneField } from '../../../components/forms/PhoneField';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppInput } from '../../../components/ui/AppInput';
 import { AppText } from '../../../components/ui/AppText';
+import { PasswordField } from '../../../components/ui/PasswordField';
 import type { AuthStackParamList } from '../../../app/navigation/types';
-import { ApiError } from '../../../services/api/errors';
+import { ApiError, getErrorMessage } from '../../../services/api/errors';
 import { colors, radius, spacing } from '../../../design-system';
 import {
   registerAffiliate,
   registerBuyer,
   registerSeller,
 } from '../api/registrationApi';
+import { refusal } from '../api/passwordApi';
 import { loadAffiliateForSignUp, lookUpAffiliate } from '../../affiliate/utils/affiliateLink';
 import { AuthErrorText } from '../components/AuthForm';
 import { AuthFlowScreen } from '../components/AuthFlowScreen';
@@ -156,6 +158,7 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
           firstName: values.firstName.trim(),
           lastName: values.lastName.trim(),
           email: values.email.trim().toLowerCase(),
+          ...(values.password ? { password: values.password } : {}),
           country: values.country,
           userRole: 'seller',
           status: 'Approved',
@@ -181,6 +184,7 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
           firstName: values.firstName.trim(),
           lastName: values.lastName.trim(),
           email: values.email.trim().toLowerCase(),
+          ...(values.password ? { password: values.password } : {}),
           phone: completePhone(values.phone, values.countryCode || values.country),
           userRole: 'affiliate',
           country: values.country,
@@ -196,6 +200,7 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
           firstName: values.firstName.trim(),
           lastName: values.lastName.trim(),
           email: values.email.trim().toLowerCase(),
+          ...(values.password ? { password: values.password } : {}),
           userRole: 'customer',
           ...(values.referralSource.trim() ? { referral_source: values.referralSource.trim() } : {}),
           ...(values.socialMedia.trim() ? { social_media: values.socialMedia.trim() } : {}),
@@ -224,6 +229,10 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         return;
       }
 
+      if (refusal(error) === 'PASSWORD_WEAK') {
+        setFieldErrors((current) => ({ ...current, password: getErrorMessage(error) }));
+        return;
+      }
       // The server knows no affiliate with that code.
       if (error instanceof ApiError && /affiliate has this code/i.test(error.message)) {
         setInvitedBy('');
@@ -280,6 +289,19 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         autoCorrect={false}
         editable={!loading}
       />
+      {/* With Google or Apple they need none. */}
+      {account ? null : (
+        <PasswordField
+          label="Password (optional)"
+          value={values.password}
+          onChangeText={(next) => handleChange('password', next)}
+          error={fieldErrors.password}
+          placeholder="At least 8 characters, or leave it empty"
+          textContentType="newPassword"
+          autoComplete="new-password"
+          editable={!loading}
+        />
+      )}
       {isSeller || isAffiliate ? (
         <CountryStateFields
           value={{

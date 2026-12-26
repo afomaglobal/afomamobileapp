@@ -33,8 +33,8 @@ import { isCompleteOtp } from '../utils/otp';
 type Props = NativeStackScreenProps<AuthStackParamList, 'OtpVerification'>;
 
 export function OtpVerificationScreen({ navigation, route }: Props) {
-  const { email, otpToken: initialOtpToken, returnTo, connecting } = route.params;
-  const { requestOtp, verifyOtp, signInWithProvider } = useAuth();
+  const { email, otpToken: initialOtpToken, returnTo, connecting, afterPassword } = route.params;
+  const { requestOtp, verifyOtp, signInWithProvider, signInWithPassword } = useAuth();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const footerInset = useMarketplaceFooterContentInset();
@@ -96,6 +96,13 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
         if (result.kind === 'confirmEmail') {
           setOtpToken(result.otpToken);
         }
+      } else if (afterPassword) {
+        const result = await signInWithPassword(email);
+        if (result.kind === 'signedIn') {
+          completeAuthNavigation(rootNavigation, returnTo);
+          return;
+        }
+        setOtpToken(result.otpToken);
       } else {
         const response = await requestOtp(email);
         setOtpToken(response.otpToken);
@@ -141,7 +148,8 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
           Verification Code
         </AppText>
         <AppText variant="body" color="textSecondary" style={styles.subtitle}>
-          {connecting ? `To connect your ${connecting.provider} account, enter the code once. ` : ''}We have sent the code verification to{' '}
+          {connecting ? `To connect your ${connecting.provider} account, enter the code once. ` : ''}
+          {afterPassword ? 'Your password is right. To finish signing in, enter the code too. ' : ''}We have sent the code verification to{' '}
           <AppText variant="bodyMedium" style={styles.email}>
             {email}
           </AppText>

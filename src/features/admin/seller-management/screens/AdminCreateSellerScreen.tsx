@@ -16,7 +16,7 @@ import { createCountryStateSelection } from '../../../../utils/regionOptions';
 import type { AdminStackParamList } from '../../navigation/adminTypes';
 import { useRequireAdmin } from '../../hooks/useRequireAdmin';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
-import { AdminPasswordField } from '../components/AdminPasswordField';
+import { PasswordField } from '../../../../components/ui/PasswordField';
 import { useAdminCreateSeller } from '../hooks/useAdminCreateSeller';
 import { requestAdminSellerListRefresh } from '../state/adminSellerListRefresh';
 
@@ -97,7 +97,7 @@ export function AdminCreateSellerScreen({ navigation }: Props) {
             keyboardType="email-address"
             autoCapitalize="none"
           />
-          <AdminPasswordField
+          <PasswordField
             tone="surface"
             label="Password *"
             value={values.password}

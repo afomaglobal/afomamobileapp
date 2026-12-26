@@ -24,3 +24,10 @@ test('A seller needs no affiliate code; the server checks one that is given', ()
   const values = { ...empty, firstName: 'Ngozi', lastName: 'Eze', email: 'ngozi@x.test', country: 'Nigeria', agree: true };
   for (const affiliateCode of ['', 'NGOZI']) assert.deepEqual(validateRegistrationForm({ ...values, affiliateCode }, 'seller'), {});
 });
+
+test('A password is optional, with at least 8 characters', () => {
+  const values = { ...empty, firstName: 'Ada', lastName: 'Obi', email: 'ada@x.test', agree: true };
+  assert.deepEqual(validateRegistrationForm(values, 'buyer'), {});
+  assert.deepEqual(validateRegistrationForm({ ...values, password: 'green river lamp' }, 'buyer'), {});
+  assert.deepEqual(Object.keys(validateRegistrationForm({ ...values, password: 'short' }, 'buyer')), ['password']);
+});

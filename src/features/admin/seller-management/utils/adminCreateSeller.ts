@@ -1,3 +1,4 @@
+import { MIN_PASSWORD, PASSWORD_TOO_SHORT } from '../../../../constants/auth';
 import { completePhone, PHONE_ERROR } from '../../../../utils/phoneNumber';
 import { pickGeoFields } from '../../../../utils/geoFields';
 import type {
@@ -7,7 +8,6 @@ import type {
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const ALPHABETS_PATTERN = /^[A-Za-z\s]+$/;
-const MIN_PASSWORD_LENGTH = 5;
 
 export function validateAdminCreateSellerForm(
   values: AdminCreateSellerFormValues,
@@ -32,8 +32,8 @@ export function validateAdminCreateSellerForm(
 
   if (!values.password.trim()) {
     errors.password = 'Required';
-  } else if (values.password.trim().length < MIN_PASSWORD_LENGTH) {
-    errors.password = `Minimum ${MIN_PASSWORD_LENGTH} characters`;
+  } else if (values.password.trim().length < MIN_PASSWORD) {
+    errors.password = PASSWORD_TOO_SHORT;
   }
 
   if (!values.phone.trim()) {

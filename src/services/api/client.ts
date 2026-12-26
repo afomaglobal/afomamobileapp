@@ -2,6 +2,7 @@ import axios, { type InternalAxiosRequestConfig } from 'axios';
 
 import { env } from '../../app/config/env';
 import { getAccessToken, getAccessTokenSync } from '../storage/secureStorage';
+import { checkSessionEnded } from '../auth/endedSession';
 import { applyBearerToAxiosConfig } from './authenticatedRequest';
 import { isPublicApiRequest } from './publicCatalogPaths';
 import { resolveRequestPath } from './resolveRequestPath';
@@ -89,6 +90,9 @@ apiClient.interceptors.response.use(
     }
     if (error.response?.status === 401 && !hadAuth) {
       error.message = `${error.message} — Sign in again to refresh your session.`;
+    }
+    if (error.response?.status === 401 && hadAuth) {
+      void checkSessionEnded();
     }
     return Promise.reject(error);
   },
