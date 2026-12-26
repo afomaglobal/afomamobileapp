@@ -10,7 +10,8 @@ import { dismissAuthFlow } from '../utils/authNavigation';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'RegisterChoice'>;
 
-export function RegisterChoiceScreen({ navigation }: Props) {
+export function RegisterChoiceScreen({ navigation, route }: Props) {
+  const { google, returnTo } = route.params ?? {};
   const handleBack = () => {
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -23,7 +24,11 @@ export function RegisterChoiceScreen({ navigation }: Props) {
   return (
     <AuthFlowScreen
       title="Create account"
-      subtitle="What type of account do you want to create?"
+      subtitle={
+        google
+          ? `You're continuing with Google as ${google.email}. What type of account do you want to create?`
+          : 'What type of account do you want to create?'
+      }
       onBack={handleBack}
       footer={
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Login')}>
@@ -41,7 +46,7 @@ export function RegisterChoiceScreen({ navigation }: Props) {
         fullWidth
         size="lg"
         shape="pill"
-        onPress={() => navigation.navigate('RegisterAccount', { accountType: 'buyer' })}
+        onPress={() => navigation.navigate('RegisterAccount', { accountType: 'buyer', google, returnTo })}
         style={{ marginTop: spacing.md }}
       />
       <AppButton
@@ -50,7 +55,7 @@ export function RegisterChoiceScreen({ navigation }: Props) {
         size="lg"
         shape="pill"
         variant="outline"
-        onPress={() => navigation.navigate('RegisterAccount', { accountType: 'seller' })}
+        onPress={() => navigation.navigate('RegisterAccount', { accountType: 'seller', google, returnTo })}
       />
       <AppButton
         label="Become an Affiliate"
@@ -58,7 +63,7 @@ export function RegisterChoiceScreen({ navigation }: Props) {
         size="lg"
         shape="pill"
         variant="outline"
-        onPress={() => navigation.navigate('RegisterAccount', { accountType: 'affiliate' })}
+        onPress={() => navigation.navigate('RegisterAccount', { accountType: 'affiliate', google, returnTo })}
       />
     </AuthFlowScreen>
   );

@@ -27,6 +27,9 @@ import {
   type RegistrationFormValues,
 } from '../types/registration';
 import { useRegistrationCountryOptions } from '../utils/registrationCountries';
+import { useAuth } from '../hooks/useAuth';
+import { completeAuthNavigation } from '../utils/authNavigation';
+import { isGoogleEmail } from '../utils/googleAnswer';
 import { validateRegistrationForm } from '../utils/registrationValidation';
 import { completePhone } from '../../../utils/phoneNumber';
 
@@ -35,12 +38,18 @@ const CODE_UNKNOWN = 'No affiliate has this code. Check it, or leave it empty.';
 type Props = NativeStackScreenProps<AuthStackParamList, 'RegisterAccount'>;
 
 export function RegisterAccountScreen({ navigation, route }: Props) {
-  const { accountType } = route.params;
+  const { accountType, google, returnTo } = route.params;
+  const { signInWithGoogle } = useAuth();
   const isSeller = accountType === 'seller';
   const isAffiliate = accountType === 'affiliate';
   const countryOptions = useRegistrationCountryOptions();
 
-  const [values, setValues] = useState<RegistrationFormValues>(createEmptyRegistrationFormValues);
+  const [values, setValues] = useState<RegistrationFormValues>(() => ({
+    ...createEmptyRegistrationFormValues(),
+    ...(google
+      ? { firstName: google.firstName, lastName: google.lastName, email: google.email }
+      : {}),
+  }));
   const [fieldErrors, setFieldErrors] = useState<RegistrationFormErrors>({});
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -103,6 +112,31 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
     setSubmitError(null);
   };
 
+  /** Someone who came with Google is signed in right away; anyone else, and if that fails, signs in next. */
+  const finish = async () => {
+    if (google && !isAffiliate && isGoogleEmail(google, values.email)) {
+      try {
+        const result = await signInWithGoogle(google.credential);
+        if (result.kind === 'signedIn') {
+          completeAuthNavigation(navigation, returnTo);
+          return;
+        }
+        if (result.kind === 'confirmEmail') {
+          navigation.replace('OtpVerification', {
+            email: result.email,
+            otpToken: result.otpToken,
+            returnTo,
+            googleCredential: google.credential,
+          });
+          return;
+        }
+      } catch {
+        // The account exists; they can still sign in by email.
+      }
+    }
+    navigation.replace('RegistrationSuccess', { accountType });
+  };
+
   const handleSubmit = async () => {
     const errors = validateRegistrationForm(values, accountType);
     if (Object.keys(errors).length > 0) {
@@ -138,7 +172,7 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         });
 
         // New sellers start on a free trial; no plan choice or payment happens in the app.
-        navigation.replace('RegistrationSuccess', { accountType: 'seller' });
+        await finish();
         return;
       } else if (isAffiliate) {
         await registerAffiliate({
@@ -180,7 +214,7 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         }
       }
 
-      navigation.replace('RegistrationSuccess', { accountType });
+      await finish();
     } catch (error) {
       if (error instanceof ApiError && error.statusCode === 403) {
         setSubmitError('An account with this email already exists.');

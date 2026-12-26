@@ -57,6 +57,30 @@ export interface VerifyOtpResponse {
   message?: string;
 }
 
+export interface GoogleProfile {
+  email: string;
+  firstName: string;
+  lastName: string;
+}
+
+/** Someone who picked a Google account that has no AFOMA account yet. */
+export interface GoogleSignUp extends GoogleProfile {
+  credential: string;
+}
+
+/** POST /users/google */
+export interface GoogleSignInResponse extends VerifyOtpResponse {
+  status?: string;
+  profile?: GoogleProfile;
+  email?: string;
+  otpToken?: string;
+}
+
+export type GoogleSignInResult =
+  | { kind: 'signedIn'; user: VerifyOtpUserPayload }
+  | { kind: 'newUser'; profile: GoogleProfile }
+  | { kind: 'confirmEmail'; email: string; otpToken: string };
+
 /**
  * Only fields read by the web app after OTP verify are typed here.
  * TODO: Extend after backend response verification.
@@ -76,6 +100,8 @@ export interface AuthState {
 export interface AuthContextValue extends AuthState {
   requestOtp: (email: string) => Promise<{ otpToken: string }>;
   verifyOtp: (params: { otp: string; otpToken: string }) => Promise<void>;
+  /** Signs in when it can (`signedIn`); otherwise says what is still needed. */
+  signInWithGoogle: (credential: string) => Promise<GoogleSignInResult>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
   patchUserProfile: (patch: Partial<StoredUserProfile>) => Promise<void>;

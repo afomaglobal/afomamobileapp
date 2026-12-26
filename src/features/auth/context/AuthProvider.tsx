@@ -4,8 +4,13 @@ import { registerSessionAccessTokenFallback } from '../../../services/api/client
 import { getAccessTokenSync, primeAccessTokenInMemory } from '../../../services/storage/secureStorage';
 import { decodeJwtPayload, isJwtExpired } from '../../../services/auth/jwt';
 
-import { requestOtp as requestOtpApi, verifyOtp as verifyOtpApi } from '../api/authApi';
-import type { AuthContextValue, AuthState, StoredUserProfile } from '../types';
+import {
+  requestOtp as requestOtpApi,
+  signInWithGoogle as signInWithGoogleApi,
+  verifyOtp as verifyOtpApi,
+} from '../api/authApi';
+import type { AuthContextValue, AuthState, StoredUserProfile, VerifyOtpUserPayload } from '../types';
+import { readGoogleAnswer } from '../utils/googleAnswer';
 import { mergeGuestCartIntoAccount } from '../../cart/utils/mergeGuestCartIntoAccount';
 import { resolveBackendUserDocumentId } from '../utils/resolveBackendUserDocumentId';
 import {
@@ -122,13 +127,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { otpToken: response.otpToken };
   }, []);
 
-  const verifyOtp = useCallback(async ({ otp, otpToken }: { otp: string; otpToken: string }) => {
-    const response = await verifyOtpApi(otp, otpToken);
-    if (!response.success || !response.user) {
-      throw new ApiError(response.message || 'Invalid OTP');
-    }
-
-    const session = await saveAuthenticatedSession(response.user);
+  const startSession = useCallback(async (user: VerifyOtpUserPayload) => {
+    const session = await saveAuthenticatedSession(user);
     primeAccessTokenInMemory(session.user.accessToken);
     registerSessionAccessTokenFallback(() => session.user.accessToken);
     const userId = resolveBackendUserDocumentId(session.user);
@@ -150,6 +150,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading: false,
     });
   }, []);
+
+  const verifyOtp = useCallback(async ({ otp, otpToken }: { otp: string; otpToken: string }) => {
+    const response = await verifyOtpApi(otp, otpToken);
+    if (!response.success || !response.user) {
+      throw new ApiError(response.message || 'Invalid OTP');
+    }
+    await startSession(response.user);
+  }, [startSession]);
+
+  const signInWithGoogle = useCallback(async (credential: string) => {
+    const result = readGoogleAnswer(await signInWithGoogleApi(credential));
+    if (result.kind === 'signedIn') {
+      await startSession(result.user);
+    }
+    return result;
+  }, [startSession]);
 
   const logout = useCallback(async () => {
     // Stop this phone getting the signed-out account's notifications (it kept receiving them, e.g.
@@ -213,11 +229,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ...state,
       requestOtp,
       verifyOtp,
+      signInWithGoogle,
       logout,
       refreshSession,
       patchUserProfile,
     }),
-    [state, requestOtp, verifyOtp, logout, refreshSession, patchUserProfile],
+    [state, requestOtp, verifyOtp, signInWithGoogle, logout, refreshSession, patchUserProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,6 +1,6 @@
 import { apiClient } from '../../../services/api/client';
 import { toApiError } from '../../../services/api/errors';
-import type { RequestOtpResponse, VerifyOtpResponse } from '../types';
+import type { GoogleSignInResponse, RequestOtpResponse, VerifyOtpResponse } from '../types';
 
 export async function requestOtp(email: string): Promise<RequestOtpResponse> {
   try {
@@ -10,6 +10,15 @@ export async function requestOtp(email: string): Promise<RequestOtpResponse> {
     return response.data;
   } catch (error) {
     throw toApiError(error, 'Sign-in request failed');
+  }
+}
+
+export async function signInWithGoogle(credential: string): Promise<GoogleSignInResponse> {
+  try {
+    const response = await apiClient.post<GoogleSignInResponse>('/users/google', { credential });
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Google sign-in failed');
   }
 }
 

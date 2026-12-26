@@ -1,6 +1,7 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 import type { ReferralCommissionRecord } from '../../features/account/referral-earnings/types/referralEarning';
+import type { GoogleSignUp } from '../../features/auth/types';
 import type { AuthReturnTo } from '../../features/auth/utils/authNavigation';
 import type { AdminStackParamList } from '../../features/admin/navigation/adminTypes';
 import type { OrderSummary } from '../../services/types/order';
@@ -12,10 +13,14 @@ export type AuthStackParamList = {
     email: string;
     otpToken: string;
     returnTo?: AuthReturnTo;
+    /** Google's token, when the code connects a Google account: a new code must do that too. */
+    googleCredential?: string;
   };
-  RegisterChoice: undefined;
+  RegisterChoice: { google?: GoogleSignUp; returnTo?: AuthReturnTo } | undefined;
   RegisterAccount: {
     accountType: 'buyer' | 'seller' | 'affiliate';
+    google?: GoogleSignUp;
+    returnTo?: AuthReturnTo;
   };
   RegistrationSuccess: {
     accountType: 'buyer' | 'seller' | 'affiliate';

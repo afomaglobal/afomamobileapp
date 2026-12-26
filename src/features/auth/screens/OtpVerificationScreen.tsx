@@ -33,8 +33,8 @@ import { isCompleteOtp } from '../utils/otp';
 type Props = NativeStackScreenProps<AuthStackParamList, 'OtpVerification'>;
 
 export function OtpVerificationScreen({ navigation, route }: Props) {
-  const { email, otpToken: initialOtpToken, returnTo } = route.params;
-  const { requestOtp, verifyOtp } = useAuth();
+  const { email, otpToken: initialOtpToken, returnTo, googleCredential } = route.params;
+  const { requestOtp, verifyOtp, signInWithGoogle } = useAuth();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const footerInset = useMarketplaceFooterContentInset();
@@ -87,8 +87,19 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
     setOtp('');
 
     try {
-      const response = await requestOtp(email);
-      setOtpToken(response.otpToken);
+      if (googleCredential) {
+        const result = await signInWithGoogle(googleCredential);
+        if (result.kind === 'signedIn') {
+          completeAuthNavigation(rootNavigation, returnTo);
+          return;
+        }
+        if (result.kind === 'confirmEmail') {
+          setOtpToken(result.otpToken);
+        }
+      } else {
+        const response = await requestOtp(email);
+        setOtpToken(response.otpToken);
+      }
       restartCooldown();
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to resend OTP'));

@@ -30,7 +30,16 @@ const linkFilters = (host) => [
   },
 ];
 
-module.exports = ({ config }) => {
+/** Google sign-in on iOS returns to the app through this URL scheme. Off without the iOS client ID. */
+const googlePlugins = () => {
+  const id = (process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || '').trim().replace(/\.apps\.googleusercontent\.com$/, '');
+  return id
+    ? [['@react-native-google-signin/google-signin', { iosUrlScheme: `com.googleusercontent.apps.${id}` }]]
+    : [];
+};
+
+module.exports = ({ config: base }) => {
+  const config = { ...base, plugins: [...(base.plugins ?? []), ...googlePlugins()] };
   if (!IS_TEST) {
     return config;
   }

@@ -43,13 +43,15 @@ import { getLastLoginEmail, setLastLoginEmail } from '../../../services/storage/
 
 import { AuthErrorText } from '../components/AuthForm';
 
+import { GoogleSignInButton } from '../components/GoogleSignInButton';
+
 import { LoginEmailField } from '../components/LoginEmailField';
 
 import { LoginHeroArt } from '../components/LoginHeroArt';
 
 import { useAuth } from '../hooks/useAuth';
 
-import { continueShoppingAsGuest, dismissAuthFlow } from '../utils/authNavigation';
+import { completeAuthNavigation, continueShoppingAsGuest, dismissAuthFlow } from '../utils/authNavigation';
 
 import { isValidEmail } from '../utils/validation';
 
@@ -63,7 +65,7 @@ export function LoginScreen({ navigation, route }: Props) {
 
   const returnTo = route.params?.returnTo;
 
-  const { requestOtp } = useAuth();
+  const { requestOtp, signInWithGoogle } = useAuth();
 
   const insets = useSafeAreaInsets();
 
@@ -124,6 +126,24 @@ export function LoginScreen({ navigation, route }: Props) {
 
     dismissAuthFlow(navigation);
 
+  };
+
+
+
+  const handleGoogle = async (credential: string) => {
+    const result = await signInWithGoogle(credential);
+    if (result.kind === 'signedIn') {
+      completeAuthNavigation(navigation, returnTo);
+    } else if (result.kind === 'newUser') {
+      navigation.navigate('RegisterChoice', { google: { ...result.profile, credential }, returnTo });
+    } else {
+      navigation.navigate('OtpVerification', {
+        email: result.email,
+        otpToken: result.otpToken,
+        returnTo,
+        googleCredential: credential,
+      });
+    }
   };
 
 
@@ -241,6 +261,10 @@ export function LoginScreen({ navigation, route }: Props) {
             Please sign in with your registered email. We&apos;ll send a one-time verification code.
 
           </AppText>
+
+
+
+          <GoogleSignInButton onCredential={handleGoogle} disabled={loading} />
 
 
 
