@@ -6,7 +6,7 @@ import {
   type CheckoutQuoteResult,
 } from '../../../services/api/checkoutQuoteApi';
 import type { CartMap } from '../../../services/types/cart';
-import { loadAffiliate } from '../../affiliate/utils/affiliateLink';
+import { loadAffiliate, type Affiliate } from '../../affiliate/utils/affiliateLink';
 import { serviceAddOnIds } from '../../services/utils/serviceCartLine';
 import { isCartLineShippable } from '../utils/buildCheckoutOrderPayload';
 import type { ShippingAddress } from '../types/shippingAddress';
@@ -71,6 +71,16 @@ export function buildCheckoutQuoteRequest(
   };
 }
 
+/**
+ * Without a coupon of the buyer's own, the one in the affiliate's link is used: guests and "book now" come here
+ * without the cart applying it. They didn't type it, so when it is refused the order goes on without it.
+ */
+export async function quoteWithLinkCoupon(request: CheckoutQuoteRequest, linkCoupon?: string): Promise<CheckoutQuoteResult> {
+  if (request.couponCode || !linkCoupon) return requestCheckoutQuote(request);
+  const result = await requestCheckoutQuote({ ...request, couponCode: linkCoupon });
+  return result.status === 'error' && result.code?.startsWith('COUPON_') ? requestCheckoutQuote(request) : result;
+}
+
 /** Prices the cart on the server whenever the cart, shipping, coupon or currency changes. */
 export function useCheckoutQuote(params: {
   cart: CartMap;
@@ -86,11 +96,12 @@ export function useCheckoutQuote(params: {
   const [state, setState] = useState<CheckoutQuoteState>({ status: 'loading' });
 
   // Whose link the buyer came through; undefined until it is read from the phone.
-  const [affiliateCode, setAffiliateCode] = useState<string>();
+  const [affiliate, setAffiliate] = useState<Affiliate | null>();
+  const affiliateCode = affiliate?.code;
   useEffect(() => {
     let cancelled = false;
-    void loadAffiliate().then((affiliate) => {
-      if (!cancelled) setAffiliateCode(affiliate?.code ?? '');
+    void loadAffiliate().then((found) => {
+      if (!cancelled) setAffiliate(found);
     });
     return () => {
       cancelled = true;
@@ -104,17 +115,17 @@ export function useCheckoutQuote(params: {
   const requestKey = JSON.stringify(request);
 
   useEffect(() => {
-    if (!enabled || affiliateCode === undefined || !request.lines.length) return undefined;
+    if (!enabled || affiliate === undefined || !request.lines.length) return undefined;
     let cancelled = false;
     setState((prev) => (prev.status === 'ready' ? prev : { status: 'loading' }));
-    void requestCheckoutQuote(request).then((result) => {
+    void quoteWithLinkCoupon(request, affiliate?.coupon).then((result) => {
       if (!cancelled) setState(result);
     });
     return () => {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [requestKey, enabled, affiliateCode]);
+  }, [requestKey, enabled, affiliate]);
 
   return state;
 }

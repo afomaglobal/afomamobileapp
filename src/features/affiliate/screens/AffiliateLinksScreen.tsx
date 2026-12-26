@@ -4,13 +4,14 @@ import * as Clipboard from 'expo-clipboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErrorState } from '../../../components/ecommerce/ErrorState';
+import { SelectField } from '../../../components/forms/SelectField';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppInput } from '../../../components/ui/AppInput';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../design-system';
-import { fetchShortLink } from '../api/affiliateApi';
+import { fetchShortLink, withCoupon } from '../api/affiliateApi';
 import { useMyAffiliate } from '../hooks/useMyAffiliate';
-import { affiliateUrl } from '../utils/affiliateLink';
+import { affiliateUrl, offerText } from '../utils/affiliateLink';
 
 async function copyLink(link: string) {
   await Clipboard.setStringAsync(link);
@@ -73,11 +74,13 @@ export function AffiliateLinksScreen() {
   const insets = useSafeAreaInsets();
   const { data, error, isRefreshing, load, refresh } = useMyAffiliate('Could not load your links. Please try again.');
   const [address, setAddress] = useState('');
+  const [coupon, setCoupon] = useState('');
 
   const code = data?.code;
   const { sale = 0, shop = 0 } = data?.rates ?? {};
   const pageLink = code ? affiliateUrl(address, code) : null;
   const short = useShortLink(pageLink);
+  const coupons = data?.coupons ?? [];
 
   return (
     <ScrollView
@@ -88,7 +91,7 @@ export function AffiliateLinksScreen() {
       refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />}
     >
       <AppText variant="bodyMedium" color="textSecondary">
-        Share your link with everyone. We remember it for 30 days after someone opens it.
+        Share your link with everyone. When someone opens it, their next order within 30 days counts for you.
       </AppText>
 
       {error && !data ? <ErrorState message={error} onAction={() => void load()} style={styles.error} /> : null}
@@ -98,10 +101,23 @@ export function AffiliateLinksScreen() {
           <AppText variant="bodyMedium">
             Your code: <AppText variant="label">{code}</AppText>
           </AppText>
+          {coupons.length ? (
+            <SelectField
+              label="Discount in your links"
+              value={coupon}
+              options={[{ value: '', label: 'No discount' }, ...coupons.map((c) => ({ value: c.code, label: `${c.code}: ${offerText(c)}` }))]}
+              onChange={setCoupon}
+            />
+          ) : null}
+          <AppText variant="bodySmall" color="textSecondary">
+            {coupons.length
+              ? 'Shoppers get the discount without typing a code.'
+              : 'Your links can also bring a discount. You have no active coupon yet: make one on the AFOMA website.'}
+          </AppText>
           <LinkCard
             title="Link for shoppers"
             note={sale > 0 ? `You earn up to ${sale}% of the item price when they buy.` : 'You earn when they buy.'}
-            link={affiliateUrl('/', code) ?? ''}
+            link={affiliateUrl('/', code, coupon) ?? ''}
           />
           <LinkCard
             title="Link for new sellers"
@@ -126,7 +142,7 @@ export function AffiliateLinksScreen() {
             <LinkCard
               title="Your link to this page"
               note={short?.clicks ? `Opened ${short.clicks} ${short.clicks === 1 ? 'time' : 'times'}.` : undefined}
-              link={short?.link ?? pageLink}
+              link={short ? withCoupon(short.link, coupon) : affiliateUrl(address, code, coupon) ?? pageLink}
             />
           ) : null}
         </>

@@ -207,7 +207,16 @@ export function CartScreen({ route, navigation }: Props) {
     couponError,
     applyPromoCode,
     clearCoupon,
-  } = useCartCoupon(authUserId, user?.email, cart, shippingRates, replaceCart);
+  } = useCartCoupon(
+    authUserId,
+    user?.email,
+    cart,
+    shippingRates,
+    replaceCart,
+    cartShipping.isLoadingAuthAddress ||
+      cartShipping.isLoading ||
+      (cartShipping.shippingContext.canFetchRates && !cartShipping.shippingRatesSynced && !cartShipping.error),
+  );
 
   const cartProductIds = useMemo(
     () =>

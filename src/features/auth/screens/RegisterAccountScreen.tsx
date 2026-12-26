@@ -15,7 +15,7 @@ import {
   registerBuyer,
   registerSeller,
 } from '../api/registrationApi';
-import { loadAffiliate, lookUpAffiliate } from '../../affiliate/utils/affiliateLink';
+import { loadAffiliateForSignUp, lookUpAffiliate } from '../../affiliate/utils/affiliateLink';
 import { AuthErrorText } from '../components/AuthForm';
 import { AuthFlowScreen } from '../components/AuthFlowScreen';
 import { RegistrationAgreeField } from '../components/RegistrationAgreeField';
@@ -50,7 +50,7 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
   // Came through an affiliate's link in the last 30 days.
   useEffect(() => {
     if (!isSeller) return;
-    void loadAffiliate().then((affiliate) => {
+    void loadAffiliateForSignUp().then((affiliate) => {
       if (!affiliate) return;
       setValues((current) => (current.affiliateCode ? current : { ...current, affiliateCode: affiliate.code }));
       setInvitedBy(affiliate.firstName ?? '');

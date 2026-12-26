@@ -25,13 +25,17 @@ const { apiClient } = require('../../services/api/client') as typeof import('../
 const { registerSeller } = require('../auth/api/registrationApi') as typeof import('../auth/api/registrationApi');
 const { sanitizeAdminCommissionRateInput } = require('../admin/settings/utils/adminCommissionRateInput') as typeof import('../admin/settings/utils/adminCommissionRateInput');
 const { validateAdminCommissionRateValue } = require('../admin/settings/utils/adminSettingsContent') as typeof import('../admin/settings/utils/adminSettingsContent');
-const { fetchAffiliateLinks, fetchShortLink } = require('./api/affiliateApi') as typeof import('./api/affiliateApi');
-const { affiliateCodeInUrl, affiliateUrl, fullLink, loadAffiliate, lookUpAffiliate, rememberAffiliateFromUrl, shortCodeInUrl } =
+const { fetchAffiliateLinks, fetchShortLink, withCoupon } = require('./api/affiliateApi') as typeof import('./api/affiliateApi');
+const { affiliateCodeInUrl, affiliateOrderPlaced, affiliateUrl, couponInUrl, forgetLinkCoupon, fullLink, offerText, loadAffiliate, loadAffiliateForSignUp, lookUpAffiliate, rememberAffiliateFromUrl, shortCodeInUrl } =
   require('./utils/affiliateLink') as typeof import('./utils/affiliateLink');
 
-const { linkToShare } = require('../products/utils/shareProduct') as typeof import('../products/utils/shareProduct');
+const { promptProductShare } = require('../products/utils/shareProduct') as typeof import('../products/utils/shareProduct');
+const { onAffiliateShare } = require('./utils/affiliateShare') as typeof import('./utils/affiliateShare');
+const { quoteWithLinkCoupon } = require('../checkout/hooks/useCheckoutQuote') as typeof import('../checkout/hooks/useCheckoutQuote');
+const { linkCouponAttempt } = require('../cart/utils/linkCoupon') as typeof import('../cart/utils/linkCoupon');
 
 const SITE = affiliateUrl('/', 'NGOZI')!.replace('/?ref=NGOZI', '');
+const SAVE5 = { code: 'SAVE5', couponType: 'percentage', discountAmount: 5, currency: 'NGN', minimumCartAmount: 0 };
 const CODES: Record<string, string> = { NGOZI: 'Ngozi', BOLA: 'Bola' };
 let sent: Array<{ method?: string; url?: string; body?: unknown }> = [];
 let down = false;
@@ -41,7 +45,14 @@ apiClient.interceptors.request.clear(); // reads the phone's sign-in
 apiClient.defaults.adapter = async (config) => {
   sent.push({ method: config.method, url: config.url, body: config.data && JSON.parse(String(config.data)) });
   const code = config.url?.match(/^\/affiliates\/code\/(.+)$/)?.[1];
-  const answer = down
+  const coupon = config.url?.match(/^\/affiliates\/coupon\/(.+)$/)?.[1];
+  const answer = coupon && !down
+    ? { status: coupon === 'SAVE5' ? 200 : 404, data: coupon === 'SAVE5' ? SAVE5 : {} }
+    : config.url === '/checkout/quote'
+    ? sent.at(-1)?.body && (sent.at(-1)!.body as { couponCode?: string }).couponCode === 'OLD'
+      ? { status: 400, data: { error: 'Coupon has expired.', code: 'COUPON_EXPIRED' } }
+      : { status: 200, data: { quoteId: 'q1' } }
+    : down
     ? { status: 500, data: {} }
     : config.url?.includes('/short') && !refusal
     ? { status: short ? 200 : 404, data: short ?? {} }
@@ -130,8 +141,8 @@ test('admin rates: sales up to 9%, subscriptions up to 50%', () => {
 });
 
 test('a short link is known by its address', () => {
-  for (const url of ['/s/x7kq2mz', '/s/X7KQ2MZ/', '/s/x7kq2mz?fbclid=1']) assert.equal(shortCodeInUrl(SITE + url), 'x7kq2mz', url);
-  for (const url of [null, '', `${SITE}/shop/x7kq2mz`, `${SITE}/s/`, `${SITE}/s/x7kq2mz/more`, 'https://example.com/s/x7kq2mz', 'afoma://s/x7kq2mz']) assert.equal(shortCodeInUrl(url), null, String(url));
+  for (const url of ['/s/x7kq2mz', '/s/X7KQ2MZ/', '/s/x7kq2mz?fbclid=1', '/s/x7kq2mz/SAVE5', '/s/x7kq2mz/Save-5/?fbclid=1']) assert.equal(shortCodeInUrl(SITE + url), 'x7kq2mz', url);
+  for (const url of [null, '', `${SITE}/shop/x7kq2mz`, `${SITE}/s/`, `${SITE}/s/x7kq2mz/SAVE5/more`, `${SITE}/s/x7kq2mz/a%b`, 'https://example.com/s/x7kq2mz', 'afoma://s/x7kq2mz']) assert.equal(shortCodeInUrl(url), null, String(url));
 });
 
 test('opening a short link: goes to the page, remembers the affiliate, and counts once', async () => {
@@ -153,21 +164,87 @@ test('a short link of an affiliate who lost their approval, an unknown one, and 
   assert.equal(sent.length, 2);
 });
 
-test('sharing: affiliates share their short link, everyone else the address', async () => {
+test('sharing: affiliates get their own sheet, everyone else shares the address and nothing is asked', () => {
   const page = `${SITE}/product/mug`;
-  short = { code: 'x7kq2mz', clicks: 2 };
-  assert.equal(await linkToShare(page, true), `${SITE}/s/x7kq2mz`);
-  assert.deepEqual(sent[0], { method: 'post', url: '/affiliates/me/short-links', body: { path: '/product/mug' } });
-  assert.equal(await linkToShare(page), page);
-  assert.equal(sent.length, 1);
-  assert.deepEqual(await fetchShortLink(`${page}?ref=BOLA#top`), { link: `${SITE}/s/x7kq2mz`, clicks: 2 });
+  const opened: unknown[] = [];
+  const stop = onAffiliateShare((share) => opened.push(share));
+  promptProductShare({ title: 'Mug', url: page });
+  assert.deepEqual(opened, []);
+  promptProductShare({ title: 'Mug', url: page, isAffiliate: true });
+  assert.deepEqual(opened, [{ heading: 'Share product', title: 'Mug', url: page }]);
+  stop();
+  assert.equal(sent.length, 0);
 });
 
-test("sharing: not approved shares the address; when it can't be made, that is said", async () => {
-  const page = `${SITE}/product/mug`;
+test('the short link and the discounts that can be added to it', async () => {
+  short = { code: 'x7kq2mz', clicks: 2, coupons: [SAVE5] };
+  const made = await fetchShortLink(`${SITE}/product/mug?ref=BOLA#top`);
+  assert.deepEqual(made, { link: `${SITE}/s/x7kq2mz`, clicks: 2, coupons: [SAVE5] });
+  assert.deepEqual(sent[0], { method: 'post', url: '/affiliates/me/short-links', body: { path: '/product/mug' } });
+  assert.equal(withCoupon(made!.link, 'SAVE5'), `${SITE}/s/x7kq2mz/SAVE5`);
+  assert.equal(withCoupon(made!.link, ''), `${SITE}/s/x7kq2mz`);
+  assert.equal(affiliateUrl('/shop/ada?coupon=OLD', 'NGOZI', 'SAVE5'), `${SITE}/shop/ada?ref=NGOZI&coupon=SAVE5`);
+  assert.equal(offerText({ ...SAVE5, couponType: 'fixed', discountAmount: 500, minimumCartAmount: 10000 }), 'NGN 500 off, from NGN 10,000');
+});
+
+test("no short link when not approved; when it can't be made, that is said", async () => {
   refusal = { status: 403, data: { code: 'AFFILIATE_NOT_APPROVED' } };
-  assert.equal(await linkToShare(page, true), page);
+  assert.equal(await fetchShortLink(`${SITE}/product/mug`), null);
   refusal = undefined;
   down = true;
-  await assert.rejects(linkToShare(page, true));
+  await assert.rejects(fetchShortLink(`${SITE}/product/mug`));
+});
+
+test('opening a link with a discount: it is remembered with the affiliate, and the last link wins', async () => {
+  short = { path: '/product/mug', affiliateCode: 'NGOZI' };
+  const page = await fullLink(`${SITE}/s/x7kq2md/SAVE5`);
+  assert.equal(page, `${SITE}/product/mug?ref=NGOZI&coupon=SAVE5`);
+  assert.equal(couponInUrl(page), 'SAVE5');
+  assert.deepEqual(await rememberAffiliateFromUrl(page), SAVE5);
+  assert.equal((await loadAffiliate())?.coupon, 'SAVE5');
+  await rememberAffiliateFromUrl(`${SITE}/?ref=NGOZI`);
+  assert.equal((await loadAffiliate())?.coupon, 'SAVE5', 'a plain link of the same affiliate keeps it');
+  await rememberAffiliateFromUrl(`${SITE}/?ref=BOLA`);
+  assert.deepEqual(await loadAffiliate(), { code: 'BOLA', firstName: 'Bola' });
+});
+
+test("a coupon that doesn't work promises nothing; a removed one isn't tried again", async () => {
+  assert.equal(await rememberAffiliateFromUrl(`${SITE}/?ref=NGOZI&coupon=OLD`), null);
+  assert.deepEqual(await loadAffiliate(), { code: 'NGOZI', firstName: 'Ngozi' });
+  await rememberAffiliateFromUrl(`${SITE}/?ref=NGOZI&coupon=SAVE5`);
+  await forgetLinkCoupon('MINE');
+  assert.equal((await loadAffiliate())?.coupon, 'SAVE5');
+  await forgetLinkCoupon('SAVE5');
+  assert.deepEqual(await loadAffiliate(), { code: 'NGOZI', firstName: 'Ngozi' });
+});
+
+test('the cart tries the coupon once for every change, and never on prices that have one', () => {
+  const cart = (fields = {}) => ({ p1: { orderQuantiy: 1, totalAmount: 20, productData: { _id: 'p1', ...fields } } }) as unknown as Parameters<typeof linkCouponAttempt>[0];
+  assert.equal(linkCouponAttempt(cart(), 'SAVE5'), linkCouponAttempt(cart(), 'SAVE5'));
+  assert.notEqual(linkCouponAttempt(cart(), 'SAVE5'), linkCouponAttempt({ ...cart(), p2: cart().p1 }, 'SAVE5'));
+  for (const [lines, coupon] of [[cart(), undefined], [{}, 'SAVE5'], [cart({ couponCode: 'MINE' }), 'SAVE5']] as const) assert.equal(linkCouponAttempt(lines, coupon), null);
+});
+
+test('checkout uses the coupon of the link, never over the buyer\'s own, and goes on when it is refused', async () => {
+  const request = { lines: [], shipping: [], buyer: {} };
+  const asked = async (own?: string, link?: string) => {
+    sent = [];
+    const { status } = await quoteWithLinkCoupon({ ...request, couponCode: own }, link);
+    return [status, ...sent.map((r) => (r.body as { couponCode?: string }).couponCode)];
+  };
+  assert.deepEqual(await asked(undefined, 'SAVE5'), ['ready', 'SAVE5']);
+  assert.deepEqual(await asked('MINE', 'SAVE5'), ['ready', 'MINE']);
+  assert.deepEqual(await asked(undefined, 'OLD'), ['ready', 'OLD', undefined]);
+  assert.deepEqual(await asked('OLD', 'SAVE5'), ['error', 'OLD']);
+});
+
+test('one order per opening; a shop they bring still counts after it', async () => {
+  await affiliateOrderPlaced();
+  assert.equal(await loadAffiliateForSignUp(), null, 'no link, nothing to remember');
+  await rememberAffiliateFromUrl(`${SITE}/?ref=NGOZI&coupon=SAVE5`);
+  await affiliateOrderPlaced();
+  assert.equal(await loadAffiliate(), null);
+  assert.deepEqual(await loadAffiliateForSignUp(), { code: 'NGOZI', firstName: 'Ngozi' });
+  await rememberAffiliateFromUrl(`${SITE}/?ref=NGOZI`);
+  assert.deepEqual(await loadAffiliate(), { code: 'NGOZI', firstName: 'Ngozi' }, 'opened again: the next order counts, without the old discount');
 });

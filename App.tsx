@@ -14,6 +14,7 @@ import { RootNavigator } from './src/app/navigation/RootNavigator';
 import { prefetchCategoryTree } from './src/services/cache/categoryTreeCache';
 import { PushNotificationBootstrap } from './src/services/push/PushNotificationBootstrap';
 import { validateAppEnv } from './src/app/config/validateEnv';
+import { AffiliateShareSheet } from './src/features/affiliate/components/AffiliateShareSheet';
 import { useAffiliateLinks } from './src/features/affiliate/hooks/useAffiliateLinks';
 import { reportError } from './src/services/monitoring/reportError';
 
@@ -49,6 +50,7 @@ export default function App() {
                   <MarketplaceChromeShell>
                     <RootNavigator />
                   </MarketplaceChromeShell>
+                  <AffiliateShareSheet />
                   <StatusBar style="dark" />
                 </CartProvider>
               </PricingProvider>
