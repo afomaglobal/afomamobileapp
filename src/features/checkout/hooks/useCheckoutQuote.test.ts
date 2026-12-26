@@ -31,6 +31,11 @@ test("the affiliate whose link brought the buyer is sent, next to a coupon", () 
   assert.equal(buildCheckoutQuoteRequest({ p1: line('Standard') }, [chosen], { affiliateCode: '' }).affiliateCode, undefined);
 });
 
+test("a guest's email is sent, for the coupon limit per customer", () => {
+  const buyer = (email?: string) => buildCheckoutQuoteRequest({ p1: line('Standard') }, [chosen], { country: 'Nigeria', email }).buyer.email;
+  assert.deepEqual([buyer(' ada@x.test '), buyer(''), buyer()], ['ada@x.test', undefined, undefined]);
+});
+
 test('no address is sent when nothing is delivered', () => {
   for (const type of ['Downloadable', 'Service']) {
     const { shipping, deliveryAddress } = buildCheckoutQuoteRequest({ p1: line(type) }, [chosen], { deliveryAddress: LAGOS });

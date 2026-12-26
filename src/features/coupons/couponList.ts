@@ -19,7 +19,7 @@ export interface ListedCoupon {
   minimumCartAmount?: number;
   currency?: string;
   expirationDate?: string;
-  usageLimitPerCoupon?: number;
+  usageLimitPerCoupon?: number | null;
   usageCount?: number;
   createdBy?: string | { _id?: string; firstName?: string; lastName?: string; email?: string; userRole?: string };
 }

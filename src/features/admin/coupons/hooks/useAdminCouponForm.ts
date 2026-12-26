@@ -134,7 +134,7 @@ export function useAdminCouponForm({
       return null;
     }
 
-    const validationErrors = validateAdminCouponForm(values);
+    const validationErrors = validateAdminCouponForm(values, existingCoupon);
     setErrors(validationErrors);
 
     if (hasAdminCouponFormErrors(validationErrors)) {

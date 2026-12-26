@@ -23,6 +23,7 @@ export function buildCheckoutQuoteRequest(
     affiliateCode?: string;
     currency?: string;
     country?: string;
+    email?: string;
     deliveryAddress?: ShippingAddress;
     payAtVenue?: boolean;
   },
@@ -55,7 +56,7 @@ export function buildCheckoutQuoteRequest(
     shipping,
     couponCode: options.couponCode?.trim() || undefined,
     affiliateCode: options.affiliateCode || undefined,
-    buyer: { currency: options.currency, country: options.country },
+    buyer: { currency: options.currency, country: options.country, email: options.email?.trim() || undefined },
     // Where the order goes: refused when delivery was priced for another address.
     deliveryAddress:
       address && shipping.length
@@ -91,11 +92,12 @@ export function useCheckoutQuote(params: {
   couponCode?: string;
   currency?: string;
   country?: string;
+  email?: string;
   deliveryAddress?: ShippingAddress;
   payAtVenue?: boolean;
   enabled: boolean;
 }): CheckoutQuoteState {
-  const { cart, selectedOptions, couponCode, currency, country, deliveryAddress, payAtVenue, enabled } = params;
+  const { cart, selectedOptions, couponCode, currency, country, email, deliveryAddress, payAtVenue, enabled } = params;
   const [state, setState] = useState<CheckoutQuoteState>({ status: 'loading' });
 
   // Whose link the buyer came through; undefined until it is read from the phone.
@@ -112,8 +114,8 @@ export function useCheckoutQuote(params: {
   }, []);
 
   const request = useMemo(
-    () => buildCheckoutQuoteRequest(cart, selectedOptions, { couponCode, affiliateCode, currency, country, deliveryAddress, payAtVenue }),
-    [cart, selectedOptions, couponCode, affiliateCode, currency, country, deliveryAddress, payAtVenue],
+    () => buildCheckoutQuoteRequest(cart, selectedOptions, { couponCode, affiliateCode, currency, country, email, deliveryAddress, payAtVenue }),
+    [cart, selectedOptions, couponCode, affiliateCode, currency, country, email, deliveryAddress, payAtVenue],
   );
   const requestKey = JSON.stringify(request);
 

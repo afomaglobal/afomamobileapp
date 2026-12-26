@@ -2,6 +2,7 @@ import { roundDisplayAmount } from '../../../services/pricing/listingCurrencyDis
 import type { UserPricingInfo } from '../../../services/pricing/types';
 import { calculateSurcharge } from '../../../services/pricing/pricingUtils';
 import type { CartLineItem, CartMap } from '../../../services/types/cart';
+import type { Product } from '../../../services/types/product';
 import type { VariationAttributeSelection } from '../../products/utils/productVariations';
 import { getCartUnitPriceCad } from '../../products/utils/productDisplay';
 import { repriceBookingAddOns } from '../../services/utils/serviceAddOns';
@@ -147,6 +148,17 @@ export function getCartLineDisplayAmount(
   return getCartLineDisplayAmountUserCurrency(line, sellerGroupLines, userInfo);
 }
 
+/**
+ * The website used to save carts with the coupon already off the item's price. The coupon is taken off
+ * when the cart is totalled, so put the full price back. Same as web `withoutSavedCoupon`.
+ */
+function withoutSavedCoupon({ couponCode, couponDiscount, ...product }: Product): Product {
+  const off = Number(couponDiscount);
+  return couponCode && off > 0 && product.finalPrice != null
+    ? { ...product, finalPrice: Math.round((Number(product.finalPrice) + off) * 100) / 100 }
+    : product;
+}
+
 /** Re-price cart line snapshots when geo/pricing context changes — mirrors web `syncCartLinePrices`. */
 export function syncCartLinePrices(cart: CartMap, userInfo: UserPricingInfo): CartMap {
   const nextCart: CartMap = {};
@@ -159,7 +171,7 @@ export function syncCartLinePrices(cart: CartMap, userInfo: UserPricingInfo): Ca
       continue;
     }
 
-    const pricedProducts = calculateSurcharge([line.productData], userInfo);
+    const pricedProducts = calculateSurcharge([withoutSavedCoupon(line.productData)], userInfo);
     const pricedProduct = pricedProducts[0] ?? line.productData;
     const qty = parseFloat(String(line.orderQuantiy)) || 1;
     const bookingDetails = userInfo.currency

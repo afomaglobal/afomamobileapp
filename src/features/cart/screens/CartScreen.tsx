@@ -55,7 +55,7 @@ import {
   getSelectedCartDisplaySubtotal,
 } from '../utils/cartPricing';
 import { calculateCartTotals } from '../utils/cartTotals';
-import { couponDiscountCad } from '../utils/couponDiscount';
+import { couponDiscountCad, couponDiscountLabel } from '../utils/couponDiscount';
 import { cartHasShippableItems } from '../../checkout/utils/buildCheckoutOrderPayload';
 import {
   isCartShippingPending,
@@ -487,6 +487,7 @@ export function CartScreen({ route, navigation }: Props) {
               itemCount={selectedItemCount}
               subTotal={displaySubTotal}
               discountAmount={totals.displayDiscount}
+              discountLabel={couponDiscountLabel(appliedCoupon)}
               shippingAmount={totals.displayShipping}
               serviceChargeAmount={totals.displayServiceCharge}
               total={totals.displayTotal}

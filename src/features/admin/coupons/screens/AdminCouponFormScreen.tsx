@@ -25,6 +25,7 @@ import { resolveAuthUserId } from '../../../auth/utils/resolveAuthUserId';
 import { useRequireAdmin } from '../../hooks/useRequireAdmin';
 import type { AdminStackParamList } from '../../navigation/adminTypes';
 import { useAdminCouponForm } from '../hooks/useAdminCouponForm';
+import { couponWithoutLimit } from '../utils/adminCouponValidation';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminCouponForm'>;
 
@@ -248,7 +249,8 @@ export function AdminCouponFormScreen({ navigation, route }: Props) {
 
           <AppInput
             tone="surface"
-            label="Usage limit per coupon *"
+            label={couponWithoutLimit(existingCoupon) ? 'Usage limit per coupon' : 'Usage limit per coupon *'}
+            placeholder={couponWithoutLimit(existingCoupon) ? 'No limit' : undefined}
             value={values.usageLimitPerCoupon}
             onChangeText={(text) => updateField('usageLimitPerCoupon', text)}
             onFocus={onFieldFocus}

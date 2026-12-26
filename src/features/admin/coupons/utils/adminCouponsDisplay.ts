@@ -11,7 +11,7 @@ export function formatAdminCouponUsage(coupon: Pick<AdminCouponListItem, 'usageC
   }
 
   const used = coupon.usageCount ?? 0;
-  const limit = coupon.usageLimitPerCoupon ?? '—';
+  const limit = coupon.usageLimitPerCoupon || 'No limit';
   return `${used} / ${limit}`;
 }
 

@@ -25,7 +25,8 @@ export interface CheckoutQuoteRequest {
   couponCode?: string;
   /** Whose affiliate link the buyer came through. */
   affiliateCode?: string;
-  buyer: { currency?: string; country?: string };
+  /** The email is how the server knows a guest who already used the coupon. */
+  buyer: { currency?: string; country?: string; email?: string };
   deliveryAddress?: {
     country?: string;
     state?: string;

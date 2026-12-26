@@ -25,7 +25,7 @@ export interface AdminCouponListItem {
   description?: string;
   minimumCartAmount?: number;
   expirationDate?: string;
-  usageLimitPerCoupon?: number;
+  usageLimitPerCoupon?: number | null;
   usageLimitPerCustomer?: number;
   usageCount?: number;
   createdBy?: AdminCouponPopulatedUser | string;
@@ -44,7 +44,8 @@ export interface CreateAdminCouponPayload {
   discountAmount: number;
   minimumCartAmount: number;
   expirationDate: string;
-  usageLimitPerCoupon: number;
+  /** null: no limit. */
+  usageLimitPerCoupon: number | null;
   usageLimitPerCustomer: number;
   createdBy: string;
 }

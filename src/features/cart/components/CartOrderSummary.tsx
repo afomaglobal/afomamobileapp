@@ -10,6 +10,8 @@ export interface CartOrderSummaryProps {
   itemCount?: number;
   subTotal: number;
   discountAmount?: number;
+  /** From couponDiscountLabel. */
+  discountLabel?: string;
   shippingAmount?: number | null;
   serviceChargeAmount?: number | null;
   total?: number | null;
@@ -52,7 +54,11 @@ function SummaryRow({
 
   return (
     <View style={styles.row}>
-      <AppText variant={emphasized ? 'bodyMedium' : 'body'} color={emphasized ? 'textPrimary' : 'textSecondary'}>
+      <AppText
+        variant={emphasized ? 'bodyMedium' : 'body'}
+        color={emphasized ? 'textPrimary' : 'textSecondary'}
+        style={styles.label}
+      >
         {label}
       </AppText>
       {valueContent}
@@ -77,6 +83,7 @@ export function CartOrderSummary({
   itemCount,
   subTotal,
   discountAmount = 0,
+  discountLabel = 'Discount',
   shippingAmount = null,
   serviceChargeAmount = null,
   total = null,
@@ -101,7 +108,7 @@ export function CartOrderSummary({
       <SummaryRow label={subtotalLabel} value={formatProductPrice(subTotal, currency)} />
       {discountAmount > 0 ? (
         <SummaryRow
-          label="Discount"
+          label={discountLabel}
           value={`-${formatProductPrice(discountAmount, currency)}`}
           valueColor={colors.success}
         />
@@ -133,6 +140,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  label: {
+    flexShrink: 1,
   },
   money: {
     flexDirection: 'row',

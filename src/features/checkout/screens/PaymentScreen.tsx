@@ -398,6 +398,7 @@ function PaymentScreenBody({ route }: Props) {
     couponCode: appliedCoupon?.couponCode,
     currency,
     country: shippingAddress?.country || (typeof userInfo.country === 'string' ? userInfo.country : undefined),
+    email: payerEmail,
     deliveryAddress: shippingAddress,
     payAtVenue: payAtVenueEligible && effectivePaymentMethod === 'pay_at_venue',
     enabled: !shippingPending,

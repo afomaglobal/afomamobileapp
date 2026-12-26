@@ -118,13 +118,16 @@ export function mapAdminCouponToFormValues(coupon: AdminCouponListItem): AdminCo
     minimumCartAmount: coupon.minimumCartAmount != null ? String(coupon.minimumCartAmount) : '',
     expirationDate: toAdminCouponExpirationInputValue(coupon.expirationDate),
     usageLimitPerCoupon:
-      coupon.usageLimitPerCoupon != null ? String(coupon.usageLimitPerCoupon) : '',
+      coupon.usageLimitPerCoupon ? String(coupon.usageLimitPerCoupon) : '',
     usageLimitPerCustomer:
       coupon.usageLimitPerCustomer != null ? String(coupon.usageLimitPerCustomer) : '',
   };
 }
 
-export function validateAdminCouponForm(values: AdminCouponFormValues): AdminCouponFormErrors {
+/** Affiliates' coupons may have no limit: saving one must not ask for it. */
+export const couponWithoutLimit = (coupon?: AdminCouponListItem | null) => Boolean(coupon) && !coupon?.usageLimitPerCoupon;
+
+export function validateAdminCouponForm(values: AdminCouponFormValues, existing?: AdminCouponListItem | null): AdminCouponFormErrors {
   const errors: AdminCouponFormErrors = {};
 
   const couponCodeError = validateCouponCode(values.couponCode);
@@ -157,7 +160,7 @@ export function validateAdminCouponForm(values: AdminCouponFormValues): AdminCou
     integerOnly: true,
     min: 1,
   });
-  if (usagePerCoupon.error) {
+  if (usagePerCoupon.error && !(couponWithoutLimit(existing) && !values.usageLimitPerCoupon.trim())) {
     errors.usageLimitPerCoupon = usagePerCoupon.error;
   }
 
@@ -179,8 +182,9 @@ export function hasAdminCouponFormErrors(errors: AdminCouponFormErrors): boolean
 
 function buildValidatedCouponFields(
   values: AdminCouponFormValues,
+  existing?: AdminCouponListItem,
 ): Omit<CreateAdminCouponPayload, 'createdBy'> | null {
-  const errors = validateAdminCouponForm(values);
+  const errors = validateAdminCouponForm(values, existing);
   if (hasAdminCouponFormErrors(errors) || !isAdminCouponType(values.couponType)) {
     return null;
   }
@@ -192,7 +196,7 @@ function buildValidatedCouponFields(
     discountAmount: Number(values.discountAmount.trim()),
     minimumCartAmount: Number(values.minimumCartAmount.trim()),
     expirationDate: values.expirationDate.trim(),
-    usageLimitPerCoupon: Number(values.usageLimitPerCoupon.trim()),
+    usageLimitPerCoupon: Number(values.usageLimitPerCoupon.trim()) || null,
     usageLimitPerCustomer: Number(values.usageLimitPerCustomer.trim()),
   };
 }
@@ -224,14 +228,14 @@ export function buildAdminCouponEditPayload(
   values: AdminCouponFormValues,
   existingCoupon: AdminCouponListItem,
 ): { payload?: UpdateAdminCouponPayload; errors: AdminCouponFormErrors } {
-  const errors = validateAdminCouponForm(values);
+  const errors = validateAdminCouponForm(values, existingCoupon);
   if (hasAdminCouponFormErrors(errors)) {
     return { errors };
   }
 
-  const fields = buildValidatedCouponFields(values);
+  const fields = buildValidatedCouponFields(values, existingCoupon);
   if (!fields) {
-    return { errors: validateAdminCouponForm(values) };
+    return { errors: validateAdminCouponForm(values, existingCoupon) };
   }
 
   try {

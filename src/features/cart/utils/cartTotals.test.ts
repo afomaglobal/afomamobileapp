@@ -3,7 +3,7 @@ import { it } from 'node:test';
 
 import type { CartMap } from '../../../services/types/cart';
 import { calculateCartTotals } from './cartTotals';
-import { couponDiscountCad } from './couponDiscount';
+import { couponDiscountCad, couponDiscountLabel } from './couponDiscount';
 
 // Same figures as web (tests/cartServiceFee.test.js).
 it('service fee is 3% of items and shipping, with no fixed part', () => {
@@ -27,4 +27,8 @@ it('a coupon comes off the items, and the service fee is on what is left', () =>
   assert.equal(by({ couponType: 'fixed', discountAmount: 3 }), 3);
   assert.equal(by({ couponType: 'fixed', discountAmount: 50 }), 30);
   assert.equal(couponDiscountCad(two, null), 0);
+  assert.deepEqual(
+    [couponDiscountLabel(five), couponDiscountLabel({ couponCode: 'TWO', couponType: 'fixed', discountAmount: 2 }), couponDiscountLabel(null)],
+    ['Discount (AFTEST5, 5% off)', 'Discount (TWO)', 'Discount'],
+  );
 });

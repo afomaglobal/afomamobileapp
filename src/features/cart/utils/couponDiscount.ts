@@ -1,6 +1,13 @@
 import type { CartMap } from '../../../services/types/cart';
 import type { AppliedCoupon } from '../../../services/types/coupon';
 
+/** "Discount (SAVE5, 5% off)", as on the website. */
+export const couponDiscountLabel = (coupon: AppliedCoupon | null | undefined) => {
+  if (!coupon?.couponCode) return 'Discount';
+  const percent = coupon.couponType === 'percentage' ? `, ${Number(coupon.discountAmount)}% off` : '';
+  return `Discount (${coupon.couponCode}${percent})`;
+};
+
 /**
  * What the coupon takes off these items, in CAD, before the server prices the order (utils/orderPricing.js there).
  * A seller's coupon counts for their own items only.
