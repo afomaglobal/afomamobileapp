@@ -43,13 +43,15 @@ import { getLastLoginEmail, setLastLoginEmail } from '../../../services/storage/
 
 import { AuthErrorText } from '../components/AuthForm';
 
-import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { ProviderButtons } from '../components/ProviderButtons';
 
 import { LoginEmailField } from '../components/LoginEmailField';
 
 import { LoginHeroArt } from '../components/LoginHeroArt';
 
 import { useAuth } from '../hooks/useAuth';
+
+import type { ProviderAccount } from '../types';
 
 import { completeAuthNavigation, continueShoppingAsGuest, dismissAuthFlow } from '../utils/authNavigation';
 
@@ -65,7 +67,10 @@ export function LoginScreen({ navigation, route }: Props) {
 
   const returnTo = route.params?.returnTo;
 
-  const { requestOtp, signInWithGoogle } = useAuth();
+  /** They came from Create account to connect a Google or Apple account to the AFOMA account they have. */
+  const connecting = route.params?.connecting;
+
+  const { requestOtp, signInWithProvider } = useAuth();
 
   const insets = useSafeAreaInsets();
 
@@ -130,18 +135,18 @@ export function LoginScreen({ navigation, route }: Props) {
 
 
 
-  const handleGoogle = async (credential: string) => {
-    const result = await signInWithGoogle(credential);
+  const continueWith = async (account: ProviderAccount, afomaEmail?: string) => {
+    const result = await signInWithProvider(account, afomaEmail);
     if (result.kind === 'signedIn') {
       completeAuthNavigation(navigation, returnTo);
     } else if (result.kind === 'newUser') {
-      navigation.navigate('RegisterChoice', { google: { ...result.profile, credential }, returnTo });
+      navigation.navigate('RegisterChoice', { account: result.account, returnTo });
     } else {
       navigation.navigate('OtpVerification', {
         email: result.email,
         otpToken: result.otpToken,
         returnTo,
-        googleCredential: credential,
+        connecting: { ...result.account, email: afomaEmail },
       });
     }
   };
@@ -173,6 +178,11 @@ export function LoginScreen({ navigation, route }: Props) {
 
 
     try {
+
+      if (connecting) {
+        await continueWith(connecting, trimmedEmail);
+        return;
+      }
 
       const { otpToken } = await requestOtp(trimmedEmail);
 
@@ -252,19 +262,19 @@ export function LoginScreen({ navigation, route }: Props) {
 
           <AppText variant="h1" style={styles.title}>
 
-            Login Account
-
-          </AppText>
-
-          <AppText variant="body" color="textSecondary" style={styles.subtitle}>
-
-            Please sign in with your registered email. We&apos;ll send a one-time verification code.
+            {connecting ? `Connect your ${connecting.provider} account` : 'Login Account'}
 
           </AppText>
 
 
 
-          <GoogleSignInButton onCredential={handleGoogle} disabled={loading} />
+          {connecting ? (
+            <AppText variant="body" color="textSecondary" style={styles.connectText}>
+              Enter the email of the AFOMA account you already have. Next time, {connecting.provider} signs you in to it.
+            </AppText>
+          ) : (
+            <ProviderButtons onAccount={continueWith} disabled={loading} />
+          )}
 
 
 
@@ -300,7 +310,13 @@ export function LoginScreen({ navigation, route }: Props) {
 
 
 
-            <AuthErrorText message={error} />
+            {error ? (
+              <AuthErrorText message={error} />
+            ) : (
+              <AppText variant="bodySmall" color="textSecondary">
+                We&apos;ll email you a 6-digit code. No password needed.
+              </AppText>
+            )}
 
 
 
@@ -416,16 +432,12 @@ const styles = StyleSheet.create({
 
     fontWeight: '700',
 
-    marginBottom: spacing.sm,
+    marginBottom: spacing.xxl,
 
   },
 
-  subtitle: {
-
-    lineHeight: 22,
-
-    marginBottom: spacing['3xl'],
-
+  connectText: {
+    marginBottom: spacing.xxl,
   },
 
   form: {

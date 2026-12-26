@@ -33,8 +33,8 @@ import { isCompleteOtp } from '../utils/otp';
 type Props = NativeStackScreenProps<AuthStackParamList, 'OtpVerification'>;
 
 export function OtpVerificationScreen({ navigation, route }: Props) {
-  const { email, otpToken: initialOtpToken, returnTo, googleCredential } = route.params;
-  const { requestOtp, verifyOtp, signInWithGoogle } = useAuth();
+  const { email, otpToken: initialOtpToken, returnTo, connecting } = route.params;
+  const { requestOtp, verifyOtp, signInWithProvider } = useAuth();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const footerInset = useMarketplaceFooterContentInset();
@@ -87,8 +87,8 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
     setOtp('');
 
     try {
-      if (googleCredential) {
-        const result = await signInWithGoogle(googleCredential);
+      if (connecting) {
+        const result = await signInWithProvider(connecting, connecting.email);
         if (result.kind === 'signedIn') {
           completeAuthNavigation(rootNavigation, returnTo);
           return;
@@ -141,7 +141,7 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
           Verification Code
         </AppText>
         <AppText variant="body" color="textSecondary" style={styles.subtitle}>
-          We have sent the code verification to{' '}
+          {connecting ? `To connect your ${connecting.provider} account, enter the code once. ` : ''}We have sent the code verification to{' '}
           <AppText variant="bodyMedium" style={styles.email}>
             {email}
           </AppText>

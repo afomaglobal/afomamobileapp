@@ -11,7 +11,7 @@ import { dismissAuthFlow } from '../utils/authNavigation';
 type Props = NativeStackScreenProps<AuthStackParamList, 'RegisterChoice'>;
 
 export function RegisterChoiceScreen({ navigation, route }: Props) {
-  const { google, returnTo } = route.params ?? {};
+  const { account, returnTo } = route.params ?? {};
   const handleBack = () => {
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -21,21 +21,31 @@ export function RegisterChoiceScreen({ navigation, route }: Props) {
     dismissAuthFlow(navigation);
   };
 
+  /** With a Google or Apple account: connect it to the AFOMA account they have under another email. */
+  const signIn = () => {
+    if (account) {
+      const { provider, credential } = account;
+      navigation.push('Login', { connecting: { provider, credential }, returnTo });
+    } else {
+      navigation.navigate('Login');
+    }
+  };
+
   return (
     <AuthFlowScreen
       title="Create account"
       subtitle={
-        google
-          ? `You're continuing with Google as ${google.email}. What type of account do you want to create?`
+        account
+          ? `You're continuing with ${account.provider}${account.hidden ? ', and your own email stays private' : ` as ${account.email}`}. What type of account do you want to create?`
           : 'What type of account do you want to create?'
       }
       onBack={handleBack}
       footer={
-        <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Login')}>
+        <Pressable accessibilityRole="button" onPress={signIn}>
           <AppText variant="bodySmall" color="textSecondary" style={{ textAlign: 'center' }}>
-            Already have an account?{' '}
+            {account ? 'Already have an AFOMA account?' : 'Already have an account?'}{' '}
             <AppText variant="bodySmall" color="textLink" style={{ fontWeight: '600' }}>
-              Sign in
+              {account ? 'Connect it' : 'Sign in'}
             </AppText>
           </AppText>
         </Pressable>
@@ -46,7 +56,7 @@ export function RegisterChoiceScreen({ navigation, route }: Props) {
         fullWidth
         size="lg"
         shape="pill"
-        onPress={() => navigation.navigate('RegisterAccount', { accountType: 'buyer', google, returnTo })}
+        onPress={() => navigation.navigate('RegisterAccount', { accountType: 'buyer', account, returnTo })}
         style={{ marginTop: spacing.md }}
       />
       <AppButton
@@ -55,7 +65,7 @@ export function RegisterChoiceScreen({ navigation, route }: Props) {
         size="lg"
         shape="pill"
         variant="outline"
-        onPress={() => navigation.navigate('RegisterAccount', { accountType: 'seller', google, returnTo })}
+        onPress={() => navigation.navigate('RegisterAccount', { accountType: 'seller', account, returnTo })}
       />
       <AppButton
         label="Become an Affiliate"
@@ -63,7 +73,7 @@ export function RegisterChoiceScreen({ navigation, route }: Props) {
         size="lg"
         shape="pill"
         variant="outline"
-        onPress={() => navigation.navigate('RegisterAccount', { accountType: 'affiliate', google, returnTo })}
+        onPress={() => navigation.navigate('RegisterAccount', { accountType: 'affiliate', account, returnTo })}
       />
     </AuthFlowScreen>
   );

@@ -57,29 +57,42 @@ export interface VerifyOtpResponse {
   message?: string;
 }
 
-export interface GoogleProfile {
+/** The Google or Apple account someone picked. `credential` is the token that proves it. */
+export interface ProviderAccount {
+  provider: 'Google' | 'Apple';
+  credential: string;
+  /** Apple only: lets the server end Apple's side when the account is deleted. Works once, for five minutes. */
+  code?: string;
+  /** Apple only, and only the first time. */
+  name?: { firstName: string; lastName: string };
+}
+
+/** Someone whose Google or Apple account has no AFOMA account yet. `hidden`: Apple keeps their own email private. */
+export interface ProviderSignUp extends ProviderAccount {
   email: string;
   firstName: string;
   lastName: string;
+  hidden: boolean;
 }
 
-/** Someone who picked a Google account that has no AFOMA account yet. */
-export interface GoogleSignUp extends GoogleProfile {
-  credential: string;
+/** An account being connected with an emailed code. `email`: they typed which AFOMA account it is. */
+export interface ConnectingAccount extends ProviderAccount {
+  email?: string;
 }
 
-/** POST /users/google */
-export interface GoogleSignInResponse extends VerifyOtpResponse {
+/** POST /users/google and /users/apple */
+export interface ProviderSignInResponse extends VerifyOtpResponse {
   status?: string;
-  profile?: GoogleProfile;
+  profile?: { email: string; firstName: string; lastName: string; hidden?: boolean };
   email?: string;
   otpToken?: string;
+  credential?: string;
 }
 
-export type GoogleSignInResult =
+export type ProviderSignInResult =
   | { kind: 'signedIn'; user: VerifyOtpUserPayload }
-  | { kind: 'newUser'; profile: GoogleProfile }
-  | { kind: 'confirmEmail'; email: string; otpToken: string };
+  | { kind: 'newUser'; account: ProviderSignUp }
+  | { kind: 'confirmEmail'; email: string; otpToken: string; account: ProviderAccount };
 
 /**
  * Only fields read by the web app after OTP verify are typed here.
@@ -100,8 +113,8 @@ export interface AuthState {
 export interface AuthContextValue extends AuthState {
   requestOtp: (email: string) => Promise<{ otpToken: string }>;
   verifyOtp: (params: { otp: string; otpToken: string }) => Promise<void>;
-  /** Signs in when it can (`signedIn`); otherwise says what is still needed. */
-  signInWithGoogle: (credential: string) => Promise<GoogleSignInResult>;
+  /** Signs in when it can (`signedIn`); otherwise says what is still needed. `afomaEmail`: the account to connect. */
+  signInWithProvider: (account: ProviderAccount, afomaEmail?: string) => Promise<ProviderSignInResult>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
   patchUserProfile: (patch: Partial<StoredUserProfile>) => Promise<void>;

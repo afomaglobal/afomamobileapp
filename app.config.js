@@ -38,8 +38,13 @@ const googlePlugins = () => {
     : [];
 };
 
+/** "Continue with Apple" (iPhone) adds Apple's permission to the app, which the App ID must have too. */
+const applePlugins = () => [
+  process.env.EXPO_PUBLIC_APPLE_SIGN_IN === 'true' ? 'expo-apple-authentication' : './plugins/withoutAppleSignIn.js',
+];
+
 module.exports = ({ config: base }) => {
-  const config = { ...base, plugins: [...(base.plugins ?? []), ...googlePlugins()] };
+  const config = { ...base, plugins: [...(base.plugins ?? []), ...googlePlugins(), ...applePlugins()] };
   if (!IS_TEST) {
     return config;
   }

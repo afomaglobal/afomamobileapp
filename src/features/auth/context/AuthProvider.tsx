@@ -6,11 +6,11 @@ import { decodeJwtPayload, isJwtExpired } from '../../../services/auth/jwt';
 
 import {
   requestOtp as requestOtpApi,
-  signInWithGoogle as signInWithGoogleApi,
+  signInWithProvider as signInWithProviderApi,
   verifyOtp as verifyOtpApi,
 } from '../api/authApi';
-import type { AuthContextValue, AuthState, StoredUserProfile, VerifyOtpUserPayload } from '../types';
-import { readGoogleAnswer } from '../utils/googleAnswer';
+import type { AuthContextValue, AuthState, ProviderAccount, StoredUserProfile, VerifyOtpUserPayload } from '../types';
+import { readProviderAnswer } from '../utils/providerAnswer';
 import { mergeGuestCartIntoAccount } from '../../cart/utils/mergeGuestCartIntoAccount';
 import { resolveBackendUserDocumentId } from '../utils/resolveBackendUserDocumentId';
 import {
@@ -159,8 +159,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await startSession(response.user);
   }, [startSession]);
 
-  const signInWithGoogle = useCallback(async (credential: string) => {
-    const result = readGoogleAnswer(await signInWithGoogleApi(credential));
+  const signInWithProvider = useCallback(async (account: ProviderAccount, afomaEmail?: string) => {
+    const result = readProviderAnswer(account, await signInWithProviderApi(account, afomaEmail));
     if (result.kind === 'signedIn') {
       await startSession(result.user);
     }
@@ -229,12 +229,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       ...state,
       requestOtp,
       verifyOtp,
-      signInWithGoogle,
+      signInWithProvider,
       logout,
       refreshSession,
       patchUserProfile,
     }),
-    [state, requestOtp, verifyOtp, signInWithGoogle, logout, refreshSession, patchUserProfile],
+    [state, requestOtp, verifyOtp, signInWithProvider, logout, refreshSession, patchUserProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

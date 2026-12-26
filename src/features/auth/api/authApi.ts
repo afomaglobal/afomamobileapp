@@ -1,6 +1,6 @@
 import { apiClient } from '../../../services/api/client';
 import { toApiError } from '../../../services/api/errors';
-import type { GoogleSignInResponse, RequestOtpResponse, VerifyOtpResponse } from '../types';
+import type { ProviderAccount, ProviderSignInResponse, RequestOtpResponse, VerifyOtpResponse } from '../types';
 
 export async function requestOtp(email: string): Promise<RequestOtpResponse> {
   try {
@@ -13,12 +13,17 @@ export async function requestOtp(email: string): Promise<RequestOtpResponse> {
   }
 }
 
-export async function signInWithGoogle(credential: string): Promise<GoogleSignInResponse> {
+/** `email`: the AFOMA account to connect, when it has another address than the provider's. */
+export async function signInWithProvider(
+  { provider, credential, code }: ProviderAccount,
+  email?: string,
+): Promise<ProviderSignInResponse> {
   try {
-    const response = await apiClient.post<GoogleSignInResponse>('/users/google', { credential });
+    const path = provider === 'Apple' ? '/users/apple' : '/users/google';
+    const response = await apiClient.post<ProviderSignInResponse>(path, { credential, code, email });
     return response.data;
   } catch (error) {
-    throw toApiError(error, 'Google sign-in failed');
+    throw toApiError(error, `${provider} sign-in failed`);
   }
 }
 

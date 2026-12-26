@@ -29,7 +29,7 @@ import {
 import { useRegistrationCountryOptions } from '../utils/registrationCountries';
 import { useAuth } from '../hooks/useAuth';
 import { completeAuthNavigation } from '../utils/authNavigation';
-import { isGoogleEmail } from '../utils/googleAnswer';
+import { otherEmail } from '../utils/providerAnswer';
 import { validateRegistrationForm } from '../utils/registrationValidation';
 import { completePhone } from '../../../utils/phoneNumber';
 
@@ -38,16 +38,16 @@ const CODE_UNKNOWN = 'No affiliate has this code. Check it, or leave it empty.';
 type Props = NativeStackScreenProps<AuthStackParamList, 'RegisterAccount'>;
 
 export function RegisterAccountScreen({ navigation, route }: Props) {
-  const { accountType, google, returnTo } = route.params;
-  const { signInWithGoogle } = useAuth();
+  const { accountType, account, returnTo } = route.params;
+  const { signInWithProvider } = useAuth();
   const isSeller = accountType === 'seller';
   const isAffiliate = accountType === 'affiliate';
   const countryOptions = useRegistrationCountryOptions();
 
   const [values, setValues] = useState<RegistrationFormValues>(() => ({
     ...createEmptyRegistrationFormValues(),
-    ...(google
-      ? { firstName: google.firstName, lastName: google.lastName, email: google.email }
+    ...(account
+      ? { firstName: account.firstName, lastName: account.lastName, email: account.email }
       : {}),
   }));
   const [fieldErrors, setFieldErrors] = useState<RegistrationFormErrors>({});
@@ -112,11 +112,13 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
     setSubmitError(null);
   };
 
-  /** Someone who came with Google is signed in right away; anyone else, and if that fails, signs in next. */
+  /** Someone who came with Google or Apple is signed in or connected right away; anyone else, and if that fails, signs in next. */
   const finish = async () => {
-    if (google && !isAffiliate && isGoogleEmail(google, values.email)) {
+    if (account && !isAffiliate) {
+      const { provider, credential } = account;
+      const email = otherEmail(account, values.email);
       try {
-        const result = await signInWithGoogle(google.credential);
+        const result = await signInWithProvider({ provider, credential }, email);
         if (result.kind === 'signedIn') {
           completeAuthNavigation(navigation, returnTo);
           return;
@@ -126,7 +128,7 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
             email: result.email,
             otpToken: result.otpToken,
             returnTo,
-            googleCredential: google.credential,
+            connecting: { ...result.account, email },
           });
           return;
         }

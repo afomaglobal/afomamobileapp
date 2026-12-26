@@ -17,6 +17,7 @@ const ALLOWED = new Set([
   'src/features/checkout/components/ApplePayMark.tsx', // Apple's brand
   'src/features/checkout/components/PayPalMark.tsx', // PayPal's brand
   'src/features/auth/components/GoogleMark.tsx', // Google's brand
+  'src/features/auth/components/AppleMark.tsx', // Apple's rules: black or white only
   'src/features/shop/components/SellerSocialLinksRow.tsx', // social networks' brands
 ]);
 const ALLOWED_CODES = {

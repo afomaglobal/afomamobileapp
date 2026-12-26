@@ -1,25 +1,25 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 import type { ReferralCommissionRecord } from '../../features/account/referral-earnings/types/referralEarning';
-import type { GoogleSignUp } from '../../features/auth/types';
+import type { ConnectingAccount, ProviderSignUp } from '../../features/auth/types';
 import type { AuthReturnTo } from '../../features/auth/utils/authNavigation';
 import type { AdminStackParamList } from '../../features/admin/navigation/adminTypes';
 import type { OrderSummary } from '../../services/types/order';
 import type { SellerStackParamList } from './sellerTypes';
 
 export type AuthStackParamList = {
-  Login: { returnTo?: AuthReturnTo } | undefined;
+  Login: { returnTo?: AuthReturnTo; connecting?: ConnectingAccount } | undefined;
   OtpVerification: {
     email: string;
     otpToken: string;
     returnTo?: AuthReturnTo;
-    /** Google's token, when the code connects a Google account: a new code must do that too. */
-    googleCredential?: string;
+    /** The Google or Apple account the code connects: a new code must do that too. */
+    connecting?: ConnectingAccount;
   };
-  RegisterChoice: { google?: GoogleSignUp; returnTo?: AuthReturnTo } | undefined;
+  RegisterChoice: { account?: ProviderSignUp; returnTo?: AuthReturnTo } | undefined;
   RegisterAccount: {
     accountType: 'buyer' | 'seller' | 'affiliate';
-    google?: GoogleSignUp;
+    account?: ProviderSignUp;
     returnTo?: AuthReturnTo;
   };
   RegistrationSuccess: {
