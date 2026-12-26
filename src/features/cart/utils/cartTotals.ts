@@ -5,7 +5,8 @@ export interface CartTotalsInput {
   subtotalCad: number;
   /** Shipping in CAD for fee/total math (not display currency). */
   shippingCad: number;
-  discountDisplay?: number;
+  /** From couponDiscountCad. */
+  discountCad?: number;
   currencyRate?: number;
   currency?: string;
   shippingPending?: boolean;
@@ -22,12 +23,12 @@ export interface CartTotalsResult {
 
 /**
  * Cart summary in the shopper's currency. Same fee as the web cart and the server quote: 3% of
- * items and shipping, rounded in that currency.
+ * items after the discount and shipping, rounded in that currency.
  */
 export function calculateCartTotals({
   subtotalCad,
   shippingCad,
-  discountDisplay = 0,
+  discountCad = 0,
   currencyRate = 1,
   currency = 'CAD',
   shippingPending = false,
@@ -36,7 +37,7 @@ export function calculateCartTotals({
   const toDisplay = (cad: number) => roundDisplayAmount(cad * rate, currency);
   const serviceCharge = (amount: number) => roundDisplayAmount(amount * 0.03, currency);
   const displaySubtotal = toDisplay(subtotalCad);
-  const displayDiscount = discountDisplay;
+  const displayDiscount = toDisplay(discountCad);
 
   if (shippingPending) {
     return {
@@ -45,12 +46,12 @@ export function calculateCartTotals({
       displayServiceCharge: null,
       displayDiscount,
       displayTotal: null,
-      serviceChargeCad: serviceCharge(displaySubtotal) / rate,
+      serviceChargeCad: serviceCharge(displaySubtotal - displayDiscount) / rate,
     };
   }
 
   const displayShipping = toDisplay(shippingCad);
-  const displayServiceCharge = serviceCharge(displaySubtotal + displayShipping);
+  const displayServiceCharge = serviceCharge(displaySubtotal - displayDiscount + displayShipping);
   const displayTotal = Math.max(
     0,
     roundDisplayAmount(

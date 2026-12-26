@@ -6,7 +6,6 @@ import { ApiError, getErrorMessage } from '../../../services/api/errors';
 import type { CartMap } from '../../../services/types/cart';
 import { normalizeCouponCode, validateCouponCode } from '../../../utils/couponCodeRules';
 import { forgetLinkCoupon, loadAffiliate } from '../../affiliate/utils/affiliateLink';
-import { calculateSubTotal, persistCart } from '../utils/cartUtils';
 import { linkCouponAttempt } from '../utils/linkCoupon';
 import { useAppliedCoupon } from './useAppliedCoupon';
 
@@ -14,8 +13,6 @@ export function useCartCoupon(
   userId: string | undefined,
   email: string | undefined,
   cart: CartMap,
-  shippingRates: { totalShippingRate: number; fetchedShippingRate: number },
-  onCartUpdated: (cart: CartMap) => void,
   /** Delivery prices are being saved in the cart: a coupon applied now could undo them. */
   isPricingDelivery: boolean,
 ) {
@@ -63,15 +60,13 @@ export function useCartCoupon(
           couponCode: trimmedCode,
         });
 
-        const updatedCart = response.updatedOrder?.clonedCart;
+        // Not the server's copy of the items: its prices have the discount in them already.
         const coupon = response.updatedOrder?.coupon;
 
-        if (!updatedCart || !coupon) {
+        if (!coupon) {
           throw new Error(response.message || 'Could not apply promo code.');
         }
 
-        await persistCart(userId, updatedCart, shippingRates);
-        onCartUpdated(updatedCart);
         await persistAppliedCoupon(coupon);
         setCouponMessage(response.message || 'Promo code applied.');
       } catch (err) {
@@ -88,7 +83,7 @@ export function useCartCoupon(
         setIsApplying(false);
       }
     },
-    [cart, email, onCartUpdated, persistAppliedCoupon, shippingRates, userId],
+    [cart, email, persistAppliedCoupon, userId],
   );
 
   // The coupon in an affiliate's link is applied by itself, and tried again when the cart changes. Never over another one.
@@ -120,13 +115,8 @@ export function useCartCoupon(
     setCouponError(null);
   }, [appliedCoupon?.couponCode, removeAppliedCoupon]);
 
-  const discountAmount = appliedCoupon?.discountAmount ?? 0;
-  const discountedSubTotal = Math.max(0, calculateSubTotal(cart) - discountAmount);
-
   return {
     appliedCoupon,
-    discountAmount,
-    discountedSubTotal,
     isApplying,
     couponMessage,
     couponError,

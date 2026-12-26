@@ -189,6 +189,15 @@ export function commissionLocal(record: CommissionMoneyRecord): CommissionLocalA
   };
 }
 
+/**
+ * What an affiliate or referrer gets, in their currency: `payoutAmountLocal` on their records is their own pay.
+ * AFOMA's commission isn't saved exactly there, so it stays in CAD.
+ */
+export function sumPartnerLocal(records: CommissionMoneyRecord[]): CommissionLocalAmounts | null {
+  const sum = sumCommissionLocal(records);
+  return sum && { ...sum, commission: null };
+}
+
 /** Sum of a seller's commission records on one order; null when any has no local amount. */
 export function sumCommissionLocal(records: CommissionMoneyRecord[]): CommissionLocalAmounts | null {
   const rows = records.map(commissionLocal);

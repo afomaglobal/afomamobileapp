@@ -26,6 +26,7 @@ import { useAppliedCoupon } from '../../cart/hooks/useAppliedCoupon';
 import { applyShippingSelectionsToCart } from '../../cart/utils/applyShippingToCart';
 import { getCartSubtotalCad } from '../../cart/utils/cartPricing';
 import { calculateCartTotals } from '../../cart/utils/cartTotals';
+import { couponDiscountCad } from '../../cart/utils/couponDiscount';
 import { resolveCartShippingCad } from '../../cart/utils/resolveCartShipping';
 import {
   cartHasShippableItems,
@@ -77,7 +78,7 @@ function CheckoutScreenBody(_props: Props) {
   const { userInfo } = usePricing();
   const { cart, entries, isLoading, error, retry, totalShippingRate, fetchedShippingRate } = useCart();
   const { appliedCoupon } = useAppliedCoupon(authUserId);
-  const discountAmount = appliedCoupon?.discountAmount ?? 0;
+  const discountCad = useMemo(() => couponDiscountCad(cart, appliedCoupon), [cart, appliedCoupon]);
   const { shippingAddress, addressErrors, updateField, applyAddress, validateAddress } =
     useCheckoutShippingAddress(user);
   const {
@@ -165,7 +166,7 @@ function CheckoutScreenBody(_props: Props) {
       calculateCartTotals({
         subtotalCad,
         shippingCad: shippingAmountCad,
-        discountDisplay: discountAmount,
+        discountCad,
         currencyRate,
         currency,
         shippingPending: requiresShippingSelection && selectedOptions.length === 0,
@@ -173,7 +174,7 @@ function CheckoutScreenBody(_props: Props) {
     [
       currency,
       currencyRate,
-      discountAmount,
+      discountCad,
       requiresShippingSelection,
       selectedOptions.length,
       shippingAmountCad,

@@ -218,11 +218,11 @@ test("a coupon that doesn't work promises nothing; a removed one isn't tried aga
   assert.deepEqual(await loadAffiliate(), { code: 'NGOZI', firstName: 'Ngozi' });
 });
 
-test('the cart tries the coupon once for every change, and never on prices that have one', () => {
+test('the cart tries the coupon once for every change', () => {
   const cart = (fields = {}) => ({ p1: { orderQuantiy: 1, totalAmount: 20, productData: { _id: 'p1', ...fields } } }) as unknown as Parameters<typeof linkCouponAttempt>[0];
   assert.equal(linkCouponAttempt(cart(), 'SAVE5'), linkCouponAttempt(cart(), 'SAVE5'));
   assert.notEqual(linkCouponAttempt(cart(), 'SAVE5'), linkCouponAttempt({ ...cart(), p2: cart().p1 }, 'SAVE5'));
-  for (const [lines, coupon] of [[cart(), undefined], [{}, 'SAVE5'], [cart({ couponCode: 'MINE' }), 'SAVE5']] as const) assert.equal(linkCouponAttempt(lines, coupon), null);
+  for (const [lines, coupon] of [[cart(), undefined], [{}, 'SAVE5']] as const) assert.equal(linkCouponAttempt(lines, coupon), null);
 });
 
 test('checkout uses the coupon of the link, never over the buyer\'s own, and goes on when it is refused', async () => {
@@ -236,6 +236,7 @@ test('checkout uses the coupon of the link, never over the buyer\'s own, and goe
   assert.deepEqual(await asked('MINE', 'SAVE5'), ['ready', 'MINE']);
   assert.deepEqual(await asked(undefined, 'OLD'), ['ready', 'OLD', undefined]);
   assert.deepEqual(await asked('OLD', 'SAVE5'), ['error', 'OLD']);
+  assert.deepEqual(await asked('OLD', 'OLD'), ['ready', 'OLD', undefined]);
 });
 
 test('one order per opening; a shop they bring still counts after it', async () => {

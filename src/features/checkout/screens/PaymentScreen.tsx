@@ -36,6 +36,7 @@ import { useClearCartOnSuccessfulCheckout } from '../../cart/hooks/useClearCartO
 import { useAppliedCoupon } from '../../cart/hooks/useAppliedCoupon';
 import { getCartSubtotalCad } from '../../cart/utils/cartPricing';
 import { calculateCartTotals } from '../../cart/utils/cartTotals';
+import { couponDiscountCad } from '../../cart/utils/couponDiscount';
 import {
   isCartShippingPending,
   resolveCartShippingCad,
@@ -241,7 +242,7 @@ function PaymentScreenBody({ route }: Props) {
     [cart, currencyRate, fetchedShippingRate, selectedShippingOptions, totalShippingRate],
   );
 
-  const discountAmount = appliedCoupon?.discountAmount ?? 0;
+  const discountCad = useMemo(() => couponDiscountCad(cart, appliedCoupon), [cart, appliedCoupon]);
   const requiresPhysicalShipping = useMemo(() => cartHasShippableItems(cart), [cart]);
   const shippingPending =
     requiresPhysicalShipping && isCartShippingPending(cart, selectedShippingOptions);
@@ -408,7 +409,7 @@ function PaymentScreenBody({ route }: Props) {
     const base = calculateCartTotals({
       subtotalCad,
       shippingCad,
-      discountDisplay: discountAmount,
+      discountCad,
       currencyRate,
       currency,
       shippingPending,
@@ -431,7 +432,7 @@ function PaymentScreenBody({ route }: Props) {
   }, [
     currency,
     currencyRate,
-    discountAmount,
+    discountCad,
     effectivePaymentMethod,
     payAtVenueEligible,
     shippingCad,
@@ -481,7 +482,7 @@ function PaymentScreenBody({ route }: Props) {
         subtotalCad +
         resolveWebParityShippingTotal(fetchedShippingRate, shippingCad) +
         totals.serviceChargeCad -
-        discountAmount / (currencyRate > 0 ? currencyRate : 1),
+        discountCad,
     },
     currency,
     conversionRate: currencyRate,
@@ -522,7 +523,7 @@ function PaymentScreenBody({ route }: Props) {
     selectedShippingOptions,
     subtotalCad,
     shippingCad,
-    discountAmount,
+    discountCad,
     currencyRate,
     fetchedShippingRate,
     totalShippingRate,

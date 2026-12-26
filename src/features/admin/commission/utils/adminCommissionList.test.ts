@@ -38,7 +38,7 @@ test('one row per payee on an order, with only their own products and money', ()
     sale(),
     sale({ _id: 'c2', payoutAmount: 5, payoutAmountLocal: 5000, commissionAmount: 1, payoutStatus: 'Paid', isPayout: true }),
     sale({ _id: 'c3', seller: tunde, payoutAmount: 8, payoutAmountLocal: 8, payoutCurrency: 'CAD' }),
-    { _id: 'c4', orderId: order, userId: { _id: 'u1', firstName: 'Ngozi' }, affiliateAmount: 2, payoutStatus: 'Paid' },
+    { _id: 'c4', orderId: order, userId: { _id: 'u1', firstName: 'Ngozi' }, affiliateAmount: 2, commissionAmount: 7, payoutAmountLocal: 2000, payoutCurrency: 'NGN', payoutStatus: 'Paid' },
     { _id: 'c5', orderId: order, userId: { _id: 'u2', firstName: 'Bola' }, affiliateAmount: 3, payoutStatus: 'Canceled' },
   ]);
   assert.deepEqual(
@@ -46,7 +46,7 @@ test('one row per payee on an order, with only their own products and money', ()
     [
       ['Sade Okoro', 'Seller', 'Mug, Bowl', 'NGN 15,000', 'Pending'],
       ['Tunde Ade', 'Seller', 'Scarf', 'CAD 8.00', 'Pending'],
-      ['Ngozi', 'Affiliate', '—', 'CAD 2.00', 'Paid'],
+      ['Ngozi', 'Affiliate', '—', 'NGN 2,000', 'Paid'],
       ['Bola', 'Affiliate', '—', 'CAD 3.00', 'Cancelled'],
     ],
   );
@@ -54,7 +54,8 @@ test('one row per payee on an order, with only their own products and money', ()
     [commissionInitials(rows[0]), commissionSource(rows[0]), commissionEarned(rows[0]), commissionNotes(rows[0])],
     ['SO', 'AM261224-0001 · Dec 3, 2026', 'AFOMA earns NGN 3,000', ['NGN 10,000 left to pay']],
   );
-  assert.equal(commissionEarned(rows[2]), '');
+  assert.equal(commissionEarned(rows[2]), 'AFOMA earns CAD 7.00');
+  assert.equal(commissionEarned(rows[3]), '');
 });
 
 test('a cancelled item does not count, the rest of the order does', () => {

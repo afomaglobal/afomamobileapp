@@ -55,6 +55,7 @@ import {
   getSelectedCartDisplaySubtotal,
 } from '../utils/cartPricing';
 import { calculateCartTotals } from '../utils/cartTotals';
+import { couponDiscountCad } from '../utils/couponDiscount';
 import { cartHasShippableItems } from '../../checkout/utils/buildCheckoutOrderPayload';
 import {
   isCartShippingPending,
@@ -191,17 +192,8 @@ export function CartScreen({ route, navigation }: Props) {
     }
   }, [cartShipping.addressModalVisible, cartShipping.shippingAddress]);
 
-  const shippingRates = useMemo(
-    () => ({
-      totalShippingRate,
-      fetchedShippingRate,
-    }),
-    [fetchedShippingRate, totalShippingRate],
-  );
-
   const {
     appliedCoupon,
-    discountAmount,
     isApplying: isApplyingCoupon,
     couponMessage,
     couponError,
@@ -211,8 +203,6 @@ export function CartScreen({ route, navigation }: Props) {
     authUserId,
     user?.email,
     cart,
-    shippingRates,
-    replaceCart,
     cartShipping.isLoadingAuthAddress ||
       cartShipping.isLoading ||
       (cartShipping.shippingContext.canFetchRates && !cartShipping.shippingRatesSynced && !cartShipping.error),
@@ -304,12 +294,12 @@ export function CartScreen({ route, navigation }: Props) {
       calculateCartTotals({
         subtotalCad: selectedSubTotalCad,
         shippingCad,
-        discountDisplay: discountAmount,
+        discountCad: couponDiscountCad(filteredSelectedCart, appliedCoupon),
         currencyRate,
         currency,
         shippingPending,
       }),
-    [currency, currencyRate, discountAmount, selectedSubTotalCad, shippingCad, shippingPending],
+    [appliedCoupon, currency, currencyRate, filteredSelectedCart, selectedSubTotalCad, shippingCad, shippingPending],
   );
 
   const selectedItemCount = selectedEntries.length;

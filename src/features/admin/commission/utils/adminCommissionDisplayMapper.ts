@@ -4,7 +4,7 @@ import type {
   AdminCommissionPartyRef,
   AdminCommissionRecord,
 } from '../types/adminCommission';
-import { payoutState, sumCommissionLocal } from '../../utils/adminMoney';
+import { payoutState, sumCommissionLocal, sumPartnerLocal } from '../../utils/adminMoney';
 import { formatOrderDisplayId } from '../../../orders/utils/orderNumber';
 import { getRawOrderId } from './adminCommissionRecordMerge';
 
@@ -70,6 +70,8 @@ function toDisplayRow(own: AdminCommissionRecord[]): AdminCommissionDisplayRow {
   const open = own.filter((record) => (record.payoutStatus || 'Pending') === 'Pending' && !record.isPayout);
   const state = payoutState(own);
   const amountKey = type === 'seller' ? 'payoutAmount' : type === 'affiliate' ? 'affiliateAmount' : 'referralAmount';
+  const inTheirs = (records: AdminCommissionRecord[]) =>
+    (type === 'seller' ? sumCommissionLocal(records) : sumPartnerLocal(records)) || undefined;
   const orderDisplayId = orderId ? formatOrderDisplayId(order ?? { _id: orderId }) : '—';
   const waits = state.status === 'Pending' && first.payableFrom && new Date(first.payableFrom) > new Date();
 
@@ -83,9 +85,9 @@ function toDisplayRow(own: AdminCommissionRecord[]): AdminCommissionDisplayRow {
     isPayout: state.isPayout,
     commissionAmount: add(kept, 'commissionAmount'),
     [amountKey]: add(kept, amountKey),
-    local: (type === 'seller' && sumCommissionLocal(kept)) || undefined,
+    local: inTheirs(kept),
     partPaid: open.length > 0 && own.some((record) => !open.includes(record) && !isCancelled(record)),
-    left: { cad: add(open, amountKey), local: type === 'seller' ? sumCommissionLocal(open)?.payout : undefined },
+    left: { cad: add(open, amountKey), local: inTheirs(open)?.payout },
     heldUntil: waits ? first.payableFrom : undefined,
     warnings: [...new Set(own.flatMap((record) => record.warnings ?? []))],
     recipientName: formatPartyName(type === 'seller' ? first.seller : first.userId),
