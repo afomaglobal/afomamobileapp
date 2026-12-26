@@ -20,6 +20,7 @@ import { loadAffiliateForSignUp, lookUpAffiliate } from '../../affiliate/utils/a
 import { AuthErrorText } from '../components/AuthForm';
 import { AuthFlowScreen } from '../components/AuthFlowScreen';
 import { RegistrationAgreeField } from '../components/RegistrationAgreeField';
+import { WaitingBag } from '../components/SignInMotion';
 import { AffiliateCodeField } from '../components/AffiliateCodeField';
 import {
   createEmptyRegistrationFormValues,
@@ -237,6 +238,13 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
       title={screenCopy.title}
       subtitle={screenCopy.subtitle}
       onBack={() => navigation.goBack()}
+      overlay={
+        loading ? (
+          <WaitingBag
+            label={isAffiliate ? 'Sending your application…' : isSeller ? 'Creating your seller account…' : 'Creating your account…'}
+          />
+        ) : null
+      }
       footer={
         <Pressable accessibilityRole="button" onPress={() => navigation.navigate('Login')}>
           <AppText variant="bodySmall" color="textSecondary" style={styles.signInLink}>

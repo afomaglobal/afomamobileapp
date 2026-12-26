@@ -26,6 +26,8 @@ export interface AuthFlowScreenProps {
   backAccessibilityLabel?: string;
   children: ReactNode;
   footer?: ReactNode;
+  /** Over the whole screen, such as the bag while an account is made. */
+  overlay?: ReactNode;
 }
 
 export function AuthFlowScreen({
@@ -36,6 +38,7 @@ export function AuthFlowScreen({
   backAccessibilityLabel = 'Go back',
   children,
   footer,
+  overlay,
 }: AuthFlowScreenProps) {
   const insets = useSafeAreaInsets();
   const footerInset = useMarketplaceFooterContentInset();
@@ -79,6 +82,7 @@ export function AuthFlowScreen({
           {footer ? <View style={styles.footer}>{footer}</View> : null}
         </ScrollView>
       </KeyboardAvoidingView>
+      {overlay}
     </View>
   );
 }

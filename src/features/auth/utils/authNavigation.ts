@@ -1,5 +1,6 @@
 import type { NavigationProp, ParamListBase } from '@react-navigation/native';
 
+import { VERIFIED_MS } from '../../../constants/auth';
 import type { MainTabParamList, ShoppingStackParamList } from '../../../app/navigation/types';
 import type { AdminStackParamList } from '../../admin/navigation/adminTypes';
 import type { AdminOrderListItem } from '../../admin/order-management/types/adminOrderManagement';
@@ -487,6 +488,17 @@ export function dismissAuthAndOpenTab(navigation: NavLike, returnTo: AuthReturnT
 /** Dismiss auth and always open the marketplace home tab (guest browsing). */
 export function continueShoppingAsGuest(navigation: NavLike) {
   dismissAuthAndOpenTab(navigation, authReturnTo.homeTab());
+}
+
+/** Signed in with a code: leaves once the tick was seen, unless they already left sign-in themselves. */
+export function completeAuthAfterTick(navigation: NavLike, returnTo?: AuthReturnTo) {
+  const root = getRootNavigation(navigation);
+  setTimeout(() => {
+    const { routes, index } = root.getState();
+    if (routes[index]?.name === 'Auth') {
+      completeAuthNavigation(root, returnTo);
+    }
+  }, VERIFIED_MS);
 }
 
 export function completeAuthNavigation(navigation: NavLike, returnTo?: AuthReturnTo) {

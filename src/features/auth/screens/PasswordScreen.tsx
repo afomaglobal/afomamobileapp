@@ -11,6 +11,7 @@ import { getErrorMessage } from '../../../services/api/errors';
 import { askPasswordCode } from '../api/passwordApi';
 import { AuthErrorText } from '../components/AuthForm';
 import { AuthFlowScreen } from '../components/AuthFlowScreen';
+import { WaitingBag } from '../components/SignInMotion';
 import { useAuth } from '../hooks/useAuth';
 import { completeAuthNavigation } from '../utils/authNavigation';
 
@@ -65,7 +66,7 @@ export function PasswordScreen({ navigation, route }: Props) {
     });
 
   return (
-    <AuthFlowScreen title="Enter Your Password" subtitle={`Signing in as ${email}`} onBack={() => navigation.goBack()}>
+    <AuthFlowScreen title="Enter Your Password" subtitle={`Signing in as ${email}`} onBack={() => navigation.goBack()} overlay={busy === 'password' ? <WaitingBag label="Signing you in…" /> : null}>
       <PasswordField
         label="Password"
         value={password}

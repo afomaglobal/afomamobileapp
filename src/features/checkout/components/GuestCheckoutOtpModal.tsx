@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { OtpInput } from '../../auth/components/AuthForm';
 import { isCompleteOtp } from '../../auth/utils/otp';
@@ -53,14 +53,11 @@ export function GuestCheckoutOtpModal({
             }}
             onComplete={handleComplete}
             error={otpError || Boolean(error)}
-            disabled={isSubmitting}
+            checking={isSubmitting}
+            autoFocus
           />
 
           {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-          {isSubmitting ? (
-            <ActivityIndicator color={colors.primary} style={styles.loader} />
-          ) : null}
 
           <Pressable style={styles.secondaryButton} onPress={onClose} disabled={isSubmitting}>
             <Text style={styles.secondaryButtonText}>Cancel</Text>
@@ -100,9 +97,6 @@ const styles = StyleSheet.create({
     color: colors.error,
     fontSize: 14,
     textAlign: 'center',
-  },
-  loader: {
-    marginTop: 4,
   },
   secondaryButton: {
     alignItems: 'center',

@@ -10,7 +10,7 @@ import { getErrorMessage } from '../../../services/api/errors';
 import { askPasswordCode, refusal, type SentCode } from '../api/passwordApi';
 import { useAuth } from '../hooks/useAuth';
 import { useOtpResendCooldown } from '../hooks/useOtpResendCooldown';
-import { isCompleteOtp } from '../utils/otp';
+import { isCompleteOtp, isWrongCode } from '../utils/otp';
 import { AuthErrorText, OtpInput } from './AuthForm';
 
 interface NewPasswordFormProps {
@@ -29,10 +29,11 @@ export function NewPasswordForm({ sent, submitLabel, onDone }: NewPasswordFormPr
   const [codeError, setCodeError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
   const { secondsRemaining, canResend, restartCooldown } = useOtpResendCooldown(true);
 
   const submit = async () => {
-    if (busy) {
+    if (busy || done) {
       return;
     }
     if (!isCompleteOtp(code)) {
@@ -48,12 +49,16 @@ export function NewPasswordForm({ sent, submitLabel, onDone }: NewPasswordFormPr
     setPasswordError(undefined);
     try {
       await setPasswordWithCode(code, otpToken, password);
+      setDone(true);
       onDone();
     } catch (error) {
       if (refusal(error) === 'PASSWORD_WEAK') {
         setPasswordError(getErrorMessage(error));
       } else {
         setCodeError(getErrorMessage(error));
+        if (isWrongCode(error)) {
+          setCode('');
+        }
       }
     } finally {
       setBusy(false);
@@ -89,6 +94,8 @@ export function NewPasswordForm({ sent, submitLabel, onDone }: NewPasswordFormPr
           onComplete={() => undefined}
           error={Boolean(codeError)}
           disabled={busy}
+          checking={busy && isCompleteOtp(code)}
+          verified={done}
         />
         <AuthErrorText message={codeError} />
       </View>
@@ -103,7 +110,7 @@ export function NewPasswordForm({ sent, submitLabel, onDone }: NewPasswordFormPr
         placeholder={`At least ${MIN_PASSWORD} characters`}
         textContentType="newPassword"
         autoComplete="new-password"
-        editable={!busy}
+        editable={!busy && !done}
         returnKeyType="done"
         onSubmitEditing={() => void submit()}
       />

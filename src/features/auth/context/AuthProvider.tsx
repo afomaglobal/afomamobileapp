@@ -159,7 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const verifyOtp = useCallback(async ({ otp, otpToken }: { otp: string; otpToken: string }) => {
     const response = await verifyOtpApi(otp, otpToken);
     if (!response.success || !response.user) {
-      throw new ApiError(response.message || 'Invalid OTP');
+      throw new ApiError(response.message || 'Invalid OTP', 400);
     }
     lastPassword.current = '';
     await startSession(response.user);

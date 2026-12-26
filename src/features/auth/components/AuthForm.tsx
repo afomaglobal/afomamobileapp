@@ -1,16 +1,11 @@
-import { useRef, useState } from 'react';
-import {
-  Pressable,
-  StyleSheet,
-  View,
-  type NativeSyntheticEvent,
-  type TextInputKeyPressEventData,
-} from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { OTP_LENGTH } from '../../../constants/auth';
-import { colors, radius, spacing } from '../../../design-system';
+import { colors } from '../../../design-system';
 import { sanitizeOtpInput } from '../utils/otp';
 import { Text, TextInput } from '../../../components/ui/nativeText';
+import { CodeBoxes } from './SignInMotion';
 
 interface OtpInputProps {
   value: string;
@@ -18,95 +13,64 @@ interface OtpInputProps {
   onComplete: (value: string) => void;
   error?: boolean;
   disabled?: boolean;
+  /** The code is being checked: the boxes keep turning. */
+  checking?: boolean;
+  /** The code was right: the boxes become a tick. */
+  verified?: boolean;
+  autoFocus?: boolean;
 }
 
-export function OtpInput({ value, onChange, onComplete, error = false, disabled = false }: OtpInputProps) {
-  const inputRefs = useRef<Array<TextInput | null>>([]);
-  const [focusedIndex, setFocusedIndex] = useState<number | null>(0);
-  const digits = Array.from({ length: OTP_LENGTH }, (_, index) => value[index] ?? '');
+/** One real field, so pasting and the phone's code suggestion fill it whole, over the drawn boxes. */
+export function OtpInput({
+  value,
+  onChange,
+  onComplete,
+  error = false,
+  disabled = false,
+  checking = false,
+  verified = false,
+  autoFocus = false,
+}: OtpInputProps) {
+  const inputRef = useRef<TextInput | null>(null);
+  const [focused, setFocused] = useState(autoFocus);
+  const locked = disabled || checking || verified;
 
-  const focusInput = (index: number) => {
-    inputRefs.current[index]?.focus();
-  };
-
-  const handleChange = (text: string, index: number) => {
-    const sanitized = sanitizeOtpInput(text);
-
-    if (sanitized.length > 1) {
-      onChange(sanitized);
-      if (sanitized.length === OTP_LENGTH) {
-        onComplete(sanitized);
-      }
-      focusInput(Math.min(sanitized.length, OTP_LENGTH - 1));
-      return;
+  // The field is locked while the code is checked, which closes the keyboard: open it again after a wrong code.
+  useEffect(() => {
+    if (error && !locked) {
+      inputRef.current?.focus();
     }
-
-    const nextDigits = [...digits];
-    nextDigits[index] = sanitized;
-    const nextValue = nextDigits.join('').slice(0, OTP_LENGTH);
-    onChange(nextValue);
-
-    if (sanitized && index < OTP_LENGTH - 1) {
-      focusInput(index + 1);
-    }
-
-    if (nextValue.length === OTP_LENGTH) {
-      onComplete(nextValue);
-    }
-  };
-
-  const handleKeyPress = (event: NativeSyntheticEvent<TextInputKeyPressEventData>, index: number) => {
-    if (event.nativeEvent.key !== 'Backspace') {
-      return;
-    }
-
-    if (digits[index]) {
-      const nextDigits = [...digits];
-      nextDigits[index] = '';
-      onChange(nextDigits.join(''));
-      return;
-    }
-
-    if (index > 0) {
-      focusInput(index - 1);
-      const nextDigits = [...digits];
-      nextDigits[index - 1] = '';
-      onChange(nextDigits.join(''));
-    }
-  };
+  }, [error, locked]);
 
   return (
-    <View style={styles.container}>
-      {digits.map((digit, index) => {
-        const isFocused = focusedIndex === index;
-
-        return (
-          <TextInput
-            key={index}
-            ref={(ref) => {
-              inputRefs.current[index] = ref;
-            }}
-            style={[
-              styles.input,
-              isFocused && !error ? styles.inputFocused : null,
-              error ? styles.inputError : null,
-            ]}
-            value={digit}
-            onChangeText={(text) => handleChange(text, index)}
-            onKeyPress={(event) => handleKeyPress(event, index)}
-            onFocus={() => setFocusedIndex(index)}
-            onBlur={() =>
-              setFocusedIndex((current) => (current === index ? null : current))
-            }
-            keyboardType="number-pad"
-            maxLength={index === 0 ? OTP_LENGTH : 1}
-            editable={!disabled}
-            selectTextOnFocus
-            textContentType="oneTimeCode"
-            autoComplete="one-time-code"
-          />
-        );
-      })}
+    <View>
+      <CodeBoxes code={value} focused={focused} error={error} checking={checking} verified={verified} />
+      <TextInput
+        ref={inputRef}
+        style={styles.input}
+        value={value}
+        onChangeText={(text) => {
+          const code = sanitizeOtpInput(text);
+          if (code === value) {
+            return;
+          }
+          onChange(code);
+          if (code.length === OTP_LENGTH) {
+            onComplete(code);
+          }
+        }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+        accessibilityLabel="6-digit code"
+        keyboardType="number-pad"
+        editable={!locked}
+        autoFocus={autoFocus}
+        caretHidden
+        selectionColor="transparent"
+        underlineColorAndroid="transparent"
+        textContentType="oneTimeCode"
+        autoComplete="one-time-code"
+      />
     </View>
   );
 }
@@ -155,31 +119,13 @@ export function AuthErrorText({ message }: { message?: string | null }) {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: spacing.sm,
-  },
   input: {
-    width: 46,
-    height: 56,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    borderRadius: radius.large,
+    ...StyleSheet.absoluteFillObject,
+    padding: 0,
     textAlign: 'center',
     fontSize: 24,
-    fontWeight: '600',
-    color: colors.textPrimary,
-    backgroundColor: colors.inputBackground,
-  },
-  inputFocused: {
-    backgroundColor: colors.inputActive,
-    borderColor: colors.primary,
-    borderWidth: 2,
-  },
-  inputError: {
-    borderColor: colors.error,
-    borderWidth: 2,
+    color: 'transparent',
+    backgroundColor: 'transparent',
   },
   button: {
     borderRadius: 8,

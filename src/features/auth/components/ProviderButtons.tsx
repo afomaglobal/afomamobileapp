@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
+import { PressableScale } from '../../../components/motion';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../design-system';
 import { getErrorMessage } from '../../../services/api/errors';
@@ -10,6 +11,7 @@ import { isGoogleSignInAvailable, pickGoogleAccount } from '../utils/googleSignI
 import { AppleMark } from './AppleMark';
 import { AuthErrorText } from './AuthForm';
 import { GoogleMark } from './GoogleMark';
+import { PopIn } from './SignInMotion';
 
 interface ProviderButtonsProps {
   /** Gets the account they picked. The button stays busy until it is done, and shows its error. */
@@ -17,7 +19,7 @@ interface ProviderButtonsProps {
   disabled?: boolean;
 }
 
-/** "Continue with Apple" and "Continue with Google", with "or" below. Nothing where both are off. */
+/** "Continue with" and a square with each logo, with "or" below. Nothing where both are off. */
 export function ProviderButtons({ onAccount, disabled = false }: ProviderButtonsProps) {
   const [available] = useState(() => ({ Apple: isAppleSignInAvailable(), Google: isGoogleSignInAvailable() }));
   const [busy, setBusy] = useState<ProviderAccount['provider'] | null>(null);
@@ -43,26 +45,35 @@ export function ProviderButtons({ onAccount, disabled = false }: ProviderButtons
   };
 
   const isDisabled = disabled || busy !== null;
-  const button = (provider: ProviderAccount['provider'], mark: ReactNode) =>
+  const button = (provider: ProviderAccount['provider'], mark: ReactNode, second = false) =>
     available[provider] ? (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Continue with ${provider}`}
-        accessibilityState={{ disabled: isDisabled, busy: busy === provider }}
-        disabled={isDisabled}
-        onPress={() => void pick(provider)}
-        style={({ pressed }) => [styles.button, (pressed || isDisabled) && styles.dimmed]}
-      >
-        {busy === provider ? <ActivityIndicator color={colors.primary} /> : mark}
-        <AppText variant="bodyMedium">Continue with {provider}</AppText>
-      </Pressable>
+      <PopIn second={second}>
+        <PressableScale
+          scaleTo={0.92}
+          hitSlop={spacing.sm}
+          accessibilityRole="button"
+          accessibilityLabel={`Continue with ${provider}`}
+          accessibilityState={{ disabled: isDisabled, busy: busy === provider }}
+          disabled={isDisabled}
+          onPress={() => void pick(provider)}
+          style={[styles.button, isDisabled && styles.dimmed]}
+        >
+          <View style={styles.tile}>{busy === provider ? <ActivityIndicator color={colors.primary} /> : mark}</View>
+          <AppText variant="bodySmall" color="textSecondary">
+            {provider}
+          </AppText>
+        </PressableScale>
+      </PopIn>
     ) : null;
 
   return (
     <View style={styles.wrap}>
+      <AppText variant="bodySmall" color="textSecondary" style={styles.with}>
+        Continue with
+      </AppText>
       <View style={styles.buttons}>
-        {button('Apple', <AppleMark />)}
-        {button('Google', <GoogleMark />)}
+        {button('Apple', <AppleMark size={32} />)}
+        {button('Google', <GoogleMark size={30} />, available.Apple)}
       </View>
       <AuthErrorText message={error} />
       <View style={styles.or}>
@@ -80,19 +91,27 @@ const styles = StyleSheet.create({
   wrap: {
     marginBottom: spacing.lg,
   },
+  with: {
+    textAlign: 'center',
+    marginBottom: spacing.md,
+  },
   buttons: {
-    gap: spacing.md,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: spacing.xxl,
   },
   button: {
-    minHeight: 48,
-    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  tile: {
+    width: 64,
+    height: 64,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.xl,
-    borderRadius: radius.pill,
+    borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderColor: colors.borderForm,
     backgroundColor: colors.surfaceWhite,
   },
   dimmed: {

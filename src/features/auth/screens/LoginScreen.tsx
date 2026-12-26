@@ -45,6 +45,8 @@ import { AuthErrorText } from '../components/AuthForm';
 
 import { ProviderButtons } from '../components/ProviderButtons';
 
+import { WaitingBag } from '../components/SignInMotion';
+
 import { LoginEmailField } from '../components/LoginEmailField';
 
 import { LoginHeroArt } from '../components/LoginHeroArt';
@@ -80,6 +82,9 @@ export function LoginScreen({ navigation, route }: Props) {
   const [email, setEmail] = useState('');
 
   const [loading, setLoading] = useState(false);
+
+  /** Google or Apple said who they are; AFOMA is signing them in. */
+  const [signingIn, setSigningIn] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
 
@@ -148,6 +153,17 @@ export function LoginScreen({ navigation, route }: Props) {
         returnTo,
         connecting: { ...result.account, email: afomaEmail },
       });
+    }
+  };
+
+
+
+  const signInWith = async (account: ProviderAccount) => {
+    setSigningIn(true);
+    try {
+      await continueWith(account);
+    } finally {
+      setSigningIn(false);
     }
   };
 
@@ -263,7 +279,7 @@ export function LoginScreen({ navigation, route }: Props) {
               Enter the email of the AFOMA account you already have. Next time, {connecting.provider} signs you in to it.
             </AppText>
           ) : (
-            <ProviderButtons onAccount={continueWith} disabled={loading} />
+            <ProviderButtons onAccount={signInWith} disabled={loading} />
           )}
 
 
@@ -383,6 +399,8 @@ export function LoginScreen({ navigation, route }: Props) {
         </ScrollView>
 
       </KeyboardAvoidingView>
+
+      {signingIn ? <WaitingBag label="Signing you in…" /> : null}
 
     </View>
 

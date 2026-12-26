@@ -3,7 +3,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { AuthStackParamList } from '../../../app/navigation/types';
 import { AuthFlowScreen } from '../components/AuthFlowScreen';
 import { NewPasswordForm } from '../components/NewPasswordForm';
-import { completeAuthNavigation } from '../utils/authNavigation';
+import { completeAuthAfterTick } from '../utils/authNavigation';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'NewPassword'>;
 
@@ -19,7 +19,7 @@ export function NewPasswordScreen({ navigation, route }: Props) {
       <NewPasswordForm
         sent={{ email, otpToken }}
         submitLabel="Save and Sign In"
-        onDone={() => completeAuthNavigation(navigation, returnTo)}
+        onDone={() => completeAuthAfterTick(navigation, returnTo)}
       />
     </AuthFlowScreen>
   );

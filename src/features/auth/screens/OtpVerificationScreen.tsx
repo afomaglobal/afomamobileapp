@@ -15,7 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
 import { HeaderBackButton } from '../../../components/ui/HeaderBackButton';
-import { completeAuthNavigation } from '../utils/authNavigation';
+import { completeAuthAfterTick, completeAuthNavigation } from '../utils/authNavigation';
 import type { AuthStackParamList, RootStackParamList } from '../../../app/navigation/types';
 import {
   marketplaceScrollProps,
@@ -25,10 +25,10 @@ import {
 import { colors, spacing } from '../../../design-system';
 import { getErrorMessage } from '../../../services/api/errors';
 import { AuthErrorText, OtpInput } from '../components/AuthForm';
-import { OtpVerificationHeroIcon } from '../components/OtpVerificationHeroIcon';
+import { CodeEnvelope } from '../components/SignInMotion';
 import { useAuth } from '../hooks/useAuth';
 import { useOtpResendCooldown } from '../hooks/useOtpResendCooldown';
-import { isCompleteOtp } from '../utils/otp';
+import { isCompleteOtp, isWrongCode } from '../utils/otp';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'OtpVerification'>;
 
@@ -43,6 +43,7 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
   const [otpToken, setOtpToken] = useState(initialOtpToken);
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
+  const [verified, setVerified] = useState(false);
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [otpError, setOtpError] = useState(false);
@@ -65,10 +66,14 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
 
       try {
         await verifyOtp({ otp: code, otpToken });
-        completeAuthNavigation(rootNavigation, returnTo);
+        setVerified(true);
+        completeAuthAfterTick(rootNavigation, returnTo);
       } catch (err) {
         setOtpError(true);
         setError(getErrorMessage(err, 'Invalid OTP'));
+        if (isWrongCode(err)) {
+          setOtp('');
+        }
       } finally {
         setLoading(false);
       }
@@ -122,7 +127,7 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-          <HeaderBackButton onPress={() => navigation.goBack()} />
+          <HeaderBackButton onPress={() => (verified ? completeAuthNavigation(rootNavigation, returnTo) : navigation.goBack())} />
           <AppText variant="h3" style={styles.headerTitle}>
             Verification
           </AppText>
@@ -141,7 +146,7 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
           {...marketplaceScrollProps}
         >
         <View style={styles.heroIconWrap}>
-          <OtpVerificationHeroIcon />
+          <CodeEnvelope />
         </View>
 
         <AppText variant="h2" style={styles.title}>
@@ -166,7 +171,9 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
           }}
           onComplete={(value) => void handleVerify(value)}
           error={otpError}
-          disabled={loading}
+          checking={loading}
+          verified={verified}
+          autoFocus
         />
 
         <AuthErrorText message={error} />
@@ -177,7 +184,7 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
           size="lg"
           shape="pill"
           loading={loading}
-          disabled={!isCompleteOtp(otp)}
+          disabled={!isCompleteOtp(otp) || verified}
           onPress={() => void handleVerify(otp)}
           style={styles.submitButton}
         />
@@ -187,7 +194,7 @@ export function OtpVerificationScreen({ navigation, route }: Props) {
             Didn&apos;t receive the code?{' '}
           </AppText>
           {canResend ? (
-            <Pressable accessibilityRole="button" onPress={() => void handleResend()} disabled={resending}>
+            <Pressable accessibilityRole="button" onPress={() => void handleResend()} disabled={resending || loading || verified}>
               <AppText variant="bodyMedium" color="textLink" style={styles.resendLink}>
                 {resending ? 'Sending...' : 'Resend'}
               </AppText>
