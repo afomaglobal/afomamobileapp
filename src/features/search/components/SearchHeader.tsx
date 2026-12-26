@@ -5,6 +5,7 @@ import { AppText } from '../../../components/ui/AppText';
 import { HeaderBackButton } from '../../../components/ui/HeaderBackButton';
 import { colors, layout, radius, shadows, spacing } from '../../../design-system';
 import { TextInput } from '../../../components/ui/nativeText';
+import { useFieldFocus } from '../../../components/ui/useFieldFocus';
 
 export interface SearchHeaderProps {
   value: string;
@@ -25,6 +26,7 @@ export function SearchHeader({
   onBackPress,
   autoFocus = true,
 }: SearchHeaderProps) {
+  const { focused, focusProps } = useFieldFocus();
   const insets = useSafeAreaInsets();
 
   return (
@@ -33,7 +35,7 @@ export function SearchHeader({
         <HeaderBackButton onPress={onBackPress} />
       ) : null}
 
-      <View style={styles.inputWrap}>
+      <View style={[styles.inputWrap, focused && styles.inputWrapFocused]}>
         <AppText variant="bodyMedium" color="textMuted" style={styles.searchIcon}>
           ⌕
         </AppText>
@@ -43,6 +45,7 @@ export function SearchHeader({
           placeholder="Search products"
           placeholderTextColor={colors.textSubtle}
           style={styles.input}
+          {...focusProps}
           returnKeyType="search"
           onSubmitEditing={onSubmit}
           autoCapitalize="none"
@@ -89,6 +92,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     gap: spacing.sm,
     ...shadows.card,
+  },
+  inputWrapFocused: {
+    borderColor: colors.primary,
+    backgroundColor: colors.inputActive,
   },
   searchIcon: {
     fontSize: 18,

@@ -173,6 +173,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.inputBackground,
   },
   inputFocused: {
+    backgroundColor: colors.inputActive,
     borderColor: colors.primary,
     borderWidth: 2,
   },

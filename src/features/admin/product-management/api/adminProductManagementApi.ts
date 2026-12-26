@@ -1,3 +1,4 @@
+import { privateApiFetchJson } from '../../../../services/api/privateApiFetch';
 import { apiDelete, apiGet, apiPost, apiPut } from '../../../../services/api/request';
 import type {
   AdminProductApprovalStatus,
@@ -62,9 +63,9 @@ export async function getAdminProductList(
   };
 }
 
-/** GET /products/{productId} — admin product detail. */
+/** GET /products/{productId} — admin product detail. Signed in, as only then the reply has a digital product's file. */
 export async function getAdminProductById(productId: string): Promise<AdminProductDetail> {
-  return apiGet<AdminProductDetail>(
+  return privateApiFetchJson<AdminProductDetail>(
     `/products/${encodeURIComponent(productId)}`,
     undefined,
     'Failed to load product',

@@ -6,6 +6,7 @@ import { ChevronForwardIcon } from '../../../components/ui/ChevronForwardIcon';
 import { colors, layout, radius, spacing } from '../../../design-system';
 import { COUPON_CODE_MAX_LEN } from '../../../utils/couponCodeRules';
 import { TextInput } from '../../../components/ui/nativeText';
+import { useFieldFocus } from '../../../components/ui/useFieldFocus';
 
 export interface CartPromoCodeSectionProps {
   onApply: (code: string) => Promise<void>;
@@ -24,6 +25,7 @@ export function CartPromoCodeSection({
   error,
   message,
 }: CartPromoCodeSectionProps) {
+  const { focused, focusProps } = useFieldFocus();
   const [promoCode, setPromoCode] = useState(appliedCode ?? '');
 
   useEffect(() => {
@@ -51,7 +53,7 @@ export function CartPromoCodeSection({
         }}
         disabled={isApplying || Boolean(appliedCode) || !promoCode.trim()}
       >
-        <View style={styles.inputWrap}>
+        <View style={[styles.inputWrap, focused && styles.inputWrapFocused]}>
           <TextInput
             value={promoCode}
             onChangeText={setPromoCode}
@@ -62,6 +64,7 @@ export function CartPromoCodeSection({
             editable={!isApplying && !appliedCode}
             maxLength={COUPON_CODE_MAX_LEN}
             style={styles.input}
+            {...focusProps}
             returnKeyType="done"
             onSubmitEditing={handleApply}
           />
@@ -129,6 +132,10 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
     paddingHorizontal: spacing.md,
+  },
+  inputWrapFocused: {
+    borderColor: colors.primary,
+    backgroundColor: colors.inputActive,
   },
   input: {
     flex: 1,

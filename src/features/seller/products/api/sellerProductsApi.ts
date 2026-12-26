@@ -1,6 +1,6 @@
 import type { Product, ProductCategoryRef, ProductVariation } from '../../../../services/types/product';
 import type { PriceStockChange } from '../utils/sellerListings';
-import { getProductById } from '../../../../services/api/productsApi';
+import { privateApiFetchJson } from '../../../../services/api/privateApiFetch';
 import { apiClient } from '../../../../services/api/client';
 import { apiGet, apiPost, apiPut } from '../../../../services/api/request';
 import { toApiError } from '../../../../services/api/errors';
@@ -104,9 +104,9 @@ export type SellerProductCreatePayload =
   | DownloadableProductWritePayload
   | CustomizableProductWritePayload;
 
-/** GET /products/{id} — load product for edit. */
+/** GET /products/{id} — load product for edit. Signed in, as only then the reply has a digital product's file. */
 export async function getSellerProductById(productId: string): Promise<Product> {
-  return getProductById(productId);
+  return privateApiFetchJson<Product>(`/products/${encodeURIComponent(productId)}`, undefined, 'Failed to load product');
 }
 
 /** POST /products */

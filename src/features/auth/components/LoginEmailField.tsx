@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, layout, radius, spacing } from '../../../design-system';
 import { TextInput } from '../../../components/ui/nativeText';
+import { useFieldFocus } from '../../../components/ui/useFieldFocus';
 
 const ICON_SIZE = 20;
 
@@ -25,15 +26,18 @@ export function LoginEmailField({
   spellCheck = false,
   returnKeyType = 'done',
   submitBehavior = 'submit',
+  onFocus,
+  onBlur,
   ...inputProps
 }: LoginEmailFieldProps) {
+  const { focused, focusProps } = useFieldFocus(onFocus, onBlur);
   return (
     <View style={styles.wrap}>
       <AppText variant="bodyMedium" style={styles.label}>
         {label}
       </AppText>
 
-      <View style={[styles.inputWrap, error && styles.inputWrapError]}>
+      <View style={[styles.inputWrap, focused && styles.inputWrapFocused, error && styles.inputWrapError]}>
         <View style={styles.iconWrap}>
           <Ionicons name="mail-outline" size={ICON_SIZE} color={colors.primary} />
         </View>
@@ -52,6 +56,7 @@ export function LoginEmailField({
           submitBehavior={submitBehavior}
           style={styles.input}
           {...inputProps}
+          {...focusProps}
         />
       </View>
     </View>
@@ -75,6 +80,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.inputBackground,
     borderWidth: 1,
     borderColor: colors.border,
+  },
+  inputWrapFocused: {
+    borderColor: colors.primary,
+    backgroundColor: colors.inputActive,
   },
   inputWrapError: {
     backgroundColor: colors.errorBg,

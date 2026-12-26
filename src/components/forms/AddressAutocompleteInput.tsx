@@ -174,8 +174,8 @@ const styles = StyleSheet.create({
   },
   list: {
     borderWidth: 1,
-    borderColor: colors.borderForm,
-    borderRadius: radius.small,
+    borderColor: colors.fieldOutline,
+    borderRadius: radius.medium,
     backgroundColor: colors.surfaceWhite,
     overflow: 'hidden',
   },

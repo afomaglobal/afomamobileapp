@@ -92,8 +92,8 @@ const styles = StyleSheet.create({
     minHeight: 48,
     paddingHorizontal: spacing.lg,
     borderWidth: 1,
-    borderColor: colors.borderForm,
-    borderRadius: radius.small,
+    borderColor: colors.fieldOutline,
+    borderRadius: radius.medium,
     backgroundColor: colors.inputBackground,
   },
   fieldError: {

@@ -8,6 +8,7 @@ import {
 
 import { colors, radius, spacing, typography } from '../../design-system';
 import { Text, TextInput } from './nativeText';
+import { useFieldFocus } from './useFieldFocus';
 
 export interface AppInputProps extends TextInputProps {
   label?: string;
@@ -23,8 +24,11 @@ export function AppInput({
   containerStyle,
   style,
   editable = true,
+  onFocus,
+  onBlur,
   ...inputProps
 }: AppInputProps) {
+  const { focused, focusProps } = useFieldFocus(onFocus, onBlur);
   const hasError = Boolean(error);
   const isSurfaceTone = tone === 'surface';
 
@@ -37,10 +41,12 @@ export function AppInput({
         style={[
           styles.input,
           isSurfaceTone && styles.inputSurface,
+          focused && styles.inputFocused,
           hasError && styles.inputError,
           !editable && styles.inputDisabled,
           style,
         ]}
+        {...focusProps}
         {...inputProps}
       />
       {hasError ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -64,24 +70,28 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     backgroundColor: colors.inputBackground,
     borderWidth: 1,
-    borderColor: colors.borderForm,
-    borderRadius: radius.small,
+    borderColor: colors.fieldOutline,
+    borderRadius: radius.medium,
     paddingHorizontal: spacing.lg,
     paddingVertical: 14,
     minHeight: 48,
   },
   inputSurface: {
     backgroundColor: colors.inputBackground,
-    borderColor: colors.borderForm,
+    borderColor: colors.fieldOutline,
     color: colors.textPrimary,
     fontWeight: '500',
+  },
+  inputFocused: {
+    borderColor: colors.primary,
+    backgroundColor: colors.inputActive,
   },
   inputError: {
     borderColor: colors.error,
     backgroundColor: colors.errorBg,
   },
   inputDisabled: {
-    backgroundColor: colors.inputBackground,
+    backgroundColor: colors.inputLocked,
     color: colors.disabledText,
   },
   errorText: {

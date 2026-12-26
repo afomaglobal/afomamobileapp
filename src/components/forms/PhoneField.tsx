@@ -89,6 +89,8 @@ export function PhoneField({
     else setState({ ...state, iso2 });
   };
 
+  const [focused, setFocused] = useState(false);
+
   const openPicker = () => {
     if (onOpenCodePicker) onOpenCodePicker({ value: state.iso2, onSelect: pickCode });
     else setPickerOpen(true);
@@ -97,7 +99,7 @@ export function PhoneField({
   return (
     <View style={styles.container}>
       <Text style={[styles.label, tone === 'surface' && styles.labelSurface]}>{label}</Text>
-      <View style={[styles.box, error ? styles.boxError : null]}>
+      <View style={[styles.box, focused && styles.boxFocused, disabled && styles.boxDisabled, error ? styles.boxError : null]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Country code ${phoneCodeLabel(state.iso2)}`}
@@ -114,8 +116,14 @@ export function PhoneField({
           accessibilityLabel={label}
           value={state.typed}
           onChangeText={(text) => update(typePhone(text, state.iso2))}
-          onBlur={() => setState(tidyPhone)}
-          onFocus={onFocus}
+          onBlur={() => {
+            setFocused(false);
+            setState(tidyPhone);
+          }}
+          onFocus={(event) => {
+            setFocused(true);
+            onFocus?.(event);
+          }}
           placeholder="Phone number"
           placeholderTextColor={colors.textSubtle}
           keyboardType="phone-pad"
@@ -160,9 +168,16 @@ const styles = StyleSheet.create({
     minHeight: 48,
     overflow: 'hidden',
     borderWidth: 1,
-    borderColor: colors.borderForm,
-    borderRadius: radius.small,
+    borderColor: colors.fieldOutline,
+    borderRadius: radius.medium,
     backgroundColor: colors.inputBackground,
+  },
+  boxFocused: {
+    borderColor: colors.primary,
+    backgroundColor: colors.inputActive,
+  },
+  boxDisabled: {
+    backgroundColor: colors.inputLocked,
   },
   boxError: {
     borderColor: colors.error,
@@ -174,7 +189,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
     paddingHorizontal: spacing.md,
     borderRightWidth: 1,
-    borderRightColor: colors.borderForm,
+    borderRightColor: colors.fieldOutline,
   },
   pressed: {
     opacity: 0.7,

@@ -17,8 +17,8 @@ const palette = {
   page: '#FFF7ED',
   /** Cards, panels and order totals. */
   card: '#FFEDD5',
-  /** Inputs, dropdowns and search boxes. Chosen by the client in December 2026; was white. */
-  input: '#EBF4FA',
+  /** Inputs, dropdowns and search boxes. The one being typed in is primarySoft, a locked one is page. */
+  input: '#FFFFFF',
   /** Pop-ups, and text on a blue button. */
   white: '#FFFFFF',
   highlight: '#FFEDD5',
@@ -61,6 +61,10 @@ export const colors = {
   surfaceWhite: palette.white,
   /** Inputs, dropdowns and search boxes. */
   inputBackground: palette.input,
+  /** The field being typed in. */
+  inputActive: palette.primarySoft,
+  /** A field that can't be changed. */
+  inputLocked: palette.page,
   surfaceGrey: palette.highlight,
 
   textPrimary: palette.ink,
@@ -73,6 +77,8 @@ export const colors = {
   border: palette.line,
   borderStrong: palette.line,
   borderForm: palette.field,
+  /** Outline of text boxes and dropdowns: the brand blue, as on the website. */
+  fieldOutline: 'rgba(31, 98, 142, 0.7)',
   divider: palette.line,
 
   sale: palette.sale,

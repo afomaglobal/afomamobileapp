@@ -187,8 +187,8 @@ const styles = StyleSheet.create({
   fieldBox: {
     backgroundColor: colors.inputBackground,
     borderWidth: 1,
-    borderColor: colors.borderForm,
-    borderRadius: radius.small,
+    borderColor: colors.fieldOutline,
+    borderRadius: radius.medium,
     paddingHorizontal: spacing.lg,
     paddingVertical: 14,
     minHeight: 48,

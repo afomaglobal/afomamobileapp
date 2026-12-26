@@ -78,8 +78,8 @@ const styles = StyleSheet.create({
   trigger: {
     minHeight: 48,
     borderWidth: 1,
-    borderColor: colors.borderForm,
-    borderRadius: radius.small,
+    borderColor: colors.fieldOutline,
+    borderRadius: radius.medium,
     backgroundColor: colors.inputBackground,
     paddingHorizontal: spacing.lg,
     paddingVertical: 14,
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
   },
   triggerSurface: {
     backgroundColor: colors.inputBackground,
-    borderColor: colors.borderForm,
+    borderColor: colors.fieldOutline,
   },
   triggerTextSurface: {
     color: colors.textPrimary,
@@ -104,7 +104,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.errorBg,
   },
   triggerDisabled: {
-    backgroundColor: colors.inputBackground,
+    backgroundColor: colors.inputLocked,
   },
   pressed: {
     opacity: 0.9,

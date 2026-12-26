@@ -5,6 +5,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../design-system';
 import { TextInput } from '../../../components/ui/nativeText';
+import { useFieldFocus } from '../../../components/ui/useFieldFocus';
 
 export interface ChatComposerProps {
   onSend: (text: string) => Promise<boolean>;
@@ -31,6 +32,7 @@ export function ChatComposer({
   onTextChange,
 }: ChatComposerProps) {
   const [text, setText] = useState('');
+  const { focused, focusProps } = useFieldFocus();
   const [draftBeforeEdit, setDraftBeforeEdit] = useState('');
   const inputRef = useRef<TextInput>(null);
   const textRef = useRef(text);
@@ -133,7 +135,8 @@ export function ChatComposer({
         }}
         placeholder="Write a message…"
         placeholderTextColor={colors.textMuted}
-        style={styles.input}
+        style={[styles.input, focused && styles.inputFocused]}
+        {...focusProps}
         multiline
         editable={!disabled && !isSavingEdit}
       />
@@ -201,6 +204,10 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
     color: colors.textPrimary,
     backgroundColor: colors.inputBackground,
+  },
+  inputFocused: {
+    borderColor: colors.primary,
+    backgroundColor: colors.inputActive,
   },
   attachButton: {
     width: 40,

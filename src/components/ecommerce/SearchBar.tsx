@@ -10,6 +10,7 @@ import {
 import { AppText } from '../ui/AppText';
 import { colors, layout, radius, shadows, spacing } from '../../design-system';
 import { TextInput } from '../ui/nativeText';
+import { useFieldFocus } from '../ui/useFieldFocus';
 
 type SearchBarMode = 'button' | 'input';
 
@@ -45,6 +46,8 @@ export function SearchBar(props: SearchBarProps) {
     mode = 'button',
     style,
   } = props;
+  const own = props.mode === 'input' ? props.inputProps : undefined;
+  const { focused, focusProps } = useFieldFocus(own?.onFocus, own?.onBlur);
 
   if (mode === 'input') {
     const { value, onChangeText, onSubmit, inputProps } = props;
@@ -60,10 +63,11 @@ export function SearchBar(props: SearchBarProps) {
           onSubmitEditing={onSubmit}
           autoCapitalize="none"
           autoCorrect={false}
-          style={styles.input}
+          style={[styles.input, focused && styles.inputFocused]}
           accessibilityRole="search"
           accessibilityLabel={placeholder}
           {...inputProps}
+          {...focusProps}
         />
         <Pressable
           accessibilityRole="button"
@@ -128,6 +132,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.inputBackground,
     color: colors.textPrimary,
     fontSize: 15,
+  },
+  inputFocused: {
+    borderColor: colors.primary,
+    backgroundColor: colors.inputActive,
   },
   submitButton: {
     minHeight: layout.minTouchTarget,

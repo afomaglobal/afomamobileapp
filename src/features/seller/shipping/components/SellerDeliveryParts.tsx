@@ -17,6 +17,7 @@ import { colors, radius, spacing } from '../../../../design-system';
 import type { ChargeBasis, MoneyPair } from '../types/sellerShipping';
 import { cleanDecimal, moneyText } from '../utils/sellerDeliveryUtils';
 import { TextInput } from '../../../../components/ui/nativeText';
+import { useFieldFocus } from '../../../../components/ui/useFieldFocus';
 
 /* ------------------------------ Step sheet ------------------------------ */
 
@@ -211,10 +212,11 @@ export function NumberField({
   placeholder?: string;
   onChange: (text: string) => void;
 }) {
+  const { focused, focusProps } = useFieldFocus();
   return (
     <View style={styles.fieldWrap}>
       {label ? <AppText variant="label">{label}</AppText> : null}
-      <View style={styles.field}>
+      <View style={[styles.field, focused && styles.fieldFocused]}>
         <TextInput
           value={value}
           onChangeText={(text) => onChange(cleanDecimal(text))}
@@ -222,6 +224,7 @@ export function NumberField({
           placeholder={placeholder ?? '0'}
           placeholderTextColor={colors.textSubtle}
           style={styles.fieldInput}
+          {...focusProps}
         />
         {suffix ? (
           <AppText variant="bodySmall" color="textSecondary">
@@ -384,6 +387,7 @@ export function CheckList({
   flagged?: Set<string>;
 }) {
   const [query, setQuery] = useState('');
+  const { focused, focusProps } = useFieldFocus();
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const list = q
@@ -395,7 +399,7 @@ export function CheckList({
 
   return (
     <View style={styles.group}>
-      <View style={styles.field}>
+      <View style={[styles.field, focused && styles.fieldFocused]}>
         <Ionicons name="search" size={16} color={colors.textMuted} />
         <TextInput
           value={query}
@@ -403,6 +407,7 @@ export function CheckList({
           placeholder={placeholder ?? 'Search'}
           placeholderTextColor={colors.textSubtle}
           style={styles.fieldInput}
+          {...focusProps}
           autoCorrect={false}
         />
       </View>
@@ -545,10 +550,14 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     minHeight: 44,
     paddingHorizontal: spacing.md,
-    borderRadius: radius.small,
+    borderRadius: radius.medium,
     borderWidth: 1,
-    borderColor: colors.borderForm,
+    borderColor: colors.fieldOutline,
     backgroundColor: colors.inputBackground,
+  },
+  fieldFocused: {
+    borderColor: colors.primary,
+    backgroundColor: colors.inputActive,
   },
   fieldInput: { flex: 1, paddingVertical: spacing.sm, fontSize: 15, color: colors.textPrimary },
   band: {

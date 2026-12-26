@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { colors, layout, radius, spacing } from '../../../design-system';
 import { TextInput } from '../../../components/ui/nativeText';
+import { useFieldFocus } from '../../../components/ui/useFieldFocus';
 
 export interface OrderListSearchBarProps {
   value: string;
@@ -19,8 +20,9 @@ export function OrderListSearchBar({
   accessibilityLabel,
   style,
 }: OrderListSearchBarProps) {
+  const { focused, focusProps } = useFieldFocus();
   return (
-    <View style={[styles.searchWrap, style]}>
+    <View style={[styles.searchWrap, style, focused && styles.searchWrapFocused]}>
       <Ionicons name="search-outline" size={18} color={colors.textMuted} style={styles.searchIcon} />
       <TextInput
         value={value}
@@ -28,6 +30,7 @@ export function OrderListSearchBar({
         placeholder={placeholder}
         placeholderTextColor={colors.textSubtle}
         style={styles.searchInput}
+        {...focusProps}
         returnKeyType="search"
         autoCapitalize="none"
         autoCorrect={false}
@@ -59,6 +62,10 @@ const styles = StyleSheet.create({
     backgroundColor: colors.inputBackground,
     paddingHorizontal: spacing.md,
     gap: spacing.sm,
+  },
+  searchWrapFocused: {
+    borderColor: colors.primary,
+    backgroundColor: colors.inputActive,
   },
   searchIcon: {
     flexShrink: 0,

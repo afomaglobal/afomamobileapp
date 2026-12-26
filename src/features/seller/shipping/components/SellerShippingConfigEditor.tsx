@@ -175,9 +175,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.lg,
     minHeight: 48,
-    borderRadius: radius.small,
+    borderRadius: radius.medium,
     borderWidth: 1,
-    borderColor: colors.borderForm,
+    borderColor: colors.fieldOutline,
     backgroundColor: colors.inputBackground,
   },
   requirementCopy: {
