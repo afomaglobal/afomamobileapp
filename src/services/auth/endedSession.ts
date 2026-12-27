@@ -16,7 +16,7 @@ export function onSessionEnded(handler: () => Promise<void>, token: () => string
 }
 
 /**
- * After a 401: has this session ended (it ran out, or the password was changed on another device)? Then sign
+ * After a 401: has this session ended (it ran out, or the account is gone)? Then sign
  * out here too. A 401 can have other reasons, so the server decides.
  */
 export async function checkSessionEnded(): Promise<void> {
@@ -26,7 +26,7 @@ export async function checkSessionEnded(): Promise<void> {
   }
   checked = token; // many requests fail at once: ask once
   try {
-    const { status, data } = await axios.get(`${env.apiUrl}/users/password`, {
+    const { status, data } = await axios.get(`${env.apiUrl}/users/session`, {
       headers: { Authorization: `Bearer ${token}` },
       validateStatus: () => true,
     });

@@ -11,7 +11,6 @@ import {
   signInWithProvider as signInWithProviderApi,
   verifyOtp as verifyOtpApi,
 } from '../api/authApi';
-import * as passwordApi from '../api/passwordApi';
 import type { AuthContextValue, AuthState, ProviderAccount, StoredUserProfile, VerifyOtpUserPayload } from '../types';
 import { readProviderAnswer } from '../utils/providerAnswer';
 import { mergeGuestCartIntoAccount } from '../../cart/utils/mergeGuestCartIntoAccount';
@@ -154,14 +153,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  /** Kept in memory only, until they are signed in: a new code needs the password again. */
-  const lastPassword = useRef('');
   const verifyOtp = useCallback(async ({ otp, otpToken }: { otp: string; otpToken: string }) => {
     const response = await verifyOtpApi(otp, otpToken);
     if (!response.success || !response.user) {
       throw new ApiError(response.message || 'Invalid OTP', 400);
     }
-    lastPassword.current = '';
     await startSession(response.user);
   }, [startSession]);
 
@@ -172,42 +168,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     return result;
   }, [startSession]);
-
-  const signInWithPassword = useCallback(async (email: string, password?: string) => {
-    lastPassword.current = password ?? lastPassword.current;
-    const result = await passwordApi.signInWithPassword(email, lastPassword.current);
-    if (result.kind === 'signedIn') {
-      lastPassword.current = '';
-      await startSession(result.user);
-    }
-    return result;
-  }, [startSession]);
-
-  /** After a password change: this phone goes on with the new session and gets its notifications again. */
-  const renewSession = useCallback(async (user: VerifyOtpUserPayload) => {
-    await startSession(user);
-    const userId = resolveBackendUserDocumentId(user);
-    if (userId) {
-      void import('../../../services/push/pushNotifications')
-        .then(({ syncDevicePushRegistration }) => syncDevicePushRegistration(userId))
-        .catch(() => undefined);
-    }
-  }, [startSession]);
-
-  const setPasswordWithCode = useCallback(
-    async (otp: string, otpToken: string, password: string) =>
-      renewSession(await passwordApi.setPasswordWithCode(otp, otpToken, password)),
-    [renewSession],
-  );
-  const changePassword = useCallback(
-    async (currentPassword: string, password: string) =>
-      renewSession(await passwordApi.changePassword(currentPassword, password)),
-    [renewSession],
-  );
-  const removePassword = useCallback(
-    async (currentPassword: string) => renewSession(await passwordApi.removePassword(currentPassword)),
-    [renewSession],
-  );
 
   const logout = useCallback(async () => {
     // Stop this phone getting the signed-out account's notifications (it kept receiving them, e.g.
@@ -284,15 +244,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requestOtp,
       verifyOtp,
       signInWithProvider,
-      signInWithPassword,
-      setPasswordWithCode,
-      changePassword,
-      removePassword,
       logout,
       refreshSession,
       patchUserProfile,
     }),
-    [state, requestOtp, verifyOtp, signInWithProvider, signInWithPassword, setPasswordWithCode, changePassword, removePassword, logout, refreshSession, patchUserProfile],
+    [state, requestOtp, verifyOtp, signInWithProvider, logout, refreshSession, patchUserProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

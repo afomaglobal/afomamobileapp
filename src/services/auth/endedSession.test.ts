@@ -21,7 +21,7 @@ beforeEach(() => {
   asked = signedOut = 0;
 });
 
-test('A session that ended elsewhere signs out here, and is asked about once', async () => {
+test('A session that ended signs out here, and is asked about once', async () => {
   token = 'old';
   answer = () => ({ status: 401, data: { code: 'SIGNED_OUT' } });
   await Promise.all([checkSessionEnded(), checkSessionEnded(), checkSessionEnded()]);
@@ -31,7 +31,7 @@ test('A session that ended elsewhere signs out here, and is asked about once', a
 test('Any other refusal, or no connection, keeps the person signed in', async () => {
   token = 'good';
   const answers = [
-    () => ({ status: 200, data: { hasPassword: false } }),
+    () => ({ status: 200, data: { signedIn: true } }),
     () => ({ status: 401, data: { message: '?' } }),
     () => ({ status: 500, data: {} }),
     () => {

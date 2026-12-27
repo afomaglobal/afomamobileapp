@@ -10,7 +10,6 @@ export interface RegisterBuyerPayload {
   firstName: string;
   lastName: string;
   email: string;
-  password?: string;
   userRole: 'customer';
   country?: string;
   state?: string;
@@ -25,7 +24,6 @@ export interface RegisterAffiliatePayload {
   firstName: string;
   lastName: string;
   email: string;
-  password?: string;
   userRole: 'affiliate';
   country: string;
   countryCode?: string;
@@ -36,7 +34,6 @@ export interface RegisterSellerPayload {
   firstName: string;
   lastName: string;
   email: string;
-  password?: string;
   country: string;
   state?: string;
   city?: string;

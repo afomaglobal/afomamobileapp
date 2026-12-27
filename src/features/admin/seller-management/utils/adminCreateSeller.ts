@@ -1,4 +1,3 @@
-import { MIN_PASSWORD, PASSWORD_TOO_SHORT } from '../../../../constants/auth';
 import { completePhone, PHONE_ERROR } from '../../../../utils/phoneNumber';
 import { pickGeoFields } from '../../../../utils/geoFields';
 import type {
@@ -28,12 +27,6 @@ export function validateAdminCreateSellerForm(
     errors.email = 'Required';
   } else if (!EMAIL_PATTERN.test(values.email.trim())) {
     errors.email = 'Invalid email';
-  }
-
-  if (!values.password.trim()) {
-    errors.password = 'Required';
-  } else if (values.password.trim().length < MIN_PASSWORD) {
-    errors.password = PASSWORD_TOO_SHORT;
   }
 
   if (!values.phone.trim()) {
@@ -79,7 +72,6 @@ export function buildAdminCreateSellerPayload(
     lastName: values.lastName.trim(),
     email: values.email.trim(),
     phone: values.phone.trim(),
-    password: values.password,
     country: values.country.trim(),
     state: values.state.trim(),
     city: values.city.trim(),

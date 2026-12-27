@@ -4,7 +4,6 @@ export interface AdminCreateSellerFormValues extends GeoFields {
   firstName: string;
   lastName: string;
   email: string;
-  password: string;
   phone: string;
   web3address: string;
   storeTitle: string;
@@ -23,7 +22,6 @@ export interface AdminCreateSellerPayload extends GeoFields {
   lastName: string;
   email: string;
   phone: string;
-  password: string;
   country: string;
   state: string;
   city: string;
@@ -41,7 +39,6 @@ export const ADMIN_CREATE_SELLER_INITIAL_VALUES: AdminCreateSellerFormValues = {
   firstName: '',
   lastName: '',
   email: '',
-  password: '',
   phone: '',
   web3address: '',
   storeTitle: '',

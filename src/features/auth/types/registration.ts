@@ -4,8 +4,6 @@ export interface RegistrationFormValues {
   firstName: string;
   lastName: string;
   email: string;
-  /** Optional: without one they sign in with an emailed code. */
-  password: string;
   streetAddress: string;
   city: string;
   country: string;
@@ -29,7 +27,6 @@ export function createEmptyRegistrationFormValues(): RegistrationFormValues {
     firstName: '',
     lastName: '',
     email: '',
-    password: '',
     streetAddress: '',
     city: '',
     country: '',
