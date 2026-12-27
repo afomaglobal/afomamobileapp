@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SellerStackParamList } from '../../../../app/navigation/sellerTypes';
 import { EmptyState } from '../../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../../components/ecommerce/ErrorState';
-import { ListCard, ListLine, ListText } from '../../../../components/list/ListCard';
+import { ListAmount, ListCard, ListText } from '../../../../components/list/ListCard';
 import { filterGroup, ListTop } from '../../../../components/list/ListTop';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../design-system';
@@ -110,12 +110,13 @@ export function SellerEarningsScreen({ navigation, route }: Props) {
           const type = earningType(item);
           return (
             <ListCard
+              top
               title={earningTitle(item)}
               status={earningStatus(item)}
+              end={<ListAmount value={earningPayout(item)} lines={[type === 'Sale' ? undefined : type]} />}
               onPress={() => openDetails(item)}
               onMenuPress={() => setMenuRow(item)}
             >
-              <ListLine value={earningPayout(item)} hint={type === 'Sale' ? undefined : type} />
               <ListText lines={2}>{earningSource(item)}</ListText>
               {share ? <ListText>{share}</ListText> : null}
               {earningNotes(item).map((note) => (

@@ -87,7 +87,7 @@ export const couponDiscountText = (coupon: ListedCoupon) =>
 export const couponMinimumText = (coupon: ListedCoupon) =>
   Number(coupon.minimumCartAmount)
     ? `from ${formatCouponAmount(coupon.minimumCartAmount, coupon.currency)}`
-    : 'no minimum';
+    : 'No minimum';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -99,11 +99,14 @@ export function couponEndText(coupon: ListedCoupon): string {
     : '';
 }
 
-/** "Used 3 of 100 · Ends Jan 31, 2026" */
-export function couponUseText(coupon: ListedCoupon): string {
-  const limit = Number(coupon.usageLimitPerCoupon) > 0 ? ` of ${coupon.usageLimitPerCoupon}` : '';
+/** "Used 3 of 100" */
+export const couponUseText = (coupon: ListedCoupon): string =>
+  `Used ${coupon.usageCount || 0}${Number(coupon.usageLimitPerCoupon) > 0 ? ` of ${coupon.usageLimitPerCoupon}` : ''}`;
+
+/** On the right of a card, under the discount: ["from NGN 1,000", "Ends Jan 31, 2026"]. */
+export function couponTerms(coupon: ListedCoupon): string[] {
   const end = couponEndText(coupon);
-  return `Used ${coupon.usageCount || 0}${limit} · ${end ? `Ends ${end}` : 'No end date'}`;
+  return [couponMinimumText(coupon), end ? `Ends ${end}` : 'No end date'];
 }
 
 /** Who made it: "Ada Obi · Seller". */

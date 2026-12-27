@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-import { colors, layout, radius, spacing } from '../../../design-system';
+import { colors, fieldFocus, layout, radius, spacing } from '../../../design-system';
 import { TextInput } from '../../../components/ui/nativeText';
 import { useFieldFocus } from '../../../components/ui/useFieldFocus';
 
@@ -63,10 +63,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     gap: spacing.sm,
   },
-  searchWrapFocused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.inputActive,
-  },
+  searchWrapFocused: fieldFocus,
   searchIcon: {
     flexShrink: 0,
   },

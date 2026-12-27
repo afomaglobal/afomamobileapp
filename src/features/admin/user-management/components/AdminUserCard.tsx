@@ -1,11 +1,11 @@
-import { ListCard, ListText } from '../../../../components/list/ListCard';
+import { ListAmount, ListCard, ListText } from '../../../../components/list/ListCard';
 import type { AdminUserListItem } from '../types/adminUserManagement';
 import {
   formatAdminUserDisplayName,
   getAdminUserInitials,
   resolveAdminUserAvatarUrl,
 } from '../utils/adminUserDisplay';
-import { isUserWaiting, userEmail, userRoleText, userSocial, userStatus } from '../utils/adminUserList';
+import { isUserWaiting, userEmail, userRoleCard, userSocial, userStatus } from '../utils/adminUserList';
 
 export interface AdminUserCardProps {
   user: AdminUserListItem;
@@ -21,16 +21,17 @@ export function AdminUserCard({ user, onPress, onMenuPress, isBusy = false }: Ad
 
   return (
     <ListCard
+      top
       title={name}
       image={resolveAdminUserAvatarUrl(user) ?? null}
       initials={getAdminUserInitials(user)}
       status={userStatus(user)}
+      end={<ListAmount {...userRoleCard(user)} />}
       busy={isBusy}
       onPress={() => onPress(user)}
       onMenuPress={() => onMenuPress(user)}
     >
       {email ? <ListText>{email}</ListText> : null}
-      <ListText>{userRoleText(user)}</ListText>
       {social ? <ListText>{social}</ListText> : null}
     </ListCard>
   );

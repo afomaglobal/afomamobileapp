@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SellerStackParamList } from '../../../../app/navigation/sellerTypes';
 import { EmptyState } from '../../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../../components/ecommerce/ErrorState';
-import { ListCard, ListLine, ListText } from '../../../../components/list/ListCard';
+import { ListAmount, ListCard, ListText } from '../../../../components/list/ListCard';
 import { filterGroup, ListTop } from '../../../../components/list/ListTop';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../design-system';
@@ -27,8 +27,9 @@ import {
   inOfferFilter,
   OFFER_PLACES,
   offerFilters,
+  offerDay,
   offerHint,
-  offerSource,
+  offerPlace,
   offerStatus,
   type OfferFilter,
   type OfferPlace,
@@ -131,14 +132,16 @@ export function SellerOffersScreen({ navigation }: Props) {
         }
         renderItem={({ item }) => (
           <ListCard
+            top
             title={item.product.name}
             image={item.product.image ?? null}
             status={canOffer(item) ? null : offerStatus(item)}
+            end={<ListAmount value={buyersLabel(item.buyers)} lines={[offerDay(item)]} />}
             onPress={() => (canOffer(item) ? setOffering(item) : setMenuItem(item))}
             onMenuPress={() => setMenuItem(item)}
           >
-            <ListLine value={buyersLabel(item.buyers)} hint={offerHint(item)} />
-            <ListText>{offerSource(item)}</ListText>
+            <ListText>{offerPlace(item)}</ListText>
+            {offerHint(item) ? <ListText lines={2}>{offerHint(item)}</ListText> : null}
             {canOffer(item) ? (
               <Pressable
                 accessibilityRole="button"

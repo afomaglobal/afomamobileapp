@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../components/ecommerce/ErrorState';
-import { ListCard, ListLine, ListText } from '../../components/list/ListCard';
+import { ListAmount, ListCard, ListText } from '../../components/list/ListCard';
 import { filterGroup, ListTop } from '../../components/list/ListTop';
 import { AppCard } from '../../components/ui/AppCard';
 import { AppText } from '../../components/ui/AppText';
@@ -16,10 +16,10 @@ import {
   COUPON_OWNERS,
   couponDiscountText,
   couponFilters,
-  couponMinimumText,
   couponOwnerText,
   couponState,
   couponStatus,
+  couponTerms,
   couponUseText,
   type ListedCoupon,
 } from './couponList';
@@ -145,15 +145,16 @@ function CouponCard<T extends ListedCoupon>({
   const madeBy = owner ? couponOwnerText(coupon) : '';
   return (
     <ListCard
+      top
       title={coupon.couponCode?.trim() || 'Coupon'}
       status={couponState(coupon) === 'active' ? null : couponStatus(coupon)}
       busy={busy}
       onPress={() => onOpen(coupon)}
       onMenuPress={() => onMenu(coupon)}
+      end={<ListAmount value={couponDiscountText(coupon)} lines={couponTerms(coupon)} />}
     >
-      <ListLine value={couponDiscountText(coupon)} hint={couponMinimumText(coupon)} />
-      <ListText>{couponUseText(coupon)}</ListText>
       {madeBy ? <ListText>{madeBy}</ListText> : null}
+      <ListText>{couponUseText(coupon)}</ListText>
     </ListCard>
   );
 }

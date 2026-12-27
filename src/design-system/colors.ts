@@ -61,8 +61,6 @@ export const colors = {
   surfaceWhite: palette.white,
   /** Inputs, dropdowns and search boxes. */
   inputBackground: palette.input,
-  /** The field being typed in. */
-  inputActive: palette.primarySoft,
   /** A field that can't be changed. */
   inputLocked: palette.page,
   surfaceGrey: palette.highlight,
@@ -79,6 +77,8 @@ export const colors = {
   borderForm: palette.field,
   /** Outline of text boxes and dropdowns: the brand blue, as on the website. */
   fieldOutline: 'rgba(31, 98, 142, 0.7)',
+  /** Around the text box being typed in. */
+  fieldGlow: 'rgba(31, 98, 142, 0.2)',
   divider: palette.line,
 
   sale: palette.sale,

@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ShoppingStackParamList } from '../../../app/navigation/types';
 import { EmptyState } from '../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../components/ecommerce/ErrorState';
-import { ListCard, ListLine, ListText } from '../../../components/list/ListCard';
+import { ListAmount, ListCard, ListText } from '../../../components/list/ListCard';
 import { filterGroup, ListTop } from '../../../components/list/ListTop';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, spacing } from '../../../design-system';
@@ -98,14 +98,15 @@ export function ReferralEarningsScreen({ navigation, route }: Props) {
         const status = affiliateEarningStatus(item);
         return (
           <ListCard
+            top
             title={title}
             status={status}
+            end={<ListAmount value={amount} lines={[affiliateEarnedFrom(item)]} />}
             accessibilityLabel={`${title}, ${amount}, ${status.label}`}
             onPress={() => {
               if (item._id) navigateToReferralEarningDetail(navigation, item._id, item);
             }}
           >
-            <ListLine value={amount} hint={affiliateEarnedFrom(item) || undefined} />
             <ListText>{affiliateEarningSource(item)}</ListText>
             {hold ? (
               <AppText variant="caption" color="warningText" style={styles.hold}>

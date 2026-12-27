@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import type { AdminUserListItem } from '../types/adminUserManagement';
-import { isUserWaiting, userEmail, userFilters, userRoleText, userSocial, userStatus } from './adminUserList';
+import { isUserWaiting, userEmail, userFilters, userRoleCard, userSocial, userStatus } from './adminUserList';
 
 const ngozi: AdminUserListItem = {
   _id: 'u1',
@@ -22,10 +22,10 @@ describe('admin users', () => {
     assert.deepEqual(filters.filter((f) => f.alert).map((f) => [f.label, f.count]), [['To Approve', 2]]);
   });
   it('says who somebody is in plain words', () => {
-    assert.deepEqual([userRoleText(ngozi), userEmail(ngozi), userSocial(ngozi)], ['Affiliate · Nigeria', 'ngozi@x.test', 'Instagram: @ngozi']);
+    assert.deepEqual([userRoleCard(ngozi), userEmail(ngozi), userSocial(ngozi)], [{ value: 'Affiliate', lines: ['Nigeria'] }, 'ngozi@x.test', 'Instagram: @ngozi']);
     assert.equal(userEmail({ _id: 'u2', email: 'a@x.test' }), '');
-    assert.equal(userRoleText({ _id: 'u2', userRole: 'admin', fullAccess: true }), 'Admin, full access');
-    assert.equal(userRoleText({ _id: 'u2', userRole: 'customer', country: {} as string }), 'Customer');
+    assert.deepEqual(userRoleCard({ _id: 'u2', userRole: 'admin', fullAccess: true }), { value: 'Admin', lines: ['Full access'] });
+    assert.deepEqual(userRoleCard({ _id: 'u2', userRole: 'customer', country: {} as string }), { value: 'Customer', lines: [] });
   });
   it('labels only affiliates who are not approved', () => {
     const label = (more: Partial<AdminUserListItem>) => userStatus({ ...ngozi, ...more })?.label;

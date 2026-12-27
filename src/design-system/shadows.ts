@@ -29,4 +29,10 @@ export const shadows = {
   modal: createElevation(0.14, 24, 8, 10),
 } as const;
 
+/** The text box being typed in: a stronger outline (without moving anything) and a soft glow, as on the website. */
+export const fieldFocus: ViewStyle = {
+  borderColor: colors.primary,
+  boxShadow: `inset 0 0 0 1px ${colors.primary}, 0 0 0 3px ${colors.fieldGlow}`,
+};
+
 export type ShadowToken = keyof typeof shadows;

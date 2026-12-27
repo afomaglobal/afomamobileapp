@@ -8,7 +8,7 @@ import {
 } from 'react-native';
 
 import { AppText } from '../ui/AppText';
-import { colors, layout, radius, shadows, spacing } from '../../design-system';
+import { colors, fieldFocus, layout, radius, shadows, spacing } from '../../design-system';
 import { TextInput } from '../ui/nativeText';
 import { useFieldFocus } from '../ui/useFieldFocus';
 
@@ -133,10 +133,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontSize: 15,
   },
-  inputFocused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.inputActive,
-  },
+  inputFocused: fieldFocus,
   submitButton: {
     minHeight: layout.minTouchTarget,
     paddingHorizontal: spacing.lg,

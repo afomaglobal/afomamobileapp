@@ -2,7 +2,7 @@ import { Platform, StyleSheet, View, type TextInputProps } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from '../../../components/ui/AppText';
-import { colors, layout, radius, spacing } from '../../../design-system';
+import { colors, fieldFocus, layout, radius, spacing } from '../../../design-system';
 import { TextInput } from '../../../components/ui/nativeText';
 import { useFieldFocus } from '../../../components/ui/useFieldFocus';
 
@@ -37,7 +37,7 @@ export function LoginEmailField({
         {label}
       </AppText>
 
-      <View style={[styles.inputWrap, focused && styles.inputWrapFocused, error && styles.inputWrapError]}>
+      <View style={[styles.inputWrap, focused && !error && styles.inputWrapFocused, error && styles.inputWrapError]}>
         <View style={styles.iconWrap}>
           <Ionicons name="mail-outline" size={ICON_SIZE} color={colors.primary} />
         </View>
@@ -81,10 +81,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  inputWrapFocused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.inputActive,
-  },
+  inputWrapFocused: fieldFocus,
   inputWrapError: {
     backgroundColor: colors.errorBg,
     borderColor: colors.errorBorder,

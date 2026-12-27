@@ -112,7 +112,7 @@ export function SellerCreatorWalletScreen({ route }: Props) {
         )
       }
       renderItem={({ item: row }) => (
-        <ListCard title={entryTitle(row)} end={<ListAmount value={entryAmount(row)} lines={[entryDay(row)]} />}>
+        <ListCard top title={entryTitle(row)} end={<ListAmount value={entryAmount(row)} lines={[entryDay(row)]} />}>
           {entryDetail(row) ? <ListText lines={2}>{entryDetail(row)}</ListText> : null}
         </ListCard>
       )}

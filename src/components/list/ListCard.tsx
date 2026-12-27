@@ -33,6 +33,8 @@ export interface ListCardProps {
   status?: { label: string; tone: ListCardTone } | null;
   /** On the right: ListSwitch or ListAmount. */
   end?: ReactNode;
+  /** The name starts at the top, level with the ListAmount beside it. */
+  top?: boolean;
   /** A button on the right that does something else than opening the item. */
   action?: ReactNode;
   /** Under the row: ListFix. */
@@ -56,6 +58,7 @@ export function ListCard({
   children,
   status,
   end,
+  top = false,
   action,
   note,
   busy = false,
@@ -100,7 +103,7 @@ export function ListCard({
     const row = (
       <View style={[styles.row, styles.whole]}>
         {photo}
-        <View style={styles.names}>
+        <View style={[styles.names, top && styles.top]}>
           {name}
           {rest}
         </View>
@@ -182,7 +185,7 @@ export function ListCard({
             {photo}
           </Pressable>
         ) : null}
-        <View style={styles.names}>
+        <View style={[styles.names, top && styles.top]}>
           <Pressable accessibilityRole="button" disabled={busy} onPress={onPress}>
             {name}
           </Pressable>
@@ -262,15 +265,15 @@ export function ListLine({
   );
 }
 
-/** A total with small lines under it, on the right. */
-export function ListAmount({ value, lines }: { value: string; lines: string[] }) {
+/** The main figure with small lines under it, on the right. spread: the last line at the bottom. */
+export function ListAmount({ value, lines = [], spread = false }: { value: string; lines?: Array<string | undefined>; spread?: boolean }) {
   return (
-    <View style={styles.amount}>
-      <AppText variant="bodyMedium" style={styles.strong}>
+    <View style={[styles.amount, spread && styles.spread]}>
+      <AppText variant="bodyMedium" style={[styles.strong, styles.right]}>
         {value}
       </AppText>
-      {lines.map((line) => (
-        <AppText key={line} variant="caption" color="textSecondary">
+      {lines.filter(Boolean).map((line) => (
+        <AppText key={line} variant="caption" color="textSecondary" style={styles.right}>
           {line}
         </AppText>
       ))}
@@ -385,7 +388,10 @@ const styles = StyleSheet.create({
   red: { color: colors.error },
   line: { alignSelf: 'flex-start', justifyContent: 'center', minHeight: 28 },
   status: { alignSelf: 'flex-start', marginTop: spacing.xs, paddingHorizontal: 10, paddingVertical: 2, borderRadius: radius.pill },
-  amount: { alignSelf: 'stretch', alignItems: 'flex-end', justifyContent: 'space-between' },
+  amount: { alignSelf: 'stretch', maxWidth: '50%', alignItems: 'flex-end' },
+  spread: { justifyContent: 'space-between' },
+  top: { alignSelf: 'flex-start' },
+  right: { textAlign: 'right' },
   switch: { minHeight: layout.minTouchTarget, justifyContent: 'center' },
   fix: {
     flexDirection: 'row',

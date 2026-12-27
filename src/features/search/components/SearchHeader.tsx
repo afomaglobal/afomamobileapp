@@ -3,7 +3,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppText } from '../../../components/ui/AppText';
 import { HeaderBackButton } from '../../../components/ui/HeaderBackButton';
-import { colors, layout, radius, shadows, spacing } from '../../../design-system';
+import { colors, fieldFocus, layout, radius, shadows, spacing } from '../../../design-system';
 import { TextInput } from '../../../components/ui/nativeText';
 import { useFieldFocus } from '../../../components/ui/useFieldFocus';
 
@@ -93,10 +93,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     ...shadows.card,
   },
-  inputWrapFocused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.inputActive,
-  },
+  inputWrapFocused: fieldFocus,
   searchIcon: {
     fontSize: 18,
     lineHeight: 22,

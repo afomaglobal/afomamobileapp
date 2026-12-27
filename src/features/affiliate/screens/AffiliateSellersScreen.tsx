@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ShoppingStackParamList } from '../../../app/navigation/types';
 import { EmptyState } from '../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../components/ecommerce/ErrorState';
-import { ListCard, ListLine, ListText } from '../../../components/list/ListCard';
+import { ListAmount, ListCard, ListText } from '../../../components/list/ListCard';
 import { filterGroup, ListTop } from '../../../components/list/ListTop';
 import { AppButton } from '../../../components/ui/AppButton';
 import { AppText } from '../../../components/ui/AppText';
@@ -83,15 +83,23 @@ export function AffiliateSellersScreen() {
       }
       renderItem={({ item: row }) => {
         const { storeSlug } = row;
+        const earned = earnedLine(row, data?.currency ?? '');
+        const hasAmount = row.earned != null && Boolean(earned.hint);
         return (
           <ListCard
+            top
             title={row.name}
             image={row.logo || null}
             onPress={storeSlug ? () => navigation.navigate('SellerShop', { slug: storeSlug }) : undefined}
-            end={storeSlug ? <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} /> : null}
+            end={
+              <>
+                {hasAmount ? <ListAmount value={earned.value} lines={[earned.hint]} /> : null}
+                {storeSlug ? <Ionicons name="chevron-forward" size={20} color={colors.textSecondary} /> : null}
+              </>
+            }
           >
-            <ListLine {...earnedLine(row, data?.currency ?? '')} />
             {row.joinedAt ? <ListText>{joinedText(row)}</ListText> : null}
+            {hasAmount ? null : <ListText>{[earned.value, earned.hint].filter(Boolean).join(', ')}</ListText>}
           </ListCard>
         );
       }}

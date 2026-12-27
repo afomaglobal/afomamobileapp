@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from '../../../components/ui/AppText';
-import { colors, radius, spacing } from '../../../design-system';
+import { colors, fieldFocus, radius, spacing } from '../../../design-system';
 import { TextInput } from '../../../components/ui/nativeText';
 import { useFieldFocus } from '../../../components/ui/useFieldFocus';
 
@@ -205,10 +205,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     backgroundColor: colors.inputBackground,
   },
-  inputFocused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.inputActive,
-  },
+  inputFocused: fieldFocus,
   attachButton: {
     width: 40,
     height: 44,

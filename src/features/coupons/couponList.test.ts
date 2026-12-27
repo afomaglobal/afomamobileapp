@@ -8,6 +8,7 @@ import {
   couponOwnerText,
   couponState,
   couponStatus,
+  couponTerms,
   couponUseText,
 } from './couponList';
 
@@ -45,8 +46,10 @@ test('one state each, as at checkout', () => {
 
 test('amounts, use and who made it in plain words', () => {
   assert.deepEqual([couponDiscountText(shop10), couponMinimumText(shop10)], ['NGN 2,000 off', 'from NGN 10,000']);
-  assert.deepEqual([couponDiscountText({ couponType: 'percentage', discountAmount: 5 }), couponMinimumText({})], ['5% off', 'no minimum']);
-  assert.equal(couponUseText(shop10), 'Used 3 of 100 · Ends Jan 31, 2099');
-  assert.equal(couponUseText({}), 'Used 0 · No end date');
+  assert.deepEqual([couponDiscountText({ couponType: 'percentage', discountAmount: 5 }), couponMinimumText({})], ['5% off', 'No minimum']);
+  assert.equal(couponUseText(shop10), 'Used 3 of 100');
+  assert.equal(couponUseText({}), 'Used 0');
+  assert.deepEqual(couponTerms(shop10), ['from NGN 10,000', 'Ends Jan 31, 2099']);
+  assert.deepEqual(couponTerms({}), ['No minimum', 'No end date']);
   assert.deepEqual([couponOwnerText(shop10), couponOwnerText({ createdBy: 's1' })], ['Ada Obi · Seller', '']);
 });

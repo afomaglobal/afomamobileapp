@@ -17,11 +17,10 @@ export const canOffer = (item: SellerOfferItem): boolean => item.waiting > 0;
 export const offerStatus = (item: SellerOfferItem): { label: string; tone: ListCardTone } =>
   canOffer(item) ? { label: 'Waiting', tone: 'warning' } : { label: 'Offer Sent', tone: 'success' };
 
-/** "Left in cart · Dec 22, 2026" */
-export const offerSource = (item: SellerOfferItem): string =>
-  `${item.source === 'cart' ? 'Left in cart' : 'On wishlist'} · ${day(item.lastAt)}`;
+export const offerPlace = (item: SellerOfferItem): string => (item.source === 'cart' ? 'Left in cart' : 'On wishlist');
+export const offerDay = (item: SellerOfferItem): string => day(item.lastAt);
 
-/** Beside the number of buyers: some of them already have an offer, or when the last one was sent. */
+/** Under the number of buyers: some of them already have an offer, or when the last one was sent. */
 export function offerHint(item: SellerOfferItem): string {
   if (canOffer(item)) {
     return item.waiting < item.buyers ? `${item.waiting} without an offer` : '';

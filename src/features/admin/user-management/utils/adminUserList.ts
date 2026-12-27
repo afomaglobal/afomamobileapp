@@ -32,11 +32,11 @@ export function userStatus(user: AdminUserListItem): { label: string; tone: List
     : null;
 }
 
-/** "Customer · Nigeria" or "Admin, full access" */
-export function userRoleText(user: AdminUserListItem): string {
-  const access = user.userRole === 'admin' ? (user.fullAccess ? ', full access' : ', limited access') : '';
-  return [formatAdminUserRoleLabel(user.userRole) + access, clean(user.country)].filter(Boolean).join(' · ');
-}
+/** On the right of a card: { value: "Admin", lines: ["Full access", "Nigeria"] }. */
+export const userRoleCard = (user: AdminUserListItem): { value: string; lines: string[] } => ({
+  value: formatAdminUserRoleLabel(user.userRole),
+  lines: [user.userRole === 'admin' ? (user.fullAccess ? 'Full access' : 'Limited access') : '', clean(user.country)].filter(Boolean),
+});
 
 /** Under the name: how to reach them. Empty when the name already is the address. */
 export const userEmail = (user: AdminUserListItem) =>

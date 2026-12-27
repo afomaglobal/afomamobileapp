@@ -22,7 +22,7 @@ export function AdminOrderCard({ order, onPress }: AdminOrderCardProps) {
       image={orderImage(order)}
       status={status}
       onPress={() => onPress(order)}
-      end={<ListAmount value={total} lines={[...items.lines, time]} />}
+      end={<ListAmount spread value={total} lines={[...items.lines, time]} />}
       accessibilityLabel={[customer, items.name, shops, status.label, total, day, formatOrderDisplayId(order)].filter(Boolean).join(', ')}
     >
       <ListText>{items.name}</ListText>

@@ -6,7 +6,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 
-import { colors, radius, spacing, typography } from '../../design-system';
+import { colors, fieldFocus, radius, spacing, typography } from '../../design-system';
 import { Text, TextInput } from './nativeText';
 import { useFieldFocus } from './useFieldFocus';
 
@@ -41,7 +41,7 @@ export function AppInput({
         style={[
           styles.input,
           isSurfaceTone && styles.inputSurface,
-          focused && styles.inputFocused,
+          focused && !hasError && styles.inputFocused,
           hasError && styles.inputError,
           !editable && styles.inputDisabled,
           style,
@@ -82,10 +82,7 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     fontWeight: '500',
   },
-  inputFocused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.inputActive,
-  },
+  inputFocused: fieldFocus,
   inputError: {
     borderColor: colors.error,
     backgroundColor: colors.errorBg,

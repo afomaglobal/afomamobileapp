@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppButton } from '../../../../components/ui/AppButton';
 import { AppText } from '../../../../components/ui/AppText';
-import { colors, radius, spacing } from '../../../../design-system';
+import { colors, fieldFocus, radius, spacing } from '../../../../design-system';
 import type { ChargeBasis, MoneyPair } from '../types/sellerShipping';
 import { cleanDecimal, moneyText } from '../utils/sellerDeliveryUtils';
 import { TextInput } from '../../../../components/ui/nativeText';
@@ -555,10 +555,7 @@ const styles = StyleSheet.create({
     borderColor: colors.fieldOutline,
     backgroundColor: colors.inputBackground,
   },
-  fieldFocused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.inputActive,
-  },
+  fieldFocused: fieldFocus,
   fieldInput: { flex: 1, paddingVertical: spacing.sm, fontSize: 15, color: colors.textPrimary },
   band: {
     gap: spacing.sm,

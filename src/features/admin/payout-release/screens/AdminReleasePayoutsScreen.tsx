@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { EmptyState } from '../../../../components/ecommerce/EmptyState';
 import { ErrorState } from '../../../../components/ecommerce/ErrorState';
-import { ListCard, ListLine, ListText } from '../../../../components/list/ListCard';
+import { ListAmount, ListCard, ListText } from '../../../../components/list/ListCard';
 import { filterGroup, ListTop } from '../../../../components/list/ListTop';
 import { AppButton } from '../../../../components/ui/AppButton';
 import { AppCard } from '../../../../components/ui/AppCard';
@@ -172,9 +172,11 @@ export function AdminReleasePayoutsScreen() {
     const amount = formatCodeMoney(item.amount, item.currency);
     return (
       <ListCard
+        top
         title={item.name}
         initials={payeeInitials(item)}
         status={releaseStatus(item)}
+        end={<ListAmount value={amount} lines={[PAYEE_LABEL[item.type]]} />}
         onPress={() => setDetails(item)}
         onMenuPress={() => setMenuPerson(item)}
         tick={
@@ -188,7 +190,6 @@ export function AdminReleasePayoutsScreen() {
             : undefined
         }
       >
-        <ListLine value={amount} hint={PAYEE_LABEL[item.type]} />
         <ListText lines={2}>{whereTo(item)}</ListText>
         {item.warnings.map((warning) => (
           <AppText key={warning} variant="caption" style={styles.warningText}>

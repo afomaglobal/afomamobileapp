@@ -6,7 +6,7 @@ import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 import { AppText } from '../../../components/ui/AppText';
 import { OTP_LENGTH } from '../../../constants/auth';
-import { colors, radius, spacing } from '../../../design-system';
+import { colors, fieldFocus, radius, spacing } from '../../../design-system';
 import { Text } from '../../../components/ui/nativeText';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
@@ -405,7 +405,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.large,
     backgroundColor: colors.inputBackground,
   },
-  boxActive: { borderWidth: 2, borderColor: colors.primary, backgroundColor: colors.inputActive },
+  boxActive: fieldFocus,
   boxFull: { borderColor: colors.primary, backgroundColor: colors.primary },
   boxError: { borderWidth: 2, borderColor: colors.error, backgroundColor: colors.errorBg },
   boxVerified: { borderColor: colors.success, backgroundColor: colors.success },

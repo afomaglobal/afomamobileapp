@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '../../../components/ui/AppText';
 import { ChevronForwardIcon } from '../../../components/ui/ChevronForwardIcon';
-import { colors, layout, radius, spacing } from '../../../design-system';
+import { colors, fieldFocus, layout, radius, spacing } from '../../../design-system';
 import { COUPON_CODE_MAX_LEN } from '../../../utils/couponCodeRules';
 import { TextInput } from '../../../components/ui/nativeText';
 import { useFieldFocus } from '../../../components/ui/useFieldFocus';
@@ -133,10 +133,7 @@ const styles = StyleSheet.create({
     borderColor: colors.borderStrong,
     paddingHorizontal: spacing.md,
   },
-  inputWrapFocused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.inputActive,
-  },
+  inputWrapFocused: fieldFocus,
   input: {
     flex: 1,
     paddingVertical: spacing.sm,

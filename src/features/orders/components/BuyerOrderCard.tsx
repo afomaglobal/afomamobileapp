@@ -16,7 +16,7 @@ export function BuyerOrderCard({ order, onPress }: { order: OrderSummary; onPres
       image={orderImage(order)}
       status={status}
       onPress={() => onPress(order)}
-      end={<ListAmount value={total} lines={[...items.lines, time]} />}
+      end={<ListAmount spread value={total} lines={[...items.lines, time]} />}
       accessibilityLabel={[items.name, shops, status.label, total, day, formatOrderDisplayId(order)].filter(Boolean).join(', ')}
     >
       {shops ? <ListText>{shops}</ListText> : null}

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View, type TextInputProps } from 'react-native';
 
-import { colors, radius, spacing, typography } from '../../design-system';
+import { colors, fieldFocus, radius, spacing, typography } from '../../design-system';
 import {
   followCountry,
   phoneCodeLabel,
@@ -99,7 +99,7 @@ export function PhoneField({
   return (
     <View style={styles.container}>
       <Text style={[styles.label, tone === 'surface' && styles.labelSurface]}>{label}</Text>
-      <View style={[styles.box, focused && styles.boxFocused, disabled && styles.boxDisabled, error ? styles.boxError : null]}>
+      <View style={[styles.box, focused && !error && styles.boxFocused, disabled && styles.boxDisabled, error ? styles.boxError : null]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Country code ${phoneCodeLabel(state.iso2)}`}
@@ -172,10 +172,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.medium,
     backgroundColor: colors.inputBackground,
   },
-  boxFocused: {
-    borderColor: colors.primary,
-    backgroundColor: colors.inputActive,
-  },
+  boxFocused: fieldFocus,
   boxDisabled: {
     backgroundColor: colors.inputLocked,
   },
