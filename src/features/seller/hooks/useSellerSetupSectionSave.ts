@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react';
 
 import { getErrorMessage } from '../../../services/api/errors';
+import { EmailChangeCancelled } from '../../account/utils/emailChange';
+import { useEmailCodes } from '../../account/hooks/useEmailCodes';
 import { saveSellerShippingConfig } from '../shipping/api/sellerShippingApi';
 import { getSellerProfile, updateSellerProfile } from '../../../services/api/sellersApi';
 import {
@@ -57,6 +59,7 @@ export function useSellerSetupSectionSave(
   profile: SellerProfile | null,
   onSaved: (nextProfile: SellerProfile) => void,
 ) {
+  const { saveWithCodes, emailCodesSheet } = useEmailCodes();
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
@@ -165,9 +168,15 @@ export function useSellerSetupSectionSave(
           const optimisticProfile = mergeProfileSetupFromShippingConfig(
             mergeSellerProfileProgress(profile, profileFromSetupPayload(profile, payload)),
           );
-          onSaved(optimisticProfile);
+          // Another email is shown once the codes are right.
+          const email = typeof payload.email === 'string' ? payload.email : '';
+          if (!email || email.toLowerCase() === profile?.email?.trim().toLowerCase()) {
+            onSaved(optimisticProfile);
+          }
 
-          const apiProfile = await updateSellerProfile(sellerId, payload);
+          const apiProfile = await saveWithCodes(email, (emailChange) =>
+            updateSellerProfile(sellerId, emailChange ? { ...payload, emailChange } : payload),
+          );
           updatedProfile = mergeProfileSetupFromShippingConfig(
             mergeSellerProfileProgress(optimisticProfile, apiProfile),
           );
@@ -182,13 +191,15 @@ export function useSellerSetupSectionSave(
         setSaveSuccessMessage('Saved successfully.');
         return updatedProfile;
       } catch (err) {
-        setSaveError(getErrorMessage(err, 'Failed to save section'));
+        if (!(err instanceof EmailChangeCancelled)) {
+          setSaveError(getErrorMessage(err, 'Failed to save section'));
+        }
         return null;
       } finally {
         setIsSaving(false);
       }
     },
-    [onSaved, profile, refreshProfile, sectionId, sellerId],
+    [onSaved, profile, refreshProfile, saveWithCodes, sectionId, sellerId],
   );
 
   return {
@@ -197,6 +208,7 @@ export function useSellerSetupSectionSave(
     saveError,
     saveSuccessMessage,
     saveSection,
+    emailCodesSheet,
     setSaveError,
     setSaveSuccessMessage,
   };

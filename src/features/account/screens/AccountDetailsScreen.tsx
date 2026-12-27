@@ -59,6 +59,7 @@ export function AccountDetailsScreen(_props: Props) {
     updateCountryState,
     applyAddress,
     saveProfile,
+    emailCodesSheet,
     retry,
   } = useAccountDetails(authUserId, user);
   const {
@@ -259,6 +260,7 @@ export function AccountDetailsScreen(_props: Props) {
         </View>
       ) : null}
       <OrderButton label="Save Changes" kind="main" loading={isSaving} onPress={() => void saveProfile()} />
+      {emailCodesSheet}
 
       {user?.userRole === 'affiliate' ? <PayoutAccountCard /> : null}
 

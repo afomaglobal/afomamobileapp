@@ -52,9 +52,12 @@ export async function pickPasskey(): Promise<{ response: AuthenticationResponseJ
 
 const deviceName = () => (Platform.OS === 'ios' ? 'iPhone' : 'Android device');
 
-/** Adds one to the signed-in account. Answers all of them, or null when they closed the sheet. */
-export async function addPasskey(): Promise<Passkey[] | null> {
-  const { options, token } = await askToAdd<CreateOptions>();
+/**
+ * Adds one to the signed-in account, with the code we emailed. Answers all of them, or null when they closed the
+ * phone's sheet: the same code can then be used again.
+ */
+export async function addPasskey(otp: string, otpToken: string): Promise<Passkey[] | null> {
+  const { options, token } = await askToAdd<CreateOptions>(otp, otpToken);
   const passkeys = await import('react-native-passkeys');
   let response: RegistrationResponseJSON | null;
   try {

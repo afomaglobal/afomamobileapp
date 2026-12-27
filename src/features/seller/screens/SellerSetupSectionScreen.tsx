@@ -83,7 +83,7 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
   const { profile, isLoading, error, reload, applyProfileUpdate } = useSellerProfile(
     isAuthorized ? sellerId : undefined,
   );
-  const { initialValues, isSaving, saveError, saveSuccessMessage, saveSection, setSaveError } =
+  const { initialValues, isSaving, saveError, saveSuccessMessage, saveSection, emailCodesSheet, setSaveError } =
     useSellerSetupSectionSave(sellerId, section, profile, applyProfileUpdate);
   const {
     isUploading,
@@ -606,6 +606,7 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
     </KeyboardAwareFormScreen>
 
     <ImageUploadSourceSheet {...imageUploadSheetProps} />
+    {emailCodesSheet}
     </>
   );
 }

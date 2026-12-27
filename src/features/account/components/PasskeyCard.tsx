@@ -5,8 +5,9 @@ import { AppText } from '../../../components/ui/AppText';
 import { colors, spacing } from '../../../design-system';
 import { getErrorMessage } from '../../../services/api/errors';
 import { loadPasskeys, removePasskey, type Passkey } from '../../auth/api/passkeyApi';
-import { addPasskey, arePasskeysAvailable } from '../../auth/utils/passkeys';
+import { arePasskeysAvailable } from '../../auth/utils/passkeys';
 import { InfoCard, OrderButton } from '../../orders/components/OrderCards';
+import { AddPasskeySheet } from './AddPasskeySheet';
 
 const day = (value: string) =>
   new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -16,6 +17,7 @@ export function PasskeyCard() {
   const [canAdd] = useState(arePasskeysAvailable);
   const [passkeys, setPasskeys] = useState<Passkey[] | null | undefined>(undefined); // undefined: loading, null: failed
   const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
 
   const load = useCallback(async () => {
     setPasskeys(undefined);
@@ -29,15 +31,12 @@ export function PasskeyCard() {
     void load();
   }, [load]);
 
-  const change = async (request: () => Promise<Passkey[] | null>, failed: string) => {
+  const remove = async (id: string) => {
     setBusy(true);
     try {
-      const now = await request();
-      if (now) {
-        setPasskeys(now);
-      }
+      setPasskeys(await removePasskey(id));
     } catch (error) {
-      Alert.alert(failed, getErrorMessage(error));
+      Alert.alert('Passkey Not Removed', getErrorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -48,7 +47,7 @@ export function PasskeyCard() {
       {
         text: 'Remove Passkey',
         style: 'destructive',
-        onPress: () => void change(() => removePasskey(id), 'Passkey Not Removed'),
+        onPress: () => void remove(id),
       },
     ]);
 
@@ -86,7 +85,16 @@ export function PasskeyCard() {
       ))}
       {passkeys === null ? <OrderButton label="Try Again" onPress={() => void load()} /> : null}
       {passkeys && canAdd ? (
-        <OrderButton label="Add Passkey" loading={busy} onPress={() => void change(addPasskey, 'Passkey Not Added')} />
+        <OrderButton label="Add Passkey" disabled={busy} onPress={() => setAdding(true)} />
+      ) : null}
+      {adding ? (
+        <AddPasskeySheet
+          onClose={() => setAdding(false)}
+          onAdded={(now) => {
+            setAdding(false);
+            setPasskeys(now);
+          }}
+        />
       ) : null}
     </InfoCard>
   );

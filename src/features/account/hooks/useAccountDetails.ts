@@ -7,6 +7,8 @@ import { getUserProfile, updateUserProfile } from '../../../services/api/usersAp
 import { updateStoredProfile } from '../../../services/auth/authSession';
 import type { AuthUser } from '../../auth/types';
 import { useAuth } from '../../auth/hooks/useAuth';
+import { EmailChangeCancelled } from '../utils/emailChange';
+import { useEmailCodes } from './useEmailCodes';
 import {
   accountDetailsFormFromCachedUser,
   accountDetailsFormFromProfile,
@@ -43,6 +45,7 @@ function formatAccountLoadError(err: unknown): string {
 
 export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | null) {
   const { refreshSession, user: authUser } = useAuth();
+  const { saveWithCodes, emailCodesSheet } = useEmailCodes();
   const accessToken = authUser?.accessToken?.trim() || cachedUser?.accessToken?.trim() || '';
   const savedRef = useRef(cachedUser ? accountDetailsFormFromCachedUser(cachedUser) : undefined);
   const [values, setValues] = useState<AccountDetailsFormValues>(() =>
@@ -180,7 +183,9 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
 
     try {
       const body = buildUpdateUserProfileRequest(values);
-      const response = await updateUserProfile(authUserId, body);
+      const response = await saveWithCodes(body.email, (emailChange) =>
+        updateUserProfile(authUserId, emailChange ? { ...body, emailChange } : body),
+      );
       const storedProfile = mapUserProfileToStoredProfile(response, authUserId, cachedUser ?? undefined);
 
       await updateStoredProfile(storedProfile);
@@ -191,12 +196,14 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
       setSaveSuccessMessage('Account details updated successfully.');
       return true;
     } catch (err) {
-      setSaveError(getErrorMessage(err, 'Failed to update account details'));
+      if (!(err instanceof EmailChangeCancelled)) {
+        setSaveError(getErrorMessage(err, 'Failed to update account details'));
+      }
       return false;
     } finally {
       setIsSaving(false);
     }
-  }, [accessToken, authUserId, cachedUser, isSaving, refreshSession, values]);
+  }, [accessToken, authUserId, cachedUser, isSaving, refreshSession, saveWithCodes, values]);
 
   return {
     values,
@@ -210,6 +217,7 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
     updateCountryState,
     applyAddress,
     saveProfile,
+    emailCodesSheet,
     retry: loadProfile,
   };
 }

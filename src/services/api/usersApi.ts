@@ -1,4 +1,5 @@
 import type { GeoFields } from '../../utils/geoFields';
+import type { EmailChange } from '../../features/account/utils/emailChange';
 import type { UserRole } from '../../features/auth/types';
 import { resolveRequestAccessToken } from './client';
 import { withBearerAuthHeaders } from './authenticatedRequest';
@@ -58,6 +59,8 @@ export interface UpdateUserProfileRequest extends GeoFields {
   DOB?: string | null;
   gender?: string;
   email: string;
+  /** Needed when `email` is another one. */
+  emailChange?: EmailChange;
   phone: string;
   web3address?: string;
   country: string;

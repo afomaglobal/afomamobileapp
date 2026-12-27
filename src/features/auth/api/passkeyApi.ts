@@ -30,7 +30,10 @@ export const signInWithAnswer = (response: AuthenticationResponseJSON, token: st
   ask<VerifyOtpResponse>('post', '/sign-in', { response, token });
 
 export const loadPasskeys = async () => (await ask<{ passkeys: Passkey[] }>('get', '')).passkeys;
-export const askToAdd = <Options>() => ask<PasskeyRequest<Options>>('post', '/options', {});
+/** Emails the code that adding one needs. `otpToken` goes back with it. */
+export const sendPasskeyCode = () => ask<{ otpToken: string; email: string }>('post', '/code', {});
+export const askToAdd = <Options>(otp: string, otpToken: string) =>
+  ask<PasskeyRequest<Options>>('post', '/options', { otp, otpToken });
 export const saveAnswer = async (response: RegistrationResponseJSON, token: string, name: string) =>
   (await ask<{ passkeys: Passkey[] }>('post', '', { response, token, name })).passkeys;
 export const removePasskey = async (id: string) => (await ask<{ passkeys: Passkey[] }>('delete', `/${id}`)).passkeys;
