@@ -176,8 +176,6 @@ export function AdminProductVariationsScreen({ navigation, route }: Props) {
 
       {hasAvailableAttributes ? (
         <>
-          <AppButton label="Add Variation" variant="outline" onPress={wizard.addRow} />
-
           <VariationPackageSpecChoice
             sameForAll={wizard.packageSpecs.sameForAll}
             onChangeSameForAll={(value) => wizard.packageSpecs.setSameForAll(value, wizard.rows)}
@@ -187,6 +185,8 @@ export function AdminProductVariationsScreen({ navigation, route }: Props) {
             sellerId={wizard.resolvedSellerId}
             dispatchDays={wizard.packageSpecs.dispatchDays}
           />
+
+          <AppButton label="Add Variation" variant="outline" onPress={wizard.addRow} />
 
           {wizard.rows.map((row, index) => (
             <AppCard key={row.id} variant="flat" style={styles.rowCard}>

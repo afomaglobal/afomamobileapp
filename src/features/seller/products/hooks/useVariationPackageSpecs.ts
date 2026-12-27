@@ -31,12 +31,15 @@ export function useVariationPackageSpecs() {
   const [sharedErrors, setSharedErrors] = useState<Partial<Record<PackageSpecField, string>>>({});
   const [dispatchDays, setDispatchDays] = useState('');
   const [specsByRow, setSpecsByRow] = useState<Record<string, PackageSpecValues>>({});
+  /** What variations added later start with: the shared one, typed before switching to one each. */
+  const [startSpec, setStartSpec] = useState<PackageSpecValues>(emptyPackageSpec());
 
   const loadFromProduct = useCallback(
     (product: Product, rows: VariationRow[], attributeNames: string[]) => {
       setSameForAllState(isPackageSpecSameForAll(product));
       setSharedSpec(packageSpecValues(product));
       setSharedErrors({});
+      setStartSpec(emptyPackageSpec());
       setDispatchDays(product.dispatchDays != null ? String(product.dispatchDays) : '');
       setSpecsByRow(
         Object.fromEntries(
@@ -51,8 +54,8 @@ export function useVariationPackageSpecs() {
   );
 
   const specFor = useCallback(
-    (rowId: string): PackageSpecValues => specsByRow[rowId] ?? emptyPackageSpec(),
-    [specsByRow],
+    (rowId: string): PackageSpecValues => specsByRow[rowId] ?? startSpec,
+    [specsByRow, startSpec],
   );
 
   const setSharedField = useCallback((field: PackageSpecField, value: string) => {
@@ -70,6 +73,7 @@ export function useVariationPackageSpecs() {
         rowIds: rows.map((row) => row.id),
       });
       setSameForAllState(value);
+      setStartSpec(!value && isPackageSpecComplete(sharedSpec) ? { ...sharedSpec } : emptyPackageSpec());
       setSharedSpec(next.sharedSpec);
       setSpecsByRow(next.rowSpecs as Record<string, PackageSpecValues>);
     },
@@ -102,13 +106,13 @@ export function useVariationPackageSpecs() {
       }
       const errors: Record<number, Record<string, string>> = {};
       rows.forEach((row, index) => {
-        if (!isPackageSpecComplete(specsByRow[row.id])) {
+        if (!isPackageSpecComplete(specFor(row.id))) {
           errors[index] = { packageSpec: 'Add the package specifications' };
         }
       });
       return errors;
     },
-    [sameForAll, specsByRow],
+    [sameForAll, specFor],
   );
 
   /** Variations as sent: each carries its specification when it has its own. */
@@ -118,9 +122,9 @@ export function useVariationPackageSpecs() {
         ? variations
         : variations.map((variation, index) => ({
             ...variation,
-            packageSpec: specsByRow[rows[index]?.id] ?? emptyPackageSpec(),
+            packageSpec: specFor(rows[index]?.id),
           })),
-    [sameForAll, specsByRow],
+    [sameForAll, specFor],
   );
 
   return {
