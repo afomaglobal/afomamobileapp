@@ -17,6 +17,7 @@ import {
 import { loadAffiliateForSignUp, lookUpAffiliate } from '../../affiliate/utils/affiliateLink';
 import { AuthErrorText } from '../components/AuthForm';
 import { AuthFlowScreen } from '../components/AuthFlowScreen';
+import { ProviderButtons } from '../components/ProviderButtons';
 import { RegistrationAgreeField } from '../components/RegistrationAgreeField';
 import { WaitingBag } from '../components/SignInMotion';
 import { AffiliateCodeField } from '../components/AffiliateCodeField';
@@ -26,6 +27,7 @@ import {
   type RegistrationFormField,
   type RegistrationFormValues,
 } from '../types/registration';
+import type { ProviderAccount } from '../types';
 import { useRegistrationCountryOptions } from '../utils/registrationCountries';
 import { useAuth } from '../hooks/useAuth';
 import { completeAuthNavigation } from '../utils/authNavigation';
@@ -37,7 +39,10 @@ const CODE_UNKNOWN = 'No affiliate has this code. Check it, or leave it empty.';
 type Props = NativeStackScreenProps<AuthStackParamList, 'RegisterAccount'>;
 
 export function RegisterAccountScreen({ navigation, route }: Props) {
-  const { accountType, account, returnTo } = route.params;
+  const { accountType, returnTo } = route.params;
+  /** The Google or Apple account they came with, or picked here. */
+  const [account, setAccount] = useState(route.params.account);
+  const [checking, setChecking] = useState<ProviderAccount['provider'] | null>(null);
   const { signInWithProvider } = useAuth();
   const isSeller = accountType === 'seller';
   const isAffiliate = accountType === 'affiliate';
@@ -109,6 +114,37 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
       return next;
     });
     setSubmitError(null);
+  };
+
+  /** Google or Apple fills in the form; someone who has an AFOMA account is signed in instead. */
+  const continueWith = async (picked: ProviderAccount) => {
+    setChecking(picked.provider);
+    try {
+      const result = await signInWithProvider(picked);
+      if (result.kind === 'signedIn') {
+        completeAuthNavigation(navigation, returnTo);
+      } else if (result.kind === 'confirmEmail') {
+        navigation.navigate('OtpVerification', {
+          email: result.email,
+          otpToken: result.otpToken,
+          returnTo,
+          connecting: result.account,
+        });
+      } else {
+        const { firstName, lastName, email } = result.account;
+        setAccount(result.account);
+        // What they typed stays where Google or Apple gave nothing.
+        setValues((typed) => ({
+          ...typed,
+          firstName: firstName || typed.firstName,
+          lastName: lastName || typed.lastName,
+          email: email || typed.email,
+        }));
+        setFieldErrors({});
+      }
+    } finally {
+      setChecking(null);
+    }
   };
 
   /** Someone who came with Google or Apple is signed in or connected right away; anyone else, and if that fails, signs in next. */
@@ -230,7 +266,9 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
       subtitle={screenCopy.subtitle}
       onBack={() => navigation.goBack()}
       overlay={
-        loading ? (
+        checking ? (
+          <WaitingBag label={`Checking your ${checking} account…`} />
+        ) : loading ? (
           <WaitingBag
             label={isAffiliate ? 'Sending your application…' : isSeller ? 'Creating your seller account…' : 'Creating your account…'}
           />
@@ -247,6 +285,13 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
         </Pressable>
       }
     >
+      {account ? (
+        <AppText variant="bodySmall" color="textSecondary">
+          {`You're continuing with ${account.provider}${account.hidden ? ', and your own email stays private' : ` as ${account.email}`}. Check your details to finish.`}
+        </AppText>
+      ) : (
+        <ProviderButtons onAccount={continueWith} or="or fill in the form" disabled={loading} />
+      )}
       <AppInput
         label="First name *"
         value={values.firstName}
