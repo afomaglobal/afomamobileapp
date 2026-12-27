@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
@@ -8,6 +9,7 @@ import { getErrorMessage } from '../../../services/api/errors';
 import type { ProviderAccount } from '../types';
 import { isAppleSignInAvailable, pickAppleAccount } from '../utils/appleSignIn';
 import { isGoogleSignInAvailable, pickGoogleAccount } from '../utils/googleSignIn';
+import { arePasskeysAvailable } from '../utils/passkeys';
 import { AppleMark } from './AppleMark';
 import { AuthErrorText } from './AuthForm';
 import { GoogleMark } from './GoogleMark';
@@ -16,23 +18,36 @@ import { PopIn } from './SignInMotion';
 interface ProviderButtonsProps {
   /** Gets the account they picked. The button stays busy until it is done, and shows its error. */
   onAccount: (account: ProviderAccount) => Promise<void>;
+  /** Signs in with a passkey. The same goes for it. */
+  onPasskey: () => Promise<void>;
   disabled?: boolean;
 }
 
-/** "Continue with" and a square with each logo, with "or" below. Nothing where both are off. */
-export function ProviderButtons({ onAccount, disabled = false }: ProviderButtonsProps) {
-  const [available] = useState(() => ({ Apple: isAppleSignInAvailable(), Google: isGoogleSignInAvailable() }));
-  const [busy, setBusy] = useState<ProviderAccount['provider'] | null>(null);
+type Way = ProviderAccount['provider'] | 'Passkey';
+const LABEL: Partial<Record<Way, string>> = { Passkey: 'Sign in with a passkey: fingerprint, face or screen lock' };
+
+/** "Continue with" and a square for each way, with "or" below. Nothing where all are off. */
+export function ProviderButtons({ onAccount, onPasskey, disabled = false }: ProviderButtonsProps) {
+  const [available] = useState(() => ({
+    Apple: isAppleSignInAvailable(),
+    Google: isGoogleSignInAvailable(),
+    Passkey: arePasskeysAvailable(),
+  }));
+  const [busy, setBusy] = useState<Way | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  if (!available.Apple && !available.Google) {
+  if (!available.Apple && !available.Google && !available.Passkey) {
     return null;
   }
 
-  const pick = async (provider: ProviderAccount['provider']) => {
+  const pick = async (provider: Way) => {
     setBusy(provider);
     setError(null);
     try {
+      if (provider === 'Passkey') {
+        await onPasskey();
+        return;
+      }
       const account = await (provider === 'Apple' ? pickAppleAccount() : pickGoogleAccount());
       if (account) {
         await onAccount(account);
@@ -45,14 +60,14 @@ export function ProviderButtons({ onAccount, disabled = false }: ProviderButtons
   };
 
   const isDisabled = disabled || busy !== null;
-  const button = (provider: ProviderAccount['provider'], mark: ReactNode, second = false) =>
+  const button = (provider: Way, mark: ReactNode, second = false) =>
     available[provider] ? (
       <PopIn second={second}>
         <PressableScale
           scaleTo={0.92}
           hitSlop={spacing.sm}
           accessibilityRole="button"
-          accessibilityLabel={`Continue with ${provider}`}
+          accessibilityLabel={LABEL[provider] ?? `Continue with ${provider}`}
           accessibilityState={{ disabled: isDisabled, busy: busy === provider }}
           disabled={isDisabled}
           onPress={() => void pick(provider)}
@@ -74,6 +89,7 @@ export function ProviderButtons({ onAccount, disabled = false }: ProviderButtons
       <View style={styles.buttons}>
         {button('Apple', <AppleMark size={32} />)}
         {button('Google', <GoogleMark size={30} />, available.Apple)}
+        {button('Passkey', <Ionicons name="finger-print" size={32} color={colors.primary} />, available.Apple || available.Google)}
       </View>
       <AuthErrorText message={error} />
       <View style={styles.or}>
@@ -98,6 +114,7 @@ const styles = StyleSheet.create({
   buttons: {
     flexDirection: 'row',
     justifyContent: 'center',
+    flexWrap: 'wrap',
     gap: spacing.xxl,
   },
   button: {

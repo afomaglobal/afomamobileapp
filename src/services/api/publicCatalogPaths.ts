@@ -52,6 +52,8 @@ const PUBLIC_POST_PATHS = new Set([
   '/users/login',
   '/users/google',
   '/users/apple',
+  '/users/passkeys/sign-in/options',
+  '/users/passkeys/sign-in',
   '/users/verify-otp',
   '/users/send-otp-toEmail',
   '/users/verify-recaptcha',

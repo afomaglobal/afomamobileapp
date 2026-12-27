@@ -55,7 +55,7 @@ module.exports = ({ config: base }) => {
     ios: {
       ...config.ios,
       bundleIdentifier: TEST_ID,
-      associatedDomains: [`applinks:${TEST_LINK_HOST}`],
+      associatedDomains: [`applinks:${TEST_LINK_HOST}`, `webcredentials:${TEST_LINK_HOST}`],
     },
     android: {
       ...config.android,

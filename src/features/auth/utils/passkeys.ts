@@ -1,0 +1,74 @@
+import { requireOptionalNativeModule } from 'expo-modules-core';
+import { Platform } from 'react-native';
+
+import { askToAdd, askToSignIn, saveAnswer, type Passkey } from '../api/passkeyApi';
+import { passkeyProblem } from './passkeyProblem';
+
+type Native = typeof import('react-native-passkeys');
+type CreateOptions = Parameters<Native['create']>[0];
+type GetOptions = Parameters<Native['get']>[0];
+export type RegistrationResponseJSON = NonNullable<Awaited<ReturnType<Native['create']>>>;
+export type AuthenticationResponseJSON = NonNullable<Awaited<ReturnType<Native['get']>>>;
+
+/**
+ * Whether this phone can use passkeys. Also false in an app built before they were added, which can receive
+ * this code as an update, but not the native part.
+ */
+export function arePasskeysAvailable(): boolean {
+  if (Platform.OS === 'web') {
+    return false;
+  }
+  const native = requireOptionalNativeModule<{ isSupported: () => boolean }>('ReactNativePasskeys');
+  return Boolean(native?.isSupported());
+}
+
+const warn = (error: unknown) => {
+  if (__DEV__) {
+    // "NotConfigured": the website's .well-known files don't name this app, or the phone hasn't read them yet.
+    console.warn('Passkey:', error);
+  }
+};
+
+/** Asks for the fingerprint, face or PIN. Answers what the server checks, or null when they closed the sheet. */
+export async function pickPasskey(): Promise<{ response: AuthenticationResponseJSON; token: string } | null> {
+  const { options, token } = await askToSignIn<GetOptions>();
+  // Loaded here because the package throws on import when its native part is missing.
+  const passkeys = await import('react-native-passkeys');
+  try {
+    const response = await passkeys.get(options);
+    return response ? { response, token } : null;
+  } catch (error) {
+    const problem = passkeyProblem(error);
+    if (problem === 'closed') {
+      return null;
+    }
+    if (problem === 'none') {
+      throw new Error('No passkey on this phone yet. Sign in another way, then add one in Account Details.');
+    }
+    warn(error);
+    throw new Error("Your passkey didn't work. Please try again, or sign in with your email.");
+  }
+}
+
+const deviceName = () => (Platform.OS === 'ios' ? 'iPhone' : 'Android device');
+
+/** Adds one to the signed-in account. Answers all of them, or null when they closed the sheet. */
+export async function addPasskey(): Promise<Passkey[] | null> {
+  const { options, token } = await askToAdd<CreateOptions>();
+  const passkeys = await import('react-native-passkeys');
+  let response: RegistrationResponseJSON | null;
+  try {
+    response = await passkeys.create(options);
+  } catch (error) {
+    const problem = passkeyProblem(error);
+    if (problem === 'closed') {
+      return null;
+    }
+    if (problem === 'known') {
+      throw new Error('This phone already has a passkey for your account.');
+    }
+    warn(error);
+    throw new Error("We couldn't add a passkey. Check that this phone has a screen lock, then try again.");
+  }
+  return response ? saveAnswer(response, token, deviceName()) : null;
+}

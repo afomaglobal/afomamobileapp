@@ -11,6 +11,8 @@ import {
   signInWithProvider as signInWithProviderApi,
   verifyOtp as verifyOtpApi,
 } from '../api/authApi';
+import { signInWithAnswer } from '../api/passkeyApi';
+import { pickPasskey } from '../utils/passkeys';
 import type { AuthContextValue, AuthState, ProviderAccount, StoredUserProfile, VerifyOtpUserPayload } from '../types';
 import { readProviderAnswer } from '../utils/providerAnswer';
 import { mergeGuestCartIntoAccount } from '../../cart/utils/mergeGuestCartIntoAccount';
@@ -169,6 +171,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return result;
   }, [startSession]);
 
+  const signInWithPasskey = useCallback(async () => {
+    const picked = await pickPasskey();
+    if (!picked) {
+      return false;
+    }
+    const answer = await signInWithAnswer(picked.response, picked.token);
+    if (!answer.success || !answer.user) {
+      throw new ApiError(answer.message || "Your passkey didn't work. Please sign in with your email.");
+    }
+    await startSession(answer.user);
+    return true;
+  }, [startSession]);
+
   const logout = useCallback(async () => {
     // Stop this phone getting the signed-out account's notifications (it kept receiving them, e.g.
     // a seller's chat alerts while signed in as a buyer). Must run while the session is valid.
@@ -244,11 +259,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       requestOtp,
       verifyOtp,
       signInWithProvider,
+      signInWithPasskey,
       logout,
       refreshSession,
       patchUserProfile,
     }),
-    [state, requestOtp, verifyOtp, signInWithProvider, logout, refreshSession, patchUserProfile],
+    [state, requestOtp, verifyOtp, signInWithProvider, signInWithPasskey, logout, refreshSession, patchUserProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

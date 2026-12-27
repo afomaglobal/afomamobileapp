@@ -26,6 +26,7 @@ import { useRequireAuth } from '../../auth/hooks/useRequireAuth';
 import { authReturnTo } from '../../auth/utils/authNavigation';
 import { resolveBackendUserDocumentId } from '../../auth/utils/resolveBackendUserDocumentId';
 import { AccountGenderSelector } from '../components/AccountGenderSelector';
+import { PasskeyCard } from '../components/PasskeyCard';
 import { useAccountDetails } from '../hooks/useAccountDetails';
 import { useDeleteAccount } from '../hooks/useDeleteAccount';
 import { ContactLine, InfoCard, OrderButton } from '../../orders/components/OrderCards';
@@ -260,6 +261,8 @@ export function AccountDetailsScreen(_props: Props) {
       <OrderButton label="Save Changes" kind="main" loading={isSaving} onPress={() => void saveProfile()} />
 
       {user?.userRole === 'affiliate' ? <PayoutAccountCard /> : null}
+
+      <PasskeyCard />
 
       <InfoCard icon="trash-outline" title="Delete Account">
         <AppText variant="bodySmall">{deleteSummary}</AppText>

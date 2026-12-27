@@ -72,7 +72,7 @@ export function LoginScreen({ navigation, route }: Props) {
   /** They came from Create account to connect a Google or Apple account to the AFOMA account they have. */
   const connecting = route.params?.connecting;
 
-  const { requestOtp, signInWithProvider } = useAuth();
+  const { requestOtp, signInWithProvider, signInWithPasskey } = useAuth();
 
   const insets = useSafeAreaInsets();
 
@@ -157,6 +157,12 @@ export function LoginScreen({ navigation, route }: Props) {
   };
 
 
+
+  const openWithPasskey = async () => {
+    if (await signInWithPasskey()) {
+      completeAuthNavigation(navigation, returnTo);
+    }
+  };
 
   const signInWith = async (account: ProviderAccount) => {
     setSigningIn(true);
@@ -281,7 +287,7 @@ export function LoginScreen({ navigation, route }: Props) {
               Enter the email of the AFOMA account you already have. Next time, {connecting.provider} signs you in to it.
             </AppText>
           ) : (
-            <ProviderButtons onAccount={signInWith} disabled={loading} />
+            <ProviderButtons onAccount={signInWith} onPasskey={openWithPasskey} disabled={loading} />
           )}
 
 

@@ -55,7 +55,8 @@
         ]
       },
       "associatedDomains": [
-        "applinks:afomamarketplace.com"
+        "applinks:afomamarketplace.com",
+        "webcredentials:afomamarketplace.com"
       ]
     },
     "android": {
@@ -195,7 +196,7 @@
           "android": {
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
-            "extraProguardRules": "-dontwarn com.stripe.android.pushProvisioning.**"
+            "extraProguardRules": "-dontwarn com.stripe.android.pushProvisioning.**\n-keep class androidx.credentials.playservices.** { *; }"
           }
         }
       ],

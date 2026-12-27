@@ -115,6 +115,8 @@ export interface AuthContextValue extends AuthState {
   verifyOtp: (params: { otp: string; otpToken: string }) => Promise<void>;
   /** Signs in when it can (`signedIn`); otherwise says what is still needed. `afomaEmail`: the account to connect. */
   signInWithProvider: (account: ProviderAccount, afomaEmail?: string) => Promise<ProviderSignInResult>;
+  /** False when they closed the phone's sheet. */
+  signInWithPasskey: () => Promise<boolean>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
   patchUserProfile: (patch: Partial<StoredUserProfile>) => Promise<void>;
