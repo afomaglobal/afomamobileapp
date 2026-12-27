@@ -2,6 +2,7 @@ export const STORAGE_KEYS = {
   accessToken: 'afoma.accessToken',
   user: 'afoma.user',
   lastLoginEmail: 'afoma.lastLoginEmail',
+  passkeyUsed: 'afoma.passkeyUsed',
   recentSearches: 'afoma.recentSearches',
   recentlyViewed: 'afoma.recentlyViewed',
   guestCart: 'afoma.guestCart',

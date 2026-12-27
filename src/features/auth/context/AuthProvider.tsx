@@ -12,6 +12,7 @@ import {
   verifyOtp as verifyOtpApi,
 } from '../api/authApi';
 import { signInWithAnswer } from '../api/passkeyApi';
+import { rememberPasskey } from '../../../services/storage/passkeyStorage';
 import { pickPasskey } from '../utils/passkeys';
 import type { AuthContextValue, AuthState, ProviderAccount, StoredUserProfile, VerifyOtpUserPayload } from '../types';
 import { readProviderAnswer } from '../utils/providerAnswer';
@@ -176,10 +177,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!picked) {
       return false;
     }
-    const answer = await signInWithAnswer(picked.response, picked.token);
+    let answer;
+    try {
+      answer = await signInWithAnswer(picked.response, picked.token);
+    } catch (error) {
+      if (error instanceof ApiError && error.data?.status === 'PASSKEY_UNKNOWN') {
+        await rememberPasskey(false); // removed in My Account
+      }
+      throw error;
+    }
     if (!answer.success || !answer.user) {
       throw new ApiError(answer.message || "Your passkey didn't work. Please sign in with your email.");
     }
+    await rememberPasskey(true);
     await startSession(answer.user);
     return true;
   }, [startSession]);

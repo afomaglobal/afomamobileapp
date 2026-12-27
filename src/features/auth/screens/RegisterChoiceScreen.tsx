@@ -33,10 +33,10 @@ export function RegisterChoiceScreen({ navigation, route }: Props) {
 
   return (
     <AuthFlowScreen
-      title="Create account"
+      title={account ? 'Choose your account type' : 'Create account'}
       subtitle={
         account
-          ? `You're continuing with ${account.provider}${account.hidden ? ', and your own email stays private' : ` as ${account.email}`}. What type of account do you want to create?`
+          ? `You're continuing with ${account.provider}${account.hidden ? ', and your own email stays private' : ` as ${account.email}`}. Next, you check your details and you're done.`
           : 'What type of account do you want to create?'
       }
       onBack={handleBack}

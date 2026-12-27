@@ -20,7 +20,10 @@ export async function signInWithProvider(
 ): Promise<ProviderSignInResponse> {
   try {
     const path = provider === 'Apple' ? '/users/apple' : '/users/google';
-    const response = await apiClient.post<ProviderSignInResponse>(path, { credential, code, email });
+    const response = await apiClient.post<ProviderSignInResponse>(path, { credential, code, email }, {
+      timeout: 25000, // a lost connection must not leave them waiting for good
+      timeoutErrorMessage: 'This is taking too long. Please try again.',
+    });
     return response.data;
   } catch (error) {
     throw toApiError(error, `${provider} sign-in failed`);
