@@ -1,4 +1,4 @@
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ChevronForwardIcon } from '../../../components/ui/ChevronForwardIcon';
 import { AppText } from '../../../components/ui/AppText';
@@ -10,8 +10,6 @@ export interface AccountMenuRowProps {
   label: string;
   onPress: () => void;
   destructive?: boolean;
-  /** Shows a spinner and ignores taps while the action runs (e.g. Log out). */
-  loading?: boolean;
 }
 
 export function AccountMenuRow({
@@ -19,7 +17,6 @@ export function AccountMenuRow({
   label,
   onPress,
   destructive = false,
-  loading = false,
 }: AccountMenuRowProps) {
   const iconBackgroundColor = destructive ? colors.errorBg : colors.primary;
   const iconColor = destructive ? colors.error : colors.textInverse;
@@ -27,8 +24,6 @@ export function AccountMenuRow({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ busy: loading, disabled: loading }}
-      disabled={loading}
       onPress={onPress}
       style={({ pressed }) => [styles.card, pressed && styles.pressed]}
     >
@@ -43,9 +38,7 @@ export function AccountMenuRow({
         {label}
       </AppText>
 
-      {loading ? (
-        <ActivityIndicator size="small" color={destructive ? colors.error : colors.textMuted} />
-      ) : !destructive ? (
+      {!destructive ? (
         <ChevronForwardIcon color={colors.textMuted} size={18} />
       ) : null}
     </Pressable>

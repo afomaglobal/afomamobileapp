@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { useReducedMotion } from 'react-native-reanimated';
 import { Alert, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { IS_CREATOR_WALLET_AVAILABLE } from '../../seller/membership/utils/creatorWalletAvailability';
@@ -19,6 +20,8 @@ import { navigateToAdminScreen } from '../../../features/admin/navigation/adminN
 import { ADMIN_ACCOUNT_MENU_ITEMS } from '../../../features/admin/navigation/adminAccountMenuItems';
 import { colors, radius, spacing } from '../../../design-system';
 import { ImageUploadSourceSheet } from '../../../components/ui/ImageUploadSourceSheet';
+import { GOODBYE_MS } from '../../../constants/auth';
+import { Goodbye } from '../../auth/components/SignInMotion';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { openAuthLogin } from '../../auth/utils/authNavigation';
 import { AppButton } from '../../../components/ui/AppButton';
@@ -53,7 +56,6 @@ type AccountMenuItem = {
   label: string;
   onPress: () => void;
   destructive?: boolean;
-  loading?: boolean;
 };
 
 const SUPPORT_EMAIL = 'support@afoma.io';
@@ -83,28 +85,42 @@ async function openSupportEmail(): Promise<void> {
 
 const ACCOUNT_RETURN_TO = authReturnTo.accountTab();
 
-export function AccountScreen(_props: Props) {
+/** Logging out says goodbye over the whole app; behind it the account page turns into the guest one. */
+export function AccountScreen(props: Props) {
+  const { user, logout } = useAuth();
+  const still = useReducedMotion();
+  /** The first name of who is logging out. */
+  const [leaving, setLeaving] = useState<string | null>(null);
+  const logoutInFlightRef = useRef(false);
+  const handleLogout = async () => {
+    if (logoutInFlightRef.current) {
+      return;
+    }
+    logoutInFlightRef.current = true;
+    setLeaving(user?.firstName?.trim() ?? '');
+    try {
+      await Promise.all([logout(), new Promise((resolve) => setTimeout(resolve, still ? 0 : GOODBYE_MS))]);
+    } finally {
+      logoutInFlightRef.current = false;
+      setLeaving(null);
+    }
+  };
+
+  return (
+    <>
+      <AccountContent {...props} onLogout={() => void handleLogout()} />
+      <Goodbye firstName={leaving} />
+    </>
+  );
+}
+
+function AccountContent({ onLogout }: Props & { onLogout: () => void }) {
   const insets = useSafeAreaInsets();
   const footerInset = useMarketplaceFooterContentInset();
   const onMarketplaceScroll = useMarketplaceScrollHandler();
   const rootNavigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const stackNavigation = useNavigation<AccountNavigationProp>();
-  const { user, logout, role, fullAccess, isAuthenticated, isLoading: isAuthLoading } = useAuth();
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const logoutInFlightRef = useRef(false);
-  const handleLogout = useCallback(async () => {
-    if (logoutInFlightRef.current) {
-      return;
-    }
-    logoutInFlightRef.current = true;
-    setIsLoggingOut(true);
-    try {
-      await logout();
-    } finally {
-      logoutInFlightRef.current = false;
-      setIsLoggingOut(false);
-    }
-  }, [logout]);
+  const { user, role, fullAccess, isAuthenticated, isLoading: isAuthLoading } = useAuth();
   // No forced login here: guests get their own Account view with sign-in (see below).
 
   const authUserId = resolveAuthUserId(user);
@@ -353,10 +369,9 @@ export function AccountScreen(_props: Props) {
     {
       key: 'logout',
       icon: 'logout',
-      label: isLoggingOut ? 'Logging out…' : 'Log out',
-      onPress: () => void handleLogout(),
+      label: 'Log Out',
+      onPress: onLogout,
       destructive: true,
-      loading: isLoggingOut,
     },
   ];
 
@@ -368,7 +383,6 @@ export function AccountScreen(_props: Props) {
         label={item.label}
         onPress={item.onPress}
         destructive={item.destructive}
-        loading={item.loading}
       />
     ));
 

@@ -1,6 +1,6 @@
 /** The moving parts of signing in, as on the website. Pictures only: every message stays in text next to them. */
 import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Modal, StyleSheet, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
@@ -126,6 +126,68 @@ export function WaitingBag({ label }: { label: string }) {
       </AppText>
       <View style={styles.below} />
     </Animated.View>
+  );
+}
+
+function WavingBag() {
+  const arrive = usePlayOnce({ ms: 450, easing: springy });
+  const sway = useLoop(true, 1200, 450);
+  const wave = useLoop(true, 600, 250);
+  const blink = useLoop(true, 1600, 500);
+  const scale = arrive.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] });
+  const lean = sway.interpolate({ inputRange: [0, 0.25, 0.75, 1], outputRange: ['0deg', '-4deg', '4deg', '0deg'] });
+  const swing = wave.interpolate({ inputRange: [0, 0.5, 1], outputRange: ['-14deg', '20deg', '-14deg'] });
+  const eyes = blink.interpolate({ inputRange: [0, 0.88, 0.94, 1], outputRange: [1, 1, 0.1, 1] });
+  return (
+    <View style={styles.wavingArea}>
+      <Svg style={StyleSheet.absoluteFill} viewBox="0 0 144 124">
+        <Ellipse cx={66} cy={117} rx={40} ry={5} fill={colors.border} />
+      </Svg>
+      <Animated.View style={[StyleSheet.absoluteFill, styles.fromFeet, { transform: [{ scale }, { rotate: lean }] }]}>
+        <Svg style={StyleSheet.absoluteFill} viewBox="0 0 144 124">
+          <Path d="M49 56V44a17 17 0 0 1 34 0v12" fill="none" stroke={colors.primaryPressed} strokeWidth={5} strokeLinecap="round" />
+        </Svg>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.fromShoulder, { transform: [{ rotate: swing }] }]}>
+          <Svg style={StyleSheet.absoluteFill} viewBox="0 0 144 124">
+            <Path d="M96 84c12-2 20-10 23-24" fill="none" stroke={colors.primaryPressed} strokeWidth={6} strokeLinecap="round" />
+            <Circle cx={120} cy={54} r={8} fill={colors.accent} />
+          </Svg>
+        </Animated.View>
+        <Svg style={StyleSheet.absoluteFill} viewBox="0 0 144 124">
+          <Path d="M35 54h62l5 53a7 7 0 0 1-7 8H37a7 7 0 0 1-7-8z" fill={colors.primary} />
+          <Path d="M35 54h62l.8 8H34.200z" fill={colors.primaryPressed} />
+          <Path d="M55 91q11 10 22 0" fill="none" stroke={colors.surfaceWhite} strokeWidth={4} strokeLinecap="round" />
+        </Svg>
+        <Animated.View style={[StyleSheet.absoluteFill, styles.fromEyes, { transform: [{ scaleY: eyes }] }]}>
+          <Svg style={StyleSheet.absoluteFill} viewBox="0 0 144 124">
+            <Circle cx={55} cy={80} r={4} fill={colors.surfaceWhite} />
+            <Circle cx={77} cy={80} r={4} fill={colors.surfaceWhite} />
+          </Svg>
+        </Animated.View>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** Over the whole app while someone logs out: the shopping bag waves. `firstName` null: nobody is leaving. */
+export function Goodbye({ firstName }: { firstName: string | null }) {
+  /** Kept while it fades out. */
+  const name = useRef('');
+  if (firstName !== null) {
+    name.current = firstName;
+  }
+  return (
+    <Modal visible={firstName !== null} transparent animationType="fade" statusBarTranslucent onRequestClose={() => undefined}>
+      <View style={styles.goodbye} accessibilityLiveRegion="polite">
+        <WavingBag />
+        <AppText variant="h2" style={styles.goodbyeWords}>
+          {name.current ? `See you soon, ${name.current}!` : 'See you soon!'}
+        </AppText>
+        <AppText variant="bodySmall" color="textSecondary">
+          Signing you out…
+        </AppText>
+      </View>
+    </Modal>
   );
 }
 
@@ -357,6 +419,20 @@ const styles = StyleSheet.create({
   bagArea: { width: 132, height: 136 },
   fromBottom: { transformOrigin: 'bottom' },
   gift: { position: 'absolute', top: 12 },
+  wavingArea: { width: 173, height: 149 },
+  /** Points of the 144 x 124 drawing, 1.2 times as large here. */
+  fromFeet: { transformOrigin: [79, 138, 0] },
+  fromShoulder: { transformOrigin: [115, 101, 0] },
+  fromEyes: { transformOrigin: [79, 96, 0] },
+  goodbye: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.xl,
+    backgroundColor: colors.background,
+  },
+  goodbyeWords: { marginTop: spacing.lg, textAlign: 'center' },
   cover: {
     ...StyleSheet.absoluteFillObject,
     alignItems: 'center',
