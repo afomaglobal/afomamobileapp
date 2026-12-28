@@ -13,7 +13,7 @@ import { colors, spacing } from '../../../design-system';
 import { getErrorMessage } from '../../../services/api/errors';
 import { checkPayoutAccount, getPayoutAccount, getPayoutProviders, savePayoutAccount } from '../api/payoutAccountApi';
 import type { PayoutAccountOverview, PayoutMethodType, PayoutProvider } from '../types/payoutAccount';
-import { findSavedBank } from '../utils/payoutAccount';
+import { accountLine, findSavedBank } from '../utils/payoutAccount';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PayoutAccount'>;
 
@@ -25,6 +25,7 @@ const METHOD_OPTIONS: Record<PayoutMethodType, string> = {
 /**
  * Set up or change the account payouts go to. Where Korapay knows the holder's name, the seller sees
  * it before saving; elsewhere they type the number twice and add the name.
+ * A saved account is shown and filled in, except its number: the server only tells the last 4 digits.
  */
 export function PayoutAccountScreen({ navigation }: Props) {
   const scrollRef = useRef<ScrollView>(null);
@@ -50,7 +51,15 @@ export function PayoutAccountScreen({ navigation }: Props) {
     try {
       const overview = await getPayoutAccount();
       setData(overview);
-      setCurrency(overview.countries.length === 1 ? overview.countries[0].currency : '');
+      const saved = overview.account;
+      const [only, ...others] = overview.countries;
+      setCurrency(
+        only && !others.length
+          ? only.currency
+          : (overview.countries.find((item) => item.currency === saved?.currency)?.currency ?? ''),
+      );
+      setPickedType(saved?.type ?? '');
+      setHolderName(saved?.holderName ?? '');
       setNumber(overview.suggestion?.number ?? '');
     } catch (err) {
       setLoadError(getErrorMessage(err));
@@ -67,6 +76,10 @@ export function PayoutAccountScreen({ navigation }: Props) {
   const methodType = method?.type;
   const isBank = methodType === 'bank_account';
   const suggestedBank = data?.suggestion?.bankName;
+  const saved = data?.account;
+  /** The saved account, while the form is still about the same country and kind of account. */
+  const same = saved && saved.currency === currency && saved.type === type ? saved : null;
+  const savedProvider = same?.providerName;
 
   useEffect(() => {
     setProviders([]);
@@ -82,7 +95,11 @@ export function PayoutAccountScreen({ navigation }: Props) {
         if (!current) return;
         setProviders(rows);
         setListState('ready');
-        const mine = methodType === 'bank_account' ? findSavedBank(rows, suggestedBank) : null;
+        const mine = savedProvider
+          ? rows.find((row) => row.name === savedProvider)
+          : methodType === 'bank_account'
+            ? findSavedBank(rows, suggestedBank)
+            : null;
         if (mine) setProviderCode(mine.code);
       })
       .catch(() => {
@@ -91,7 +108,7 @@ export function PayoutAccountScreen({ navigation }: Props) {
     return () => {
       current = false;
     };
-  }, [currency, methodType, suggestedBank, listTry]);
+  }, [currency, methodType, suggestedBank, savedProvider, listTry]);
 
   if (!data) {
     return (
@@ -181,9 +198,22 @@ export function PayoutAccountScreen({ navigation }: Props) {
       ) : (
         <>
           <AppText variant="bodySmall" color="textSecondary">
-            You do this once. Every payout goes to this account.
+            {saved
+              ? 'Your account is set up. Change it only to be paid somewhere else.'
+              : 'You do this once. Every payout goes to this account.'}
           </AppText>
-          {data.account && !data.account.failed ? (
+          {saved ? (
+            <AppCard variant="flat" style={styles.saved}>
+              <AppText variant="caption" color="textSecondary">
+                {saved.failed ? "Your last payout didn't reach this account" : 'You are paid into'}
+              </AppText>
+              <AppText variant="bodyMedium" style={styles.title}>
+                {accountLine(saved)}
+              </AppText>
+              {saved.holderName ? <AppText variant="bodySmall">{saved.holderName}</AppText> : null}
+            </AppCard>
+          ) : null}
+          {saved && !saved.failed ? (
             <AppCard variant="flat" style={styles.warning}>
               <AppText variant="bodySmall" color="warningText">
                 After a change, payouts pause for 48 hours. This protects your money if someone else gets into your
@@ -247,9 +277,15 @@ export function PayoutAccountScreen({ navigation }: Props) {
                   label={numberLabel}
                   value={number}
                   onChangeText={edit(setNumber)}
+                  placeholder={same ? `•••• ${same.ending}` : undefined}
                   keyboardType={keyboardType}
                   autoComplete="off"
                 />
+                {same ? (
+                  <AppText variant="caption" color="textSecondary">
+                    For your safety we only show the last 4 digits. To change the account, type the full number.
+                  </AppText>
+                ) : null}
                 {method.showsName ? null : (
                   <>
                     <AppInput
@@ -310,6 +346,7 @@ const styles = StyleSheet.create({
   },
   title: { color: colors.textPrimary, fontWeight: '700' },
   form: { gap: spacing.md },
+  saved: { gap: spacing.xs },
   found: { gap: spacing.xs, backgroundColor: colors.successBg },
   warning: { backgroundColor: colors.warningBg },
   inline: { alignSelf: 'stretch', marginHorizontal: 0, marginTop: 0, marginBottom: 0 },
