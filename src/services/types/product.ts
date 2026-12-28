@@ -169,6 +169,10 @@ export type ListingCounts = Record<'all' | ListingGroup, number>;
 export interface GlobalSearchResponse {
   matchedProducts?: Product[];
   suggestedProducts?: Product[];
+  /** What suggestedProducts are: like the matches, or without matches close to the search or popular. */
+  suggestionType?: 'similar' | 'close' | 'popular';
+  /** The words with a typo corrected, or "". */
+  searchedFor?: string;
 }
 
 export interface ProductsBySellerCountResponse {

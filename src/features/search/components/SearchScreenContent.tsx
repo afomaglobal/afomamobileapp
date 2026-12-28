@@ -45,6 +45,7 @@ export function SearchScreenContent({
   const {
     products,
     suggestedProducts,
+    searchedFor,
     isRefreshing,
     error,
     hasSearched,
@@ -94,6 +95,14 @@ export function SearchScreenContent({
     void clearAll();
   };
 
+  // Nothing matched, but there is something else to show.
+  const onlySuggestions = !isRefreshing && !error && products.length === 0 && suggestedProducts.length > 0;
+  const resultsNote = onlySuggestions
+    ? `No exact match for "${submittedQuery}" just yet. But great finds have a way of showing up when you least expect them.`
+    : products.length > 0 && searchedFor
+      ? `Showing results for "${searchedFor}" instead.`
+      : '';
+
   const emptyMessage = submittedQuery
     ? `No products matched "${submittedQuery}".`
     : 'Enter a search term to find products.';
@@ -117,8 +126,22 @@ export function SearchScreenContent({
       {showResults ? (
         <>
           <View style={styles.resultsHeader}>
-            <AppText variant="h3">Results for &quot;{submittedQuery}&quot;</AppText>
-            {!isRefreshing && !showBlockingError ? (
+            <View style={styles.resultsTitle}>
+              <AppText variant="h3">
+                {onlySuggestions ? 'The hunt continues! 🔎' : `Results for "${submittedQuery}"`}
+              </AppText>
+              {resultsNote ? (
+                <AppText variant="bodySmall" color="textSecondary">
+                  {resultsNote}
+                </AppText>
+              ) : null}
+              {onlySuggestions ? (
+                <AppText variant="bodyMedium" style={styles.suggestionsTitle}>
+                  See what else caught our eye.
+                </AppText>
+              ) : null}
+            </View>
+            {!isRefreshing && !showBlockingError && !onlySuggestions ? (
               <AppText variant="bodySmall" color="textMuted">
                 {products.length} {products.length === 1 ? 'result' : 'results'}
               </AppText>
@@ -150,17 +173,19 @@ export function SearchScreenContent({
           ) : (
             <FadeInContent style={styles.resultsContent}>
               <ProductGrid
-                products={products}
+                products={onlySuggestions ? suggestedProducts : products}
                 onProductPress={onProductPress}
                 isLoading={isRefreshing && products.length === 0}
                 emptyMessage={emptyMessage}
                 ListFooterComponent={
-                  <SuggestedProductsSection
-                    embedded
-                    title="More like this"
-                    products={suggestedProducts}
-                    onProductPress={onProductPress}
-                  />
+                  onlySuggestions ? null : (
+                    <SuggestedProductsSection
+                      embedded
+                      title="More like this"
+                      products={suggestedProducts}
+                      onProductPress={onProductPress}
+                    />
+                  )
                 }
               />
             </FadeInContent>
@@ -214,6 +239,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingBottom: spacing.sm,
     gap: spacing.md,
+  },
+  resultsTitle: {
+    flex: 1,
+    gap: spacing.xs,
+  },
+  suggestionsTitle: {
+    marginTop: spacing.sm,
+    fontWeight: '600',
   },
   refreshBanner: {
     flexDirection: 'row',

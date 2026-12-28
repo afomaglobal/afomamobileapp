@@ -21,6 +21,7 @@ export function useProductSearch(query: string) {
   const cachedProducts = cacheKey ? getListingCache(cacheKey) : undefined;
   const [rawProducts, setRawProducts] = useState<Product[]>(cachedProducts ?? []);
   const [rawSuggestedProducts, setRawSuggestedProducts] = useState<Product[]>([]);
+  const [searchedFor, setSearchedFor] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(Boolean(trimmedQuery && !cachedProducts?.length));
   const [error, setError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(Boolean(trimmedQuery));
@@ -40,6 +41,7 @@ export function useProductSearch(query: string) {
     const nextCache = cacheKey ? getListingCache(cacheKey) : undefined;
     setRawProducts(nextCache ?? []);
     setRawSuggestedProducts([]);
+    setSearchedFor('');
     setError(null);
     setHasSearched(Boolean(trimmedQuery));
     setIsRefreshing(Boolean(trimmedQuery && !nextCache?.length));
@@ -78,6 +80,7 @@ export function useProductSearch(query: string) {
       setListingCache(cacheKey, nextProducts);
       setRawProducts(nextProducts);
       setRawSuggestedProducts(nextSuggested);
+      setSearchedFor(response.searchedFor ?? '');
     } catch (err) {
       if (activeQueryRef.current !== activeQuery) {
         return;
@@ -105,6 +108,7 @@ export function useProductSearch(query: string) {
   return {
     products,
     suggestedProducts,
+    searchedFor,
     isRefreshing,
     error,
     hasSearched,
