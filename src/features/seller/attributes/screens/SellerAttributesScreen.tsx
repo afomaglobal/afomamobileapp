@@ -24,7 +24,7 @@ export function SellerAttributesScreen({ navigation }: Props) {
     <AttributeListView
       navigation={navigation}
       api={api}
-      description="Your own options for product variations, on top of the ones AFOMA provides."
+      description="Your own attributes for product variations, on top of the ones AFOMA provides."
       hint="Only you see this when adding product variations. Shoppers see the name as written."
       examples="Scent, Finish, Pattern"
       loadReserved={loadGlobal}

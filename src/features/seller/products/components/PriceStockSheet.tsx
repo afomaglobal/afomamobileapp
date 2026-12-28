@@ -84,7 +84,7 @@ export function PriceStockSheet({ product, focus, onClose, onSaved }: PriceStock
                 <View key={index} style={[styles.option, index > 0 && styles.optionBorder]}>
                   {row.options ? (
                     <AppText variant="bodyMedium" style={styles.optionName}>
-                      {row.name || `Option ${index + 1}`}
+                      {row.name || `Attribute ${index + 1}`}
                     </AppText>
                   ) : null}
                   <View>
