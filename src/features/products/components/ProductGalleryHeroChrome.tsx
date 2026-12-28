@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText } from '../../../components/ui/AppText';
 import { MessageIcon } from '../../../components/ui/MessageIcon';
 
 import { ShareIcon } from '../../../components/ui/ShareIcon';
@@ -42,14 +41,11 @@ function OverlayIconButton({
   onPress,
   accessibilityLabel,
   children,
-  wide = false,
 }: {
   theme: PdpTheme;
   onPress: () => void;
   accessibilityLabel: string;
   children: ReactNode;
-  /** Pill that fits an icon and a word (Back) instead of a circle. */
-  wide?: boolean;
 }) {
   return (
     <Pressable
@@ -59,7 +55,6 @@ function OverlayIconButton({
       hitSlop={8}
       style={({ pressed }) => [
         styles.iconButton,
-        wide && styles.pillButton,
         {
           backgroundColor: theme.floatingButtonBg,
           borderColor: theme.floatingButtonBorder,
@@ -107,11 +102,8 @@ export function ProductGalleryHeroChrome({
 
     <View pointerEvents="box-none" style={[styles.topRow, { top }]}>
 
-      <OverlayIconButton theme={theme} onPress={onBackPress} accessibilityLabel="Go back" wide>
+      <OverlayIconButton theme={theme} onPress={onBackPress} accessibilityLabel="Go back">
         <Ionicons name="chevron-back" size={20} color={iconColor} />
-        <AppText variant="bodyMedium" style={[styles.backLabel, { color: iconColor }]}>
-          Back
-        </AppText>
       </OverlayIconButton>
 
       <View style={styles.topActions}>
@@ -186,18 +178,6 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-
-  pillButton: {
-    width: 'auto',
-    flexDirection: 'row',
-    gap: 2,
-    paddingLeft: spacing.sm,
-    paddingRight: spacing.md,
-  },
-
-  backLabel: {
-    fontWeight: '600',
   },
 
   pressed: {
