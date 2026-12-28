@@ -16,6 +16,29 @@ export interface SettingsTypeResponse {
   settings?: SettingsEntry[];
 }
 
+/** GET /settings/public/home-media: what the admin saved for the home page; null where nothing is. */
+export interface HomeMediaResponse {
+  hero?: {
+    slides?: Array<{
+      id?: string;
+      image?: string;
+      imageMobile?: string | null;
+      imageAlt?: string;
+      button?: { label?: string; href?: string; color?: string } | null;
+    }>;
+  } | null;
+  banner?: {
+    imageDesktop?: string;
+    imageMobile?: string | null;
+    alt?: string;
+    href?: string | null;
+  } | null;
+}
+
+export async function getHomeMedia(): Promise<HomeMediaResponse> {
+  return apiGet<HomeMediaResponse>('/settings/public/home-media', undefined, 'Failed to load the banner');
+}
+
 /** GET /settings/type/{type} — CMS content by type (e.g. terms-conditions). */
 export async function getSettingsByType(type: string): Promise<SettingsTypeResponse> {
   return apiGet<SettingsTypeResponse>(

@@ -161,7 +161,7 @@ export function CategoryDiscoverList({
 
                 label={getCategoryDisplayName(category)}
 
-                image={category.image}
+                image={category.pictures ?? category.image}
 
                 width={tileWidth}
 

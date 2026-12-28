@@ -6,12 +6,18 @@ import {
   getNavigableCategories,
 } from '../../features/categories/utils/categoryNavigation';
 import {
+  categoryPictures,
+  subCategoryPictures,
+  type ProductPhotos,
+} from '../../features/categories/utils/categoryPictures';
+import {
   getCategories,
   getChildCategories,
   getLiveCategories,
   getSubCategories,
 } from '../api/categoriesApi';
 import { getErrorMessage } from '../api/errors';
+import { getSubCategoryPhotos } from '../api/productsApi';
 import type { Category, LiveCategory } from '../types/category';
 import { getCategorySectionsCache, setCategorySectionsCache } from './screenCache';
 
@@ -27,6 +33,7 @@ let parentCategories: Category[] = [];
 let subCategoriesByParentId = new Map<string, Category[]>();
 let childCategoriesBySubCategoryId = new Map<string, Category[]>();
 let sectionsByParentId = new Map<string, SubCategoryBrowserSection[]>();
+let productPhotos: ProductPhotos = new Map();
 let loadPromise: Promise<void> | null = null;
 let lastLoadError: string | null = null;
 /** When the tree last loaded; admin edits (images, names, order) show once it is reloaded. */
@@ -236,6 +243,32 @@ async function loadFromCategoryLists(livePaths: Set<string> | null): Promise<voi
   }
 }
 
+/** Gives every category and subcategory its pictures. New objects, so the screens draw again. */
+function addPictures(): void {
+  parentCategories = parentCategories.map((parent) => {
+    const parentId = getCategoryRouteId(parent) ?? '';
+    const subs = (subCategoriesByParentId.get(parentId) ?? []).map((sub) => ({
+      ...sub,
+      pictures: subCategoryPictures(sub, productPhotos),
+    }));
+    subCategoriesByParentId.set(parentId, subs);
+    return { ...parent, pictures: categoryPictures(parent, subs, productPhotos) };
+  });
+  cacheSections();
+}
+
+/** Product photos for categories without a picture. Loaded after the tree, which never waits for them. */
+async function loadProductPhotos(): Promise<void> {
+  try {
+    productPhotos = await getSubCategoryPhotos();
+  } catch {
+    // Keep the photos already loaded.
+    return;
+  }
+  addPictures();
+  notifyListeners();
+}
+
 async function loadCategoryTree(): Promise<void> {
   const live = await getLiveCategories();
 
@@ -246,6 +279,11 @@ async function loadCategoryTree(): Promise<void> {
     await loadFromCategoryLists(live?.paths ?? null);
   }
 
+  addPictures();
+  lastLoadError = null;
+}
+
+function cacheSections(): void {
   for (const parent of parentCategories) {
     const parentId = getCategoryRouteId(parent);
     if (!parentId) {
@@ -256,8 +294,6 @@ async function loadCategoryTree(): Promise<void> {
     sectionsByParentId.set(parentId, sections);
     setCategorySectionsCache(parentId, sections);
   }
-
-  lastLoadError = null;
 }
 
 export function isCategoryTreeLoaded(): boolean {
@@ -293,6 +329,7 @@ export async function ensureCategoryTreeLoaded(): Promise<void> {
       await loadCategoryTree();
       loadedAt = Date.now();
       notifyListeners();
+      void loadProductPhotos();
     } catch (err) {
       lastLoadError = getErrorMessage(err, 'Failed to load categories');
       notifyListeners();

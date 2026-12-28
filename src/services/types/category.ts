@@ -10,6 +10,8 @@ export interface Category {
   vertical?: string;
   /** Absolute URL or storefront-relative path (resolve with resolveCategoryImageUri). */
   image?: string;
+  /** Pictures to try in order, filled in by the category tree (see categoryPictures.ts). */
+  pictures?: string[];
   imageAlt?: string;
   overviewTitle?: string;
   overviewText?: string;

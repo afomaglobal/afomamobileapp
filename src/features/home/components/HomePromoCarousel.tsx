@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   Image,
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -19,29 +20,81 @@ import {
   shadows,
   spacing,
 } from '../../../design-system';
-
-export interface HomePromoSlide {
-  id: string;
-  title: string;
-  subtitle?: string;
-  imageUrl?: string;
-}
+import { heroButtonColors } from '../../admin/home-content/utils/homeMediaSpecs';
+import type { HomeHeroSlide } from '../utils/homeMedia';
 
 export interface HomePromoCarouselProps {
-  slides: HomePromoSlide[];
-  onPress?: (slide: HomePromoSlide) => void;
+  /** Null while loading: the space is kept, so nothing jumps when the pictures arrive. */
+  slides: HomeHeroSlide[] | null;
+  onLinkPress: (href: string) => void;
 }
 
-const AUTOPLAY_INTERVAL_MS = 5000;
+/** From this width the wide pictures are used, as on the website. */
+export const WIDE_SCREEN = 768;
+const WIDE_MAX_HEIGHT = 420;
+const AUTOPLAY_INTERVAL_MS = 7000;
+const NO_SLIDES: HomeHeroSlide[] = [];
 
-export function HomePromoCarousel({ slides, onPress }: HomePromoCarouselProps) {
+function SlidePicture({ slide, wide }: { slide: HomeHeroSlide; wide: boolean }) {
+  const [phoneFailed, setPhoneFailed] = useState(false);
+  const phonePicture = wide || phoneFailed ? undefined : slide.imageMobile;
+
+  return (
+    <Image
+      source={{ uri: phonePicture ?? slide.image }}
+      style={styles.image}
+      resizeMode="cover"
+      accessible={Boolean(slide.imageAlt)}
+      accessibilityRole="image"
+      accessibilityLabel={slide.imageAlt}
+      onError={() => {
+        if (phonePicture) setPhoneFailed(true);
+      }}
+    />
+  );
+}
+
+function SlideButton({
+  button,
+  onLinkPress,
+}: {
+  button: NonNullable<HomeHeroSlide['button']>;
+  onLinkPress: (href: string) => void;
+}) {
+  const { background, text } = heroButtonColors(button.color);
+
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={button.label}
+      onPress={() => onLinkPress(button.href)}
+      style={({ pressed }) => [styles.button, { backgroundColor: background }, pressed && styles.pressed]}
+    >
+      <AppText variant="button" numberOfLines={1} style={{ color: text }}>
+        {button.label}
+      </AppText>
+    </Pressable>
+  );
+}
+
+/** Home banner: the admin's picture slides, each with an optional button (website: HomeHero.jsx). */
+export function HomePromoCarousel({ slides, onLinkPress }: HomePromoCarouselProps) {
   const scrollRef = useRef<ScrollView>(null);
   const activeIndexRef = useRef(0);
   const autoplayRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const { width: screenWidth } = useWindowDimensions();
   const slideWidth = screenWidth - screenPaddingHorizontal * 2;
   const [activeIndex, setActiveIndex] = useState(0);
-  const visibleSlides = useMemo(() => slides.filter(Boolean).slice(0, 3), [slides]);
+  const visibleSlides = slides ?? NO_SLIDES;
+  const wide = screenWidth >= WIDE_SCREEN;
+  const slideHeight = wide ? Math.min(slideWidth / 2, WIDE_MAX_HEIGHT) : slideWidth / 1.5;
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    void AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduceMotion);
+    return () => subscription.remove();
+  }, []);
 
   const stopAutoplay = useCallback(() => {
     if (autoplayRef.current) {
@@ -67,7 +120,7 @@ export function HomePromoCarousel({ slides, onPress }: HomePromoCarouselProps) {
   const startAutoplay = useCallback(() => {
     stopAutoplay();
 
-    if (visibleSlides.length <= 1) {
+    if (visibleSlides.length <= 1 || reduceMotion) {
       return;
     }
 
@@ -75,7 +128,7 @@ export function HomePromoCarousel({ slides, onPress }: HomePromoCarouselProps) {
       const nextIndex = (activeIndexRef.current + 1) % visibleSlides.length;
       scrollToSlide(nextIndex);
     }, AUTOPLAY_INTERVAL_MS);
-  }, [scrollToSlide, stopAutoplay, visibleSlides.length]);
+  }, [reduceMotion, scrollToSlide, stopAutoplay, visibleSlides.length]);
 
   useEffect(() => {
     activeIndexRef.current = 0;
@@ -87,7 +140,11 @@ export function HomePromoCarousel({ slides, onPress }: HomePromoCarouselProps) {
   }, [visibleSlides, startAutoplay, stopAutoplay]);
 
   if (visibleSlides.length === 0) {
-    return null;
+    return slides ? null : (
+      <View style={styles.wrapper}>
+        <View style={[styles.banner, { width: slideWidth, height: slideHeight }]} />
+      </View>
+    );
   }
 
   const handleMomentumScrollEnd = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
@@ -118,34 +175,10 @@ export function HomePromoCarousel({ slides, onPress }: HomePromoCarouselProps) {
         contentContainerStyle={styles.carouselContent}
       >
         {visibleSlides.map((slide) => (
-          <Pressable
-            key={slide.id}
-            accessibilityRole="button"
-            accessibilityLabel={slide.title}
-            onPress={() => onPress?.(slide)}
-            style={({ pressed }) => [
-              styles.banner,
-              { width: slideWidth },
-              pressed && styles.pressed,
-            ]}
-          >
-            <View style={styles.accentOrb} />
-            <View style={styles.content}>
-              <AppText variant="h3" style={styles.title}>
-                {slide.title}
-              </AppText>
-              {slide.subtitle ? (
-                <AppText variant="bodySmall" color="textMuted">
-                  {slide.subtitle}
-                </AppText>
-              ) : null}
-            </View>
-            {slide.imageUrl ? (
-              <Image source={{ uri: slide.imageUrl }} style={styles.bannerImage} resizeMode="cover" />
-            ) : (
-              <View style={styles.bannerImagePlaceholder} />
-            )}
-          </Pressable>
+          <View key={slide.id} style={[styles.banner, { width: slideWidth, height: slideHeight }]}>
+            <SlidePicture slide={slide} wide={wide} />
+            {slide.button ? <SlideButton button={slide.button} onLinkPress={onLinkPress} /> : null}
+          </View>
         ))}
       </ScrollView>
 
@@ -183,50 +216,27 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
   },
   banner: {
-    minHeight: 148,
     borderRadius: radius.xl,
     overflow: 'hidden',
     backgroundColor: colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    flexDirection: 'row',
-    alignItems: 'center',
+  },
+  image: {
+    width: '100%',
+    height: '100%',
+  },
+  button: {
+    position: 'absolute',
+    left: spacing.md,
+    bottom: spacing.md,
+    maxWidth: '90%',
+    minHeight: 44,
+    justifyContent: 'center',
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
     ...shadows.card,
   },
   pressed: {
-    opacity: 0.96,
-  },
-  accentOrb: {
-    position: 'absolute',
-    left: -28,
-    top: -24,
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: colors.disabledBg,
-  },
-  content: {
-    flex: 1,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.lg,
-    gap: spacing.xs,
-    zIndex: 1,
-  },
-  title: {
-    color: colors.textPrimary,
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: '700',
-  },
-  bannerImage: {
-    width: 132,
-    height: '100%',
-    minHeight: 148,
-  },
-  bannerImagePlaceholder: {
-    width: 132,
-    minHeight: 148,
-    backgroundColor: colors.disabledBg,
+    opacity: 0.94,
   },
   dots: {
     flexDirection: 'row',

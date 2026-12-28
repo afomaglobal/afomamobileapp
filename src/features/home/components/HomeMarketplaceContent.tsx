@@ -1,5 +1,5 @@
-import { useCallback, useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useRef } from 'react';
+import { Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
@@ -16,10 +16,10 @@ import type { MainTabParamList, ShoppingStackParamList } from '../../../app/navi
 import { navigateToShop } from '../../../app/navigation/shoppingNavigation';
 import type { Product } from '../../../services/types/product';
 import type { Seller } from '../../../services/types/seller';
-import { getProductImageUrl } from '../../products/utils/productDisplay';
 import { navigateToCatalogListing } from '../../services/utils/serviceDetailNavigation';
 import { HomeFeaturedSellersSection } from './HomeFeaturedSellersSection';
 import { HomeProductSection } from './HomeProductSection';
+import { HomePromoBanner } from './HomePromoBanner';
 import { HomePromoCarousel } from './HomePromoCarousel';
 import {
   HOME_TEAM_PICKS_MAX,
@@ -27,8 +27,10 @@ import {
   useHomeCollections,
 } from '../hooks/useHomeCollections';
 import { useFeaturedSellers } from '../hooks/useFeaturedSellers';
+import { useHomeMedia } from '../hooks/useHomeMedia';
 import { useNewArrivalProducts } from '../hooks/useNewArrivalProducts';
 import { consumeMarketplaceHomeRefreshRequest } from '../state/marketplaceHomeRefresh';
+import { homeLinkTarget } from '../utils/homeMedia';
 
 export type HomeMarketplaceNavigationProp = CompositeNavigationProp<
   BottomTabNavigationProp<MainTabParamList, 'MarketplaceTab'>,
@@ -66,11 +68,16 @@ export function HomeMarketplaceContent({ navigation }: HomeMarketplaceContentPro
     retry: retryFeaturedSellers,
   } = useFeaturedSellers();
 
+  const { media, retry: retryMedia } = useHomeMedia();
+  const scrollRef = useRef<ScrollView>(null);
+  const trendingTopRef = useRef(0);
+
   const refreshHomeMarketplaceData = useCallback(() => {
     void retryFeaturedSellers();
     void retryNewArrivals();
     void retryCollections();
-  }, [retryCollections, retryFeaturedSellers, retryNewArrivals]);
+    void retryMedia();
+  }, [retryCollections, retryFeaturedSellers, retryMedia, retryNewArrivals]);
 
   useFocusEffect(
     useCallback(() => {
@@ -80,34 +87,23 @@ export function HomeMarketplaceContent({ navigation }: HomeMarketplaceContentPro
     }, [refreshHomeMarketplaceData]),
   );
 
-  const promoSlides = useMemo(() => {
-    const slides = [
-      {
-        id: 'shipping-promo',
-        title: 'Save on shipping across the marketplace',
-        subtitle: 'Discover products from small businesses in Nigeria',
-        imageUrl: newArrivals[0] ? getProductImageUrl(newArrivals[0]) : undefined,
-      },
-      {
-        id: 'new-arrivals-promo',
-        title: 'Shop the latest new arrivals',
-        subtitle: 'Fresh products added this week',
-        imageUrl: newArrivals[1] ? getProductImageUrl(newArrivals[1]) : undefined,
-      },
-    ];
-
-    return slides.filter((slide) => slide.title);
-  }, [newArrivals]);
-
   const handleProductPress = (product: Product) => {
     navigateToCatalogListing(navigation, product);
   };
 
-  const handlePromoPress = () => {
-    navigation.navigate('ProductListing', {
-      title: 'New Arrivals',
-      listingSource: 'newArrival',
-    });
+  const handleBannerLink = (href: string) => {
+    const target = homeLinkTarget(href);
+    if ('screen' in target) {
+      if (target.screen === 'ProductDetail') navigation.navigate('ProductDetail', target.params);
+      else if (target.screen === 'ProductListing') navigation.navigate('ProductListing', target.params);
+      else navigateToShop(navigation, target.params.slug);
+      return;
+    }
+    if ('section' in target && target.section === 'trending-now' && showTrending) {
+      scrollRef.current?.scrollTo({ y: trendingTopRef.current, animated: true });
+      return;
+    }
+    void Linking.openURL(target.url).catch(() => undefined);
   };
 
   const handleSellerPress = (seller: Seller) => {
@@ -118,6 +114,7 @@ export function HomeMarketplaceContent({ navigation }: HomeMarketplaceContentPro
 
   return (
     <ScrollView
+      ref={scrollRef}
       style={styles.scroll}
       contentContainerStyle={[styles.scrollContent, { paddingBottom: spacing.xxl + footerInset }]}
       showsVerticalScrollIndicator={false}
@@ -126,7 +123,7 @@ export function HomeMarketplaceContent({ navigation }: HomeMarketplaceContentPro
       onScroll={onMarketplaceScroll}
       {...marketplaceScrollProps}
     >
-      <HomePromoCarousel slides={promoSlides} onPress={handlePromoPress} />
+      <HomePromoCarousel slides={media?.slides ?? null} onLinkPress={handleBannerLink} />
 
       {/* Hide the section when no featured sellers are set, rather than an empty "coming soon". */}
       {isFeaturedSellersLoading || featuredSellersError || featuredSellers.length > 0 ? (
@@ -165,7 +162,12 @@ export function HomeMarketplaceContent({ navigation }: HomeMarketplaceContentPro
       </View>
 
       {showTrending ? (
-        <View style={styles.section}>
+        <View
+          style={styles.section}
+          onLayout={(event) => {
+            trendingTopRef.current = event.nativeEvent.layout.y;
+          }}
+        >
           <SectionHeader title="Trending Now" />
           <HomeProductSection
             products={trending}
@@ -194,6 +196,8 @@ export function HomeMarketplaceContent({ navigation }: HomeMarketplaceContentPro
           />
         </View>
       ) : null}
+
+      {media?.banner ? <HomePromoBanner banner={media.banner} onLinkPress={handleBannerLink} /> : null}
     </ScrollView>
   );
 }

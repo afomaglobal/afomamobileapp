@@ -71,6 +71,20 @@ export async function getHomeCategoryRows(limit = 8): Promise<Product[]> {
   }
 }
 
+/** Subcategory id → photo of one of its live products, from GET /products/home-categories. */
+export async function getSubCategoryPhotos(): Promise<Map<string, string>> {
+  const rows = await apiGet<Array<{ subCategoryId?: string; coverImage?: string | null }>>(
+    '/products/home-categories?limit=200',
+    undefined,
+    'Failed to load category photos',
+  );
+  const photos = new Map<string, string>();
+  for (const { subCategoryId, coverImage } of Array.isArray(rows) ? rows : []) {
+    if (subCategoryId && coverImage) photos.set(String(subCategoryId), coverImage);
+  }
+  return photos;
+}
+
 export async function getBestSellingProducts(): Promise<Product[]> {
   return excludeHiddenProducts(
     await apiGet<Product[]>('/products/bestSelling/Product', undefined, 'Failed to load best selling products'),

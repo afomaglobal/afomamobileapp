@@ -15,8 +15,8 @@ export type CategoryCompactTileVariant = 'category' | 'viewAll';
 
 export interface CategoryCompactTileProps {
   label: string;
-  /** Category `image` from the API. */
-  image?: string;
+  /** Category `image` from the API, or its `pictures` in the order to try them. */
+  image?: string | readonly string[];
   width: number;
   variant?: CategoryCompactTileVariant;
   onPress: () => void;

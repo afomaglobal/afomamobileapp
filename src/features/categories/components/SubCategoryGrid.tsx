@@ -50,7 +50,7 @@ export function SubCategoryGrid({
             <CategoryCompactTile
               key={subCategoryId}
               label={getCategoryDisplayName(section.subCategory)}
-              image={section.subCategory.image}
+              image={section.subCategory.pictures ?? section.subCategory.image}
               width={tileWidth}
               onPress={() => onSubCategoryPress(section.subCategory)}
             />

@@ -4,8 +4,8 @@ import { colors } from '../../../design-system';
 import { useCategoryImage } from '../utils/categoryImage';
 
 export interface BrowseCategoryCardImageProps {
-  /** Category `image` from the API (absolute URL or storefront-relative path). */
-  image?: string;
+  /** Category `image` from the API, or its `pictures` in the order to try them. */
+  image?: string | readonly string[];
   size?: number;
 }
 
