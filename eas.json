@@ -68,7 +68,7 @@
         "bundleIdentifier": "com.afomamarketplace.afomamobile"
       },
       "android": {
-        "track": "internal",
+        "track": "production",
         "releaseStatus": "completed",
         "applicationId": "com.afomamarketplace.afomamobile"
       }
