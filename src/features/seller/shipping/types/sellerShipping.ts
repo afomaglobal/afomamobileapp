@@ -44,6 +44,8 @@ export interface SellerDeliveryPickup {
   placeId?: string;
   countryCode?: string;
   stateCode?: string;
+  /** A typed address: "approximate" when only its city was found on the map. */
+  locationAccuracy?: 'exact' | 'approximate';
 }
 
 export interface InternationalDestination {

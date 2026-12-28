@@ -2,6 +2,7 @@ import { apiGet, apiPost } from '../../../../services/api/request';
 import type {
   DefaultShippingZone,
   SaveSellerShippingConfigRequest,
+  SellerDeliveryPickup,
   SellerShippingConfig,
 } from '../types/sellerShipping';
 import type { AfomaStandardRates } from '../utils/sellerDeliveryUtils';
@@ -25,6 +26,17 @@ export async function saveSellerShippingConfig(
     undefined,
     'Failed to save shipping configuration',
   );
+}
+
+/** POST /shipping/locate-pickup — the map point of a pickup address typed by hand */
+export async function locatePickupAddress(address: {
+  streetAddress: string;
+  city: string;
+  state: string;
+  country: string;
+  countryCode: string;
+}): Promise<Pick<SellerDeliveryPickup, 'latitude' | 'longitude' | 'locationAccuracy'>> {
+  return apiPost('/shipping/locate-pickup', address, undefined, "We couldn't check this address. Please try again.");
 }
 
 /** GET /seller/shipping-config/zones/default — AFOMA's starter zones for international Seller Delivery. */

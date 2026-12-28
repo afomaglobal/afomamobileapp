@@ -4,6 +4,7 @@ import { env } from '../../app/config/env';
 import { getAccessToken, getAccessTokenSync } from '../storage/secureStorage';
 import { checkSessionEnded } from '../auth/endedSession';
 import { applyBearerToAxiosConfig } from './authenticatedRequest';
+import { showCityWarning } from './cityWarning';
 import { isPublicApiRequest } from './publicCatalogPaths';
 import { resolveRequestPath } from './resolveRequestPath';
 import {
@@ -81,7 +82,10 @@ apiClient.interceptors.request.use(async (config) => {
 });
 
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    showCityWarning(response.data, response.config.url);
+    return response;
+  },
   (error) => {
     const hadAuth = Boolean(error.config?.headers?.Authorization);
     if (error.response?.status === 403 && !hadAuth) {

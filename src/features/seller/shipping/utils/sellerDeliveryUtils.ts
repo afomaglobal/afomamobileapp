@@ -253,7 +253,7 @@ export function validateDomesticStep(step: DomesticStep, o: SellerDeliveryOption
     return 'Local delivery needs your pickup location on the map.';
   }
   if (step === 'method' && needsDistance(o) && !hasPickupPoint(o)) {
-    return 'This pricing needs your pickup location on the map. Choose flat-rate delivery, or set your store address on the AFOMA website first.';
+    return 'This pricing needs your pickup location on the map. Choose flat-rate delivery, or go back and add your pickup address.';
   }
   if (step === 'method' && !methodsFor(o.coverage_type).includes(o.pricing_method as DomesticPricingMethod)) {
     return 'Choose how you charge for delivery.';

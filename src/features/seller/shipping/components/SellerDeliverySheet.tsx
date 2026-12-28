@@ -6,6 +6,7 @@ import { AddressAutocompleteInput } from '../../../../components/forms/AddressAu
 import { AppButton } from '../../../../components/ui/AppButton';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../../design-system';
+import { hasPlacesApiKey } from '../../../../services/google/placesApi';
 import type { SellerProfile } from '../../types/sellerProfile';
 import type {
   CoverageType,
@@ -38,6 +39,7 @@ import {
   type AfomaStandardRates,
 } from '../utils/sellerDeliveryUtils';
 import { useAfomaStandardRates } from '../hooks/useAfomaStandardRates';
+import { PickupAddressForm } from './PickupAddressForm';
 import {
   CheckList,
   ChoiceCard,
@@ -164,6 +166,8 @@ export function SellerDeliverySheet({
   // Web parity: the seller can search for a different pickup address right in this step.
   const [changingPickup, setChangingPickup] = useState(false);
   const [pickupQuery, setPickupQuery] = useState('');
+  // Typed by hand: Google doesn't list the address, or can't be reached.
+  const [typingPickup, setTypingPickup] = useState(!hasPlacesApiKey());
 
   // Reset from the saved options each time the sheet opens.
   useEffect(() => {
@@ -194,6 +198,7 @@ export function SellerDeliverySheet({
     setError(null);
     setChangingPickup(false);
     setPickupQuery('');
+    setTypingPickup(!hasPlacesApiKey());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
@@ -402,7 +407,9 @@ export function SellerDeliverySheet({
                 {o.pickup?.address || 'Saved location'}
               </AppText>
               <AppText variant="caption">
-                Delivery distance is measured by road from here to the buyer's address.
+                {o.pickup?.locationAccuracy === 'approximate'
+                  ? 'We found your area, but not the exact street. Distances are measured from the middle of your area, so delivery prices can differ a little.'
+                  : "Delivery distance is measured by road from here to the buyer's address."}
               </AppText>
             </Notice>
           ) : null}
@@ -420,42 +427,65 @@ export function SellerDeliverySheet({
               {!hasPickupPoint(o) ? (
                 <Notice tone="warning" title="Your store has no map location yet">
                   <AppText variant="bodySmall">
-                    Search for your pickup address below, or continue and choose flat-rate delivery with nationwide
+                    Search for your pickup address below or enter it manually, or continue and choose flat-rate delivery with nationwide
                     or selected-states coverage.
                   </AppText>
                 </Notice>
               ) : null}
-              <AddressAutocompleteInput
-                label="Pickup address"
-                placeholder="Search for your pickup address"
-                countryCode={countryCode || undefined}
-                value={pickupQuery}
-                onChangeText={setPickupQuery}
-                onSelectAddress={(place) => {
-                  if (place.latitude == null || place.longitude == null) {
-                    setError('Choose an address from the list so we can find it on the map.');
-                    return;
-                  }
-                  if (place.isArea) {
-                    setError("That's a whole area. Pick your street, estate or building so delivery prices are right.");
-                    return;
-                  }
-                  const address = [place.streetAddress, place.city, place.state].filter(Boolean).join(', ');
-                  set({
-                    pickup: {
-                      address,
-                      latitude: place.latitude,
-                      longitude: place.longitude,
-                      placeId: place.googlePlaceId,
-                      countryCode: place.countryCode,
-                      stateCode: place.stateCode,
-                    },
-                  });
-                  setPickupQuery(address);
-                  setError(null);
-                  setChangingPickup(false);
-                }}
-              />
+              {typingPickup ? (
+                <PickupAddressForm
+                  countryCode={countryCode}
+                  profile={profile}
+                  states={states}
+                  onPicked={(pickup) => {
+                    set({ pickup });
+                    setChangingPickup(false);
+                  }}
+                />
+              ) : (
+                <AddressAutocompleteInput
+                  label="Pickup address"
+                  placeholder="Search for your pickup address"
+                  countryCode={countryCode || undefined}
+                  value={pickupQuery}
+                  onChangeText={setPickupQuery}
+                  onUnavailable={() => setTypingPickup(true)}
+                  onSelectAddress={(place) => {
+                    if (place.latitude == null || place.longitude == null) {
+                      setError('Choose an address from the list so we can find it on the map.');
+                      return;
+                    }
+                    if (place.isArea) {
+                      setError("That's a whole area. Pick your street, estate or building so delivery prices are right.");
+                      return;
+                    }
+                    const address = [place.streetAddress, place.city, place.state].filter(Boolean).join(', ');
+                    set({
+                      pickup: {
+                        address,
+                        latitude: place.latitude,
+                        longitude: place.longitude,
+                        placeId: place.googlePlaceId,
+                        countryCode: place.countryCode,
+                        stateCode: place.stateCode,
+                      },
+                    });
+                    setPickupQuery(address);
+                    setError(null);
+                    setChangingPickup(false);
+                  }}
+                />
+              )}
+              {hasPlacesApiKey() ? (
+                <AppButton
+                  label={typingPickup ? 'Search for Address Instead' : "Can't Find It? Enter Address Manually"}
+                  variant="ghost"
+                  onPress={() => {
+                    setError(null);
+                    setTypingPickup(!typingPickup);
+                  }}
+                />
+              ) : null}
               {hasPickupPoint(o) ? (
                 <AppButton
                   label={`Keep current address (${o.pickup?.address || 'saved location'})`}
