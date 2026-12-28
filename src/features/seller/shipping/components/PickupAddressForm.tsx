@@ -13,6 +13,8 @@ import { partStyles } from './SellerDeliveryParts';
 export interface PickupAddressFormProps {
   countryCode: string;
   profile: SellerProfile | null;
+  /** Fills the fields in. */
+  start?: { streetAddress?: string; city?: string; state?: string; stateCode?: string } | null;
   states: { value: string; label: string }[];
   onPicked: (pickup: SellerDeliveryPickup) => void;
 }
@@ -21,13 +23,13 @@ export interface PickupAddressFormProps {
  * The pickup address typed by hand, for places Google's search doesn't list (web: PickupAddressForm.jsx).
  * The server finds its point on the map: the street, or the middle of the city, which the seller is told.
  */
-export function PickupAddressForm({ countryCode, profile, states, onPicked }: PickupAddressFormProps) {
-  const [street, setStreet] = useState(profile?.streetAddress ?? '');
-  const [city, setCity] = useState(profile?.city ?? '');
+export function PickupAddressForm({ countryCode, profile, start, states, onPicked }: PickupAddressFormProps) {
+  const [street, setStreet] = useState(start?.streetAddress ?? '');
+  const [city, setCity] = useState(start?.city ?? '');
   // Without the shop's country there is no list of states: the state is typed.
   const [state, setState] = useState(() => {
-    if (!states.length) return profile?.state ?? '';
-    return states.some((s) => s.value === profile?.stateCode) ? profile?.stateCode ?? '' : '';
+    if (!states.length) return start?.state ?? '';
+    return states.some((s) => s.value === start?.stateCode) ? start?.stateCode ?? '' : '';
   });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -45,6 +47,8 @@ export function PickupAddressForm({ countryCode, profile, states, onPicked }: Pi
       const point = await locatePickupAddress({ ...typed, country: profile?.country ?? '', countryCode });
       onPicked({
         address: [typed.streetAddress, typed.city, typed.state].join(', '),
+        streetAddress: typed.streetAddress,
+        city: typed.city,
         ...point,
         placeId: '',
         countryCode,

@@ -34,12 +34,14 @@ import {
   naira,
   needsDistance,
   pickupFromProfile,
+  pickupParts,
   validateDomesticStep,
   type DomesticStep,
   type AfomaStandardRates,
 } from '../utils/sellerDeliveryUtils';
 import { useAfomaStandardRates } from '../hooks/useAfomaStandardRates';
 import { PickupAddressForm } from './PickupAddressForm';
+import { PickupCityWarning } from './PickupCityWarning';
 import {
   CheckList,
   ChoiceCard,
@@ -168,6 +170,7 @@ export function SellerDeliverySheet({
   const [pickupQuery, setPickupQuery] = useState('');
   // Typed by hand: Google doesn't list the address, or can't be reached.
   const [typingPickup, setTypingPickup] = useState(!hasPlacesApiKey());
+  const [editingPickup, setEditingPickup] = useState(false);
 
   // Reset from the saved options each time the sheet opens.
   useEffect(() => {
@@ -199,6 +202,7 @@ export function SellerDeliverySheet({
     setChangingPickup(false);
     setPickupQuery('');
     setTypingPickup(!hasPlacesApiKey());
+    setEditingPickup(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
@@ -414,14 +418,28 @@ export function SellerDeliverySheet({
             </Notice>
           ) : null}
           {hasPickupPoint(o) && !changingPickup ? (
-            <AppButton
-              label="Use a different pickup address"
-              variant="outline"
-              onPress={() => {
-                setPickupQuery('');
-                setChangingPickup(true);
-              }}
-            />
+            <>
+              <PickupCityWarning city={pickupParts(o.pickup, profile).city} countryCode={o.pickup?.countryCode || countryCode} />
+              <AppButton
+                label="Edit Address"
+                variant="outline"
+                onPress={() => {
+                  setEditingPickup(true);
+                  setTypingPickup(true);
+                  setChangingPickup(true);
+                }}
+              />
+              <AppButton
+                label="Use a different pickup address"
+                variant="ghost"
+                onPress={() => {
+                  setPickupQuery('');
+                  setEditingPickup(false);
+                  setTypingPickup(!hasPlacesApiKey());
+                  setChangingPickup(true);
+                }}
+              />
+            </>
           ) : (
             <>
               {!hasPickupPoint(o) ? (
@@ -436,6 +454,7 @@ export function SellerDeliverySheet({
                 <PickupAddressForm
                   countryCode={countryCode}
                   profile={profile}
+                  start={editingPickup ? pickupParts(o.pickup, profile) : profile}
                   states={states}
                   onPicked={(pickup) => {
                     set({ pickup });
@@ -463,6 +482,8 @@ export function SellerDeliverySheet({
                     set({
                       pickup: {
                         address,
+                        streetAddress: place.streetAddress,
+                        city: place.city,
                         latitude: place.latitude,
                         longitude: place.longitude,
                         placeId: place.googlePlaceId,

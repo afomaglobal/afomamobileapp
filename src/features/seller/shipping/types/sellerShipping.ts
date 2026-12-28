@@ -39,6 +39,9 @@ export interface WeightBand extends MoneyPair {
 
 export interface SellerDeliveryPickup {
   address?: string;
+  /** Older saved pickups have only `address`. */
+  streetAddress?: string;
+  city?: string;
   latitude?: number;
   longitude?: number;
   placeId?: string;

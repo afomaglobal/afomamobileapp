@@ -10,10 +10,20 @@ import {
   domesticSteps,
   finalizeDomesticOptions,
   methodsFor,
+  pickupParts,
   sellerDeliverySummary,
   validateDomesticStep,
 } from './sellerDeliveryUtils';
 import type { SellerDeliveryOptions } from '../types/sellerShipping';
+
+describe('editing a saved pickup address', () => {
+  const shop = { streetAddress: '1 Marina Road', city: 'Lekki', latitude: 6.4, longitude: 3.4 } as Parameters<typeof pickupParts>[1];
+  it('uses its own fields, the shop fields for the shop point, or the whole line of an older one', () => {
+    assert.deepEqual(pickupParts({ streetAddress: '2 Allen', city: 'Ikeja', stateCode: 'LA' }, shop), { streetAddress: '2 Allen', city: 'Ikeja', stateCode: 'LA' });
+    assert.deepEqual(pickupParts({ address: 'x', latitude: 6.4, longitude: 3.4 }, shop), { streetAddress: '1 Marina Road', city: 'Lekki', stateCode: '' });
+    assert.deepEqual(pickupParts({ address: '5 Old Road, Epe', latitude: 6.5, longitude: 3.9 }, shop), { streetAddress: '5 Old Road, Epe', city: '', stateCode: '' });
+  });
+});
 
 describe('AFOMA prices: one set of distance bands + heavier orders', () => {
   const std = DEFAULT_AFOMA_STANDARD;

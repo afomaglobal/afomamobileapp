@@ -82,12 +82,24 @@ export function pickupFromProfile(profile?: SellerProfile | null): SellerDeliver
   }
   return {
     address: [profile.streetAddress, profile.city, profile.state].filter(Boolean).join(', '),
+    streetAddress: profile.streetAddress ?? '',
+    city: profile.city ?? '',
     latitude: profile.latitude,
     longitude: profile.longitude,
     placeId: profile.googlePlaceId ?? '',
     countryCode: profile.countryCode ?? '',
     stateCode: profile.stateCode ?? '',
   };
+}
+
+/** A saved pickup's fields, to edit it and check its city (web: lib/pickupParts.js). Older ones have one line of text only. */
+export function pickupParts(pickup?: SellerDeliveryPickup | null, profile?: SellerProfile | null) {
+  const stateCode = pickup?.stateCode ?? '';
+  if (pickup?.city) return { streetAddress: pickup.streetAddress ?? '', city: pickup.city, stateCode };
+  const isShop =
+    pickup?.latitude != null && Number(pickup.latitude) === Number(profile?.latitude) && Number(pickup.longitude) === Number(profile?.longitude);
+  if (isShop) return { streetAddress: profile?.streetAddress ?? '', city: profile?.city ?? '', stateCode };
+  return { streetAddress: pickup?.address ?? '', city: '', stateCode };
 }
 
 export function defaultDomesticOptions(profile?: SellerProfile | null): SellerDeliveryOptions {

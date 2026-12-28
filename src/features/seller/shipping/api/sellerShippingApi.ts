@@ -39,6 +39,12 @@ export async function locatePickupAddress(address: {
   return apiPost('/shipping/locate-pickup', address, undefined, "We couldn't check this address. Please try again.");
 }
 
+/** GET /shipping/pickup-city — a message when couriers may not know the city */
+export async function checkPickupCity(city: string, countryCode: string): Promise<string | null> {
+  const res = await apiGet<{ message?: string | null }>('/shipping/pickup-city', { params: { city, countryCode } }, 'Failed to check the city');
+  return res?.message ?? null;
+}
+
 /** GET /seller/shipping-config/zones/default — AFOMA's starter zones for international Seller Delivery. */
 export async function getDefaultShippingZones(): Promise<DefaultShippingZone[]> {
   const res = await apiGet<{ zones?: DefaultShippingZone[] }>(
