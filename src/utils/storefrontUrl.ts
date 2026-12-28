@@ -44,10 +44,6 @@ export function buildStorefrontTermsUrl(audience: keyof typeof TERMS_PATH = 'buy
   return `${getStorefrontBaseUrl()}/${TERMS_PATH[audience]}`;
 }
 
-export function buildStorefrontAccountDeletionUrl(): string {
-  return `${getStorefrontBaseUrl()}/privacy-policy#account-deletion`;
-}
-
 export function buildStorefrontShopUrl(slug?: string): string | undefined {
   const trimmed = slug?.trim();
   if (!trimmed) {

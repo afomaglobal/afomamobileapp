@@ -66,12 +66,12 @@ export function AdminListingManagementScreen({ navigation }: Props) {
         <View style={styles.sectionCard}>
           <SellerListingHubRow
             icon="list-outline"
-            label="Product listing"
+            label="All Products"
             onPress={openProducts}
           />
           <SellerListingHubRow
             icon="add-circle-outline"
-            label="Add product"
+            label="Add Product"
             onPress={handleAddProduct}
             isLast
           />
@@ -85,17 +85,17 @@ export function AdminListingManagementScreen({ navigation }: Props) {
         <View style={styles.sectionCard}>
           <SellerListingHubRow
             icon="list-outline"
-            label="Service listing"
+            label="All Services"
             onPress={openServices}
           />
           <SellerListingHubRow
             icon="add-circle-outline"
-            label="Add service"
+            label="Add Service"
             onPress={handleAddService}
           />
           <SellerListingHubRow
             icon="settings-outline"
-            label="Teams & settings"
+            label="Teams & Settings"
             onPress={handleTeamsSettings}
             isLast
           />

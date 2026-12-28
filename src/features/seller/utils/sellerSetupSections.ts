@@ -26,36 +26,36 @@ function effectiveProfileSetup(
 /** Business address — web onboarding step, not a profileSetup gate. */
 export const SELLER_ADDRESS_SECTION: SellerSetupSectionDefinition = {
   id: 'address',
-  title: 'Business Address',
-  description: 'Pickup and shipping address for your shop',
+  title: 'Pickup address',
+  description: 'Where couriers collect your orders',
 };
 
 /** Seven gated sections that control product creation. */
 export const SELLER_SETUP_SECTIONS: SellerSetupSectionDefinition[] = [
   {
     id: 'basicInfo',
-    title: 'Basic Information',
-    description: 'Name, email, and contact details',
+    title: 'Profile',
+    description: 'Your name and how we contact you',
     setupFlag: 'basicInfo',
   },
   {
     id: 'sellerDetails',
-    title: 'Seller Details',
-    description: 'Store name, description, and social links',
+    title: 'Shop details',
+    description: 'Name, description, logo and banner',
     setupFlag: 'sellerDetails',
   },
   {
     id: 'paymentInfo',
-    title: 'Payment Information',
-    description: 'Optional. Bank details for payouts, needed before you get paid',
+    title: 'Payouts',
+    description: 'Optional. The account your earnings go to, needed before you get paid',
     setupFlag: 'paymentInfo',
     // Not needed to list products (App Store 5.1.1): asked for when the seller wants a payout.
     optional: true,
   },
   {
     id: 'sellerPolicies',
-    title: 'Seller Policies',
-    description: 'Cancellation and return policies',
+    title: 'Shop policies',
+    description: 'Cancellations, returns and FAQs',
     setupFlag: 'sellerPolicies',
   },
   {

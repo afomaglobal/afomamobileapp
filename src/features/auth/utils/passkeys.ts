@@ -45,7 +45,7 @@ export async function pickPasskey(): Promise<{ response: AuthenticationResponseJ
     }
     if (problem === 'none') {
       await rememberPasskey(false);
-      throw new Error('No passkey on this phone yet. Sign in another way, then add one in Account Details.');
+      throw new Error('No passkey on this phone yet. Sign in another way, then add one in your account.');
     }
     warn(error);
     throw new Error("Your passkey didn't work. Please try again, or sign in with your email.");

@@ -6,13 +6,14 @@ import { colors, spacing } from '../../../design-system';
 import { getErrorMessage } from '../../../services/api/errors';
 import { loadPasskeys, removePasskey, type Passkey } from '../../auth/api/passkeyApi';
 import { arePasskeysAvailable } from '../../auth/utils/passkeys';
-import { InfoCard, OrderButton } from '../../orders/components/OrderCards';
+import { OrderButton } from '../../orders/components/OrderCards';
+import { AccountCard } from './AccountOverview';
 import { AddPasskeySheet } from './AddPasskeySheet';
 
 const day = (value: string) =>
   new Date(value).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-/** Account Details: the signed-in person's passkeys. */
+/** My Account: the signed-in person's passkeys. */
 export function PasskeyCard() {
   const [canAdd] = useState(arePasskeysAvailable);
   const [passkeys, setPasskeys] = useState<Passkey[] | null | undefined>(undefined); // undefined: loading, null: failed
@@ -56,14 +57,12 @@ export function PasskeyCard() {
     return null;
   }
   return (
-    <InfoCard icon="finger-print-outline" title="Passkeys">
-      <AppText variant="bodySmall">
-        {passkeys === undefined
-          ? 'Loading...'
-          : passkeys === null
-            ? "We couldn't load your passkeys."
-            : 'Sign in with your fingerprint, face or screen lock, without waiting for a code.'}
-      </AppText>
+    <AccountCard icon="finger-print-outline" title="Passkeys" blurb="Sign in with your fingerprint, face or screen lock">
+      {passkeys ? null : (
+        <AppText variant="bodySmall">
+          {passkeys === undefined ? 'Loading...' : "We couldn't load your passkeys."}
+        </AppText>
+      )}
       {passkeys?.map((passkey) => (
         <View key={passkey.id} style={styles.row}>
           <View style={styles.name}>
@@ -96,7 +95,7 @@ export function PasskeyCard() {
           }}
         />
       ) : null}
-    </InfoCard>
+    </AccountCard>
   );
 }
 

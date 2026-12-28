@@ -12,7 +12,7 @@ export function useDeleteAccount(userId: string | undefined) {
   const [isDeleting, setIsDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const isSeller = isSellerAccountDeletion(user);
-  const { title, message, summary } = accountDeletionCopy(user);
+  const { title, message } = accountDeletionCopy(user);
 
   const confirmAndDelete = useCallback(() => {
     const resolvedUserId = userId ?? resolveBackendUserDocumentId(user);
@@ -59,7 +59,6 @@ export function useDeleteAccount(userId: string | undefined) {
     isDeleting,
     error,
     title,
-    summary,
     clearError: () => setError(null),
   };
 }

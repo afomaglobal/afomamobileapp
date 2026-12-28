@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useLayoutEffect } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -58,6 +58,14 @@ export function SellerOrdersScreen({ navigation, route }: Props) {
     canGoNext,
   } = useSellerOrders(isAuthorized ? sellerId : undefined, route.params?.initialFilter, scope);
   const hasActiveFilters = hasListFilters || scopeGroups.length > 0;
+  const isProducts = scope.type === 'products';
+
+  // Named after what is listed, as on the website.
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      title: filter === 'appointments' ? 'Service Orders' : isProducts ? 'Product Orders' : 'All Orders',
+    });
+  }, [filter, isProducts, navigation]);
 
   const handleOrderPress = useCallback(
     (order: SellerOrderSummary) => {
@@ -96,7 +104,12 @@ export function SellerOrdersScreen({ navigation, route }: Props) {
         groups={[
           filterGroup<SellerOrderFilter>(
             'Show',
-            [...orderFilters(counts), { value: 'appointments', label: 'Appointments', count: counts?.appointments }],
+            [
+              ...orderFilters(counts),
+              ...(isProducts
+                ? []
+                : [{ value: 'appointments' as const, label: 'Appointments', count: counts?.appointments }]),
+            ],
             filter,
             applyFilter,
           ),

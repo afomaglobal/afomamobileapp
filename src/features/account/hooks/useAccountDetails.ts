@@ -12,15 +12,16 @@ import { useEmailCodes } from './useEmailCodes';
 import {
   accountDetailsFormFromCachedUser,
   accountDetailsFormFromProfile,
-  buildUpdateUserProfileRequest,
+  buildAccountSectionRequest,
   emptyAccountDetailsFormValues,
   hasAccountDetailsFormErrors,
-  validateAccountDetailsForm,
+  validateAccountSection,
   type AccountDetailsFormErrors,
   type AccountDetailsFormField,
   type AccountDetailsFormValues,
   mapUserProfileToStoredProfile,
 } from '../utils/accountDetailsForm';
+import type { AccountEditSection } from '../utils/accountSections';
 import type { CountryStateSelection } from '../../../utils/regionOptions';
 
 const GATEWAY_RETRY_STATUSES = new Set([502, 503, 504]);
@@ -43,7 +44,8 @@ function formatAccountLoadError(err: unknown): string {
   return getErrorMessage(err, 'Failed to load account details');
 }
 
-export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | null) {
+/** The form behind one section of My Account. */
+export function useAccountDetails(section: AccountEditSection, authUserId?: string, cachedUser?: AuthUser | null) {
   const { refreshSession, user: authUser } = useAuth();
   const { saveWithCodes, emailCodesSheet } = useEmailCodes();
   const accessToken = authUser?.accessToken?.trim() || cachedUser?.accessToken?.trim() || '';
@@ -56,7 +58,6 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
   const [isSaving, setIsSaving] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
 
   const loadProfile = useCallback(async () => {
     if (!authUserId) {
@@ -67,7 +68,6 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
 
     setIsLoading(true);
     setLoadError(null);
-    setSaveSuccessMessage(null);
 
     const fetchProfile = async () => {
       const storedToken = (await getAccessToken())?.trim();
@@ -143,7 +143,6 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
       return next;
     });
     setSaveError(null);
-    setSaveSuccessMessage(null);
   }, []);
 
   const updateCountryState = useCallback((selection: CountryStateSelection) => {
@@ -155,14 +154,12 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
       return next;
     });
     setSaveError(null);
-    setSaveSuccessMessage(null);
   }, []);
 
   const applyAddress = useCallback((patch: Partial<AccountDetailsFormValues>) => {
     setValues((current) => ({ ...current, ...patch }));
     setFieldErrors((current) => omitKeys(current, patch));
     setSaveError(null);
-    setSaveSuccessMessage(null);
   }, []);
 
   const saveProfile = useCallback(async () => {
@@ -170,10 +167,9 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
       return false;
     }
 
-    const validationErrors = validateAccountDetailsForm(values, savedRef.current, cachedUser?.userRole);
+    const validationErrors = validateAccountSection(section, values, savedRef.current, cachedUser?.userRole);
     setFieldErrors(validationErrors);
     setSaveError(null);
-    setSaveSuccessMessage(null);
 
     if (hasAccountDetailsFormErrors(validationErrors)) {
       return false;
@@ -182,8 +178,8 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
     setIsSaving(true);
 
     try {
-      const body = buildUpdateUserProfileRequest(values);
-      const response = await saveWithCodes(body.email, (emailChange) =>
+      const body = buildAccountSectionRequest(section, values);
+      const response = await saveWithCodes(values.email, (emailChange) =>
         updateUserProfile(authUserId, emailChange ? { ...body, emailChange } : body),
       );
       const storedProfile = mapUserProfileToStoredProfile(response, authUserId, cachedUser ?? undefined);
@@ -193,7 +189,6 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
 
       savedRef.current = accountDetailsFormFromProfile(response, storedProfile);
       setValues(savedRef.current);
-      setSaveSuccessMessage('Account details updated successfully.');
       return true;
     } catch (err) {
       if (!(err instanceof EmailChangeCancelled)) {
@@ -203,7 +198,7 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
     } finally {
       setIsSaving(false);
     }
-  }, [accessToken, authUserId, cachedUser, isSaving, refreshSession, saveWithCodes, values]);
+  }, [accessToken, authUserId, cachedUser, isSaving, refreshSession, saveWithCodes, section, values]);
 
   return {
     values,
@@ -212,7 +207,6 @@ export function useAccountDetails(authUserId?: string, cachedUser?: AuthUser | n
     isSaving,
     loadError,
     saveError,
-    saveSuccessMessage,
     updateField,
     updateCountryState,
     applyAddress,

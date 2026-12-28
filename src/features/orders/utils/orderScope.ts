@@ -10,6 +10,8 @@ export interface OrderScope {
   sellerName?: string;
   from?: string;
   to?: string;
+  /** Leaves out services: a seller has those under Service Orders. */
+  type?: 'products';
 }
 
 /** Start of a day in the person's own time, like the dates in the lists. */
@@ -19,9 +21,10 @@ function dayStart(date: string, addDays = 0): string {
 }
 
 /** For the server: `from` included, `to` not. */
-export const orderScopeParams = ({ buyer, seller, from, to }: OrderScope) => ({
+export const orderScopeParams = ({ buyer, seller, from, to, type }: OrderScope) => ({
   ...(buyer ? { buyer } : {}),
   ...(seller ? { seller } : {}),
+  ...(type ? { type } : {}),
   ...(from ? { from: dayStart(from) } : {}),
   ...(to ? { to: dayStart(to, 1) } : {}),
 });

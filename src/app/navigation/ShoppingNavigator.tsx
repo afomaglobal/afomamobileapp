@@ -4,6 +4,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { colors } from '../../design-system';
 import { StackHeaderBackButton } from './StackHeaderBackButton';
 import { AccountDetailsScreen } from '../../features/account/screens/AccountDetailsScreen';
+import { AccountEditScreen } from '../../features/account/screens/AccountEditScreen';
 import { AddressBookScreen } from '../../features/account/screens/AddressBookScreen';
 import { AffiliateDashboardScreen } from '../../features/affiliate/screens/AffiliateDashboardScreen';
 import { AffiliateLinksScreen } from '../../features/affiliate/screens/AffiliateLinksScreen';
@@ -97,6 +98,7 @@ export function ShoppingNavigator() {
         component={AccountDetailsScreen}
         options={{ title: 'Account Details' }}
       />
+      <Stack.Screen name="AccountEdit" component={AccountEditScreen} />
       <Stack.Screen
         name="AddressBook"
         component={AddressBookScreen}
@@ -108,7 +110,7 @@ export function ShoppingNavigator() {
       <Stack.Screen
         name="ReferralEarnings"
         component={ReferralEarningsScreen}
-        options={{ title: 'Referral Earning' }}
+        options={{ title: 'Earnings' }}
       />
       <Stack.Screen
         name="ReferralEarningDetail"

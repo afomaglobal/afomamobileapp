@@ -1,3 +1,4 @@
+import { birthDateForInput, birthDateToSave } from '../../../utils/birthDate';
 import { optionalPhoneError } from '../../../utils/phoneNumber';
 import { pickGeoFields, type GeoFields } from '../../../utils/geoFields';
 import type { StoredUserProfile } from '../../auth/types';
@@ -6,6 +7,7 @@ import { resolveUserProfileImageUrl } from '../../../utils/resolveUserProfileIma
 import { resolveAddressRegionCodes } from '../../checkout/utils/resolveAddressRegionCodes';
 import { resolveCountryStateSelection } from '../../../utils/regionOptions';
 import { isValidEmail } from '../../auth/utils/validation';
+import type { AccountEditSection } from './accountSections';
 
 export type AccountDetailsFormField =
   | 'firstName'
@@ -70,19 +72,6 @@ export function emptyAccountDetailsFormValues(): AccountDetailsFormValues {
   };
 }
 
-function formatDobForInput(value?: string): string {
-  if (!value?.trim()) {
-    return '';
-  }
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value.trim();
-  }
-
-  return date.toISOString().slice(0, 10);
-}
-
 function mapRegionFields(
   profile: UserProfileResponse,
   cachedUser?: StoredUserProfile | null,
@@ -107,7 +96,7 @@ export function accountDetailsFormFromProfile(
     email: profile.email ?? cachedUser?.email ?? '',
     phone: profile.phone ?? profile.moNumber ?? cachedUser?.phone ?? cachedUser?.moNumber ?? '',
     gender: profile.gender ?? cachedUser?.gender ?? '',
-    dob: formatDobForInput(profile.DOB ?? cachedUser?.DOB),
+    dob: birthDateForInput(profile.DOB ?? cachedUser?.DOB),
     country: region.country,
     state: region.state,
     countryCode: region.countryCode,
@@ -135,7 +124,7 @@ export function accountDetailsFormFromCachedUser(user: StoredUserProfile): Accou
     email: user.email ?? '',
     phone: user.phone ?? user.moNumber ?? '',
     gender: user.gender ?? '',
-    dob: formatDobForInput(user.DOB),
+    dob: birthDateForInput(user.DOB),
     country: region.country,
     state: region.state,
     countryCode: region.countryCode,
@@ -218,6 +207,44 @@ export function validateAccountDetailsForm(
   return errors;
 }
 
+const PROFILE_FIELDS: AccountDetailsFormField[] = ['firstName', 'lastName', 'email', 'phone', 'gender', 'dob'];
+
+/** What stops this section from being saved. Problems in the other one can't be seen or fixed here. */
+export function validateAccountSection(
+  section: AccountEditSection,
+  values: AccountDetailsFormValues,
+  saved?: Partial<AccountDetailsFormValues>,
+  userRole?: string,
+): AccountDetailsFormErrors {
+  const errors = validateAccountDetailsForm(values, saved, userRole);
+  const shown: AccountDetailsFormField[] = section === 'profile' ? PROFILE_FIELDS : [...ADDRESS_FIELDS, 'phone'];
+  const own: AccountDetailsFormErrors = Object.fromEntries(Object.entries(errors).filter(([field]) => shown.includes(field as AccountDetailsFormField)));
+  // It decides the currency an affiliate is paid in.
+  if (section === 'address' && userRole === 'affiliate' && !values.country.trim()) {
+    own.country = ADDRESS_ERRORS.country;
+  }
+  // Nothing filled in and nothing to remove: say what is missing instead of saving an empty address.
+  if (section === 'address' && userRole !== 'affiliate') {
+    const isEmpty = (address?: Partial<AccountDetailsFormValues>) =>
+      ADDRESS_FIELDS.every((field) => field === 'country' || !address?.[field]?.trim());
+    if (isEmpty(values) && isEmpty(saved)) {
+      ADDRESS_FIELDS.filter((field) => !values[field].trim()).forEach((field) => {
+        own[field] = ADDRESS_ERRORS[field];
+      });
+    }
+  }
+  return own;
+}
+
+/** Only what the section shows, same as web. */
+export function buildAccountSectionRequest(
+  section: AccountEditSection,
+  values: AccountDetailsFormValues,
+): Partial<UpdateUserProfileRequest> {
+  const { firstName, lastName, DOB, gender, email, phone, web3address, ...address } = buildUpdateUserProfileRequest(values);
+  return section === 'profile' ? { firstName, lastName, DOB, gender, email, phone } : { ...address, phone };
+}
+
 export function buildUpdateUserProfileRequest(
   values: AccountDetailsFormValues,
   existing?: UserProfileResponse,
@@ -229,12 +256,11 @@ export function buildUpdateUserProfileRequest(
     stateCode: values.stateCode || existing?.stateCode,
   });
 
-  const dobValue = values.dob.trim();
 
   return {
     firstName: values.firstName.trim(),
     lastName: values.lastName.trim(),
-    DOB: dobValue ? new Date(`${dobValue}T00:00:00.000Z`).toISOString() : null,
+    DOB: birthDateToSave(values.dob),
     gender: values.gender.trim() || undefined,
     email: values.email.trim(),
     phone: values.phone.trim(),

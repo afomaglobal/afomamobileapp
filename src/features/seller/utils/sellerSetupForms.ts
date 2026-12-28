@@ -1,3 +1,4 @@
+import { birthDateForInput, birthDateToSave } from '../../../utils/birthDate';
 import { optionalPhoneError } from '../../../utils/phoneNumber';
 import { pickGeoFields, type GeoFields } from '../../../utils/geoFields';
 import type { SellerProfile, SellerSetupSectionId } from '../types/sellerProfile';
@@ -85,7 +86,7 @@ export function basicInfoFormFromProfile(profile?: SellerProfile | null): BasicI
     lastName: profile?.lastName?.trim() ?? '',
     email: profile?.email?.trim() ?? '',
     gender: profile?.gender?.trim() ?? '',
-    dob: profile?.DOB ? profile.DOB.slice(0, 10) : '',
+    dob: birthDateForInput(profile?.DOB),
     phone: profile?.phone?.trim() ?? '',
   };
 }
@@ -250,7 +251,7 @@ export function buildBasicInfoPayload(values: BasicInfoFormValues) {
     lastName: values.lastName.trim(),
     email: values.email.trim(),
     // Optional fields: leave them out when empty so the API keeps any saved value.
-    ...(values.dob.trim() ? { DOB: values.dob.trim() } : {}),
+    ...(values.dob.trim() ? { DOB: birthDateToSave(values.dob) ?? undefined } : {}),
     ...(values.gender.trim() ? { gender: values.gender.trim() } : {}),
     phone: values.phone.trim(),
     data: 'basicInfo',
@@ -342,18 +343,19 @@ export const CURRENCY_OPTIONS = [
   { label: 'NGN — Nigerian Naira', value: 'ngn' },
 ];
 
+/** The website's words (lib/sellerAccount.js there), as on My Account and the setup checklist. */
 export function getSectionTitle(sectionId: SellerSetupSectionId): string {
   switch (sectionId) {
     case 'basicInfo':
-      return 'Basic Information';
+      return 'Profile';
     case 'address':
-      return 'Business Address';
+      return 'Pickup address';
     case 'sellerDetails':
-      return 'Seller Details';
+      return 'Shop details';
     case 'paymentInfo':
-      return 'Payment Information';
+      return 'Payouts';
     case 'sellerPolicies':
-      return 'Seller Policies';
+      return 'Shop policies';
     case 'currency':
       return 'Currency';
     case 'domesticShipping':

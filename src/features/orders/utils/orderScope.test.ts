@@ -10,6 +10,7 @@ test('for the server: whole days in the own time, and never the names', () => {
     to: new Date(2027, 0, 1).toISOString(),
   });
   assert.deepEqual(orderScopeParams({}), {});
+  assert.deepEqual(orderScopeParams({ type: 'products' }), { type: 'products' });
 });
 
 test('each filter that is on shows and can be taken off alone', () => {

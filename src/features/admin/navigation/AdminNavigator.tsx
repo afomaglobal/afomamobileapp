@@ -89,7 +89,7 @@ export function AdminNavigator() {
       <Stack.Screen
         name="AdminListingManagement"
         component={AdminListingManagementScreen}
-        options={{ title: 'Listing Management' }}
+        options={{ title: 'Products & Services' }}
       />
       <Stack.Screen
         name="AdminProductManagement"
@@ -98,13 +98,13 @@ export function AdminNavigator() {
           const kind = route.params?.listingKind;
           const title =
             kind === 'services'
-              ? 'Service listing'
+              ? 'All Services'
               : kind === 'products'
-                ? 'Product listing'
+                ? 'All Products'
                 : 'Product Management';
           return {
             title,
-            headerBackTitle: kind ? 'Listing Management' : undefined,
+            headerBackTitle: kind ? 'Products & Services' : undefined,
           };
         }}
       />
@@ -159,7 +159,7 @@ export function AdminNavigator() {
       <Stack.Screen
         name="AdminServiceTeamsSettings"
         component={AdminServiceTeamsSettingsScreen}
-        options={{ title: 'Service Teams & Settings' }}
+        options={{ title: 'Teams & Settings' }}
       />
       <Stack.Screen
         name="AdminProductVariations"
@@ -175,8 +175,8 @@ export function AdminNavigator() {
         name="AdminOrderManagement"
         component={AdminOrderManagementScreen}
         options={{
-          title: 'Order Management',
-          headerBackTitle: 'Order Management',
+          title: 'Orders',
+          headerBackTitle: 'Orders',
         }}
       />
       <Stack.Screen
@@ -196,7 +196,7 @@ export function AdminNavigator() {
       <Stack.Screen
         name="AdminSellerManagement"
         component={AdminSellerManagementScreen}
-        options={{ title: 'Seller Management' }}
+        options={{ title: 'Sellers' }}
       />
       <Stack.Screen
         name="AdminSellerDetail"
@@ -233,7 +233,7 @@ export function AdminNavigator() {
       <Stack.Screen
         name="AdminUserManagement"
         component={AdminUserManagementScreen}
-        options={{ title: 'User Management' }}
+        options={{ title: 'Users' }}
       />
       <Stack.Screen
         name="AdminUserDetail"
@@ -314,7 +314,7 @@ export function AdminNavigator() {
       <Stack.Screen
         name="AdminGlobalAttributes"
         component={AdminGlobalAttributesScreen}
-        options={{ title: 'Global Attributes' }}
+        options={{ title: 'Attributes' }}
       />
       <Stack.Screen
         name="AdminCategories"

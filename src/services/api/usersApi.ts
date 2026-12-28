@@ -26,6 +26,8 @@ export interface UserProfileResponse extends GeoFields {
   userId?: string;
   _id?: string;
   userRole?: UserRole;
+  /** An affiliate's. */
+  affiliateCode?: string;
   email?: string;
   firstName?: string;
   lastName?: string;
@@ -112,7 +114,7 @@ export async function updateUserPhone(userId: string, phone: string): Promise<Us
 
 export async function updateUserProfile(
   userId: string,
-  body: UpdateUserProfileRequest,
+  body: Partial<UpdateUserProfileRequest>,
   accessToken?: string | null,
 ): Promise<UserProfileResponse> {
   return apiPut<UserProfileResponse>(

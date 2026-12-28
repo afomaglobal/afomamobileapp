@@ -61,6 +61,8 @@ export type SellerStackParamList = {
   SellerShopSettings: undefined;
   SellerSetupSection: {
     section: SellerSetupSectionId;
+    /** Opened from My Account: saving goes back there instead of to the next setup step. */
+    fromAccount?: boolean;
   };
   SellerMembership: {
     sellerId: string;

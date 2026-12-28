@@ -15,6 +15,7 @@ import { prefetchCategoryTree } from './src/services/cache/categoryTreeCache';
 import { PushNotificationBootstrap } from './src/services/push/PushNotificationBootstrap';
 import { validateAppEnv } from './src/app/config/validateEnv';
 import { AffiliateShareSheet } from './src/features/affiliate/components/AffiliateShareSheet';
+import { LogOutGoodbye } from './src/features/auth/components/LogOutGoodbye';
 import { useAffiliateLinks } from './src/features/affiliate/hooks/useAffiliateLinks';
 import { reportError } from './src/services/monitoring/reportError';
 
@@ -51,6 +52,7 @@ export default function App() {
                     <RootNavigator />
                   </MarketplaceChromeShell>
                   <AffiliateShareSheet />
+                  <LogOutGoodbye />
                   <StatusBar style="dark" />
                 </CartProvider>
               </PricingProvider>

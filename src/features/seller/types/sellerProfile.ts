@@ -52,6 +52,7 @@ export interface SellerShippingConfig {
 export interface SellerProfile extends GeoFields {
   _id?: string;
   uuid?: string;
+  createdAt?: string;
   firstName?: string;
   lastName?: string;
   email?: string;

@@ -1,306 +1,136 @@
-import { PhoneField } from '../../../components/forms/PhoneField';
-import { AddressAutocompleteInput } from '../../../components/forms/AddressAutocompleteInput';
-import { useMemo, useRef } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { useLayoutEffect } from 'react';
+import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
-  CountryStateFields,
-  DateField,
-  KeyboardAwareFormScreen,
-  useKeyboardAwareForm,
-} from '../../../components/forms';
-import { ErrorState } from '../../../components/ecommerce/ErrorState';
-import { AppInput } from '../../../components/ui/AppInput';
-import { AppText } from '../../../components/ui/AppText';
-import { colors, radius, spacing } from '../../../design-system';
-import type { ShoppingStackParamList } from '../../../app/navigation/types';
-import {
   marketplaceScrollProps,
+  useMarketplaceFooterContentInset,
   useMarketplaceScrollHandler,
 } from '../../../app/navigation/marketplaceChrome';
+import type { ShoppingStackParamList } from '../../../app/navigation/types';
+import { ErrorState } from '../../../components/ecommerce/ErrorState';
+import { AppText } from '../../../components/ui/AppText';
+import { colors, spacing } from '../../../design-system';
+import { resolveUserProfileImageUrl } from '../../../utils/resolveUserProfileImageUrl';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { useRequireAuth } from '../../auth/hooks/useRequireAuth';
 import { authReturnTo } from '../../auth/utils/authNavigation';
 import { resolveBackendUserDocumentId } from '../../auth/utils/resolveBackendUserDocumentId';
-import { AccountGenderSelector } from '../components/AccountGenderSelector';
+import { AccountHeader, AccountSectionCard } from '../components/AccountOverview';
 import { PasskeyCard } from '../components/PasskeyCard';
-import { useAccountDetails } from '../hooks/useAccountDetails';
 import { useDeleteAccount } from '../hooks/useDeleteAccount';
-import { ContactLine, InfoCard, OrderButton } from '../../orders/components/OrderCards';
-import { PayoutAccountCard } from '../../payout/components/PayoutAccountCard';
-import { buildStorefrontAccountDeletionUrl } from '../../../utils/storefrontUrl';
+import { useOwnAccount } from '../hooks/useOwnAccount';
+import {
+  affiliateAccountSections,
+  fullName,
+  memberAccountSections,
+  monthOf,
+  type AccountSection,
+} from '../utils/accountSections';
 
 type Props = NativeStackScreenProps<ShoppingStackParamList, 'AccountDetails'>;
 
 const ACCOUNT_DETAILS_RETURN_TO = authReturnTo.accountDetails();
 
-export function AccountDetailsScreen(_props: Props) {
+/** A buyer's Account Details; an affiliate's and an admin's My Account. Sellers have SellerShopProfileScreen. */
+export function AccountDetailsScreen({ navigation }: Props) {
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<ScrollView>(null);
-  const formControls = useKeyboardAwareForm(scrollRef);
-  const onFieldFocus = formControls.onFieldFocus;
+  const footerInset = useMarketplaceFooterContentInset();
   const onMarketplaceScroll = useMarketplaceScrollHandler();
   const { isAuthorized } = useRequireAuth(ACCOUNT_DETAILS_RETURN_TO);
-  const { user } = useAuth();
-  const authUserId = resolveBackendUserDocumentId(user);
-
-  const {
-    values,
-    fieldErrors,
-    isLoading,
-    isSaving,
-    loadError,
-    saveError,
-    saveSuccessMessage,
-    updateField,
-    updateCountryState,
-    applyAddress,
-    saveProfile,
-    emailCodesSheet,
-    retry,
-  } = useAccountDetails(authUserId, user);
-  const {
-    confirmAndDelete,
-    isDeleting,
-    error: deleteError,
-    summary: deleteSummary,
-  } = useDeleteAccount(authUserId);
-
-  const countryStateValue = useMemo(
-    () => ({
-      country: values.country,
-      state: values.state,
-      countryCode: values.countryCode,
-      stateCode: values.stateCode,
-    }),
-    [values.country, values.countryCode, values.state, values.stateCode],
+  const { user: authUser, role } = useAuth();
+  const isAffiliate = role === 'affiliate';
+  const userId = resolveBackendUserDocumentId(authUser);
+  const deletion = useDeleteAccount(userId);
+  const { user, payout, error, isRefreshing, refresh } = useOwnAccount(
+    isAuthorized ? userId : undefined,
+    authUser,
+    isAffiliate,
   );
 
-  if (!isAuthorized) {
+  // The menu's own words, as on the website.
+  useLayoutEffect(() => {
+    navigation.setOptions({ title: isAffiliate || role === 'admin' ? 'My Account' : 'Account Details' });
+  }, [isAffiliate, navigation, role]);
+
+  if (!isAuthorized || !user || (isAffiliate && payout === undefined)) {
     return (
-      <View style={[styles.centeredState, { paddingBottom: insets.bottom }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
+      <View style={[styles.waiting, { paddingBottom: insets.bottom }]}>
+        {error ? (
+          <ErrorState message={error} onAction={() => void refresh()} />
+        ) : (
+          <ActivityIndicator size="large" color={colors.primary} />
+        )}
       </View>
     );
   }
 
-  if (isAuthorized && !user?.accessToken) {
-    return (
-      <View style={[styles.centeredState, { paddingBottom: insets.bottom }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <View style={[styles.centeredState, { paddingBottom: insets.bottom }]}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <AppText variant="bodySmall" color="textMuted">
-          Loading account details...
-        </AppText>
-      </View>
-    );
-  }
+  const sections = isAffiliate ? affiliateAccountSections(user, payout ?? null) : memberAccountSections(user);
+  const next = isAffiliate ? sections.find((section) => !section.done) : undefined;
+  const edit = ({ key }: AccountSection) => {
+    if (key === 'payout') {
+      navigation.getParent()?.navigate('PayoutAccount');
+      return;
+    }
+    navigation.navigate('AccountEdit', { section: key === 'address' ? 'address' : 'profile' });
+  };
+  const since = monthOf(user.createdAt);
+  const facts = isAffiliate
+    ? [user.affiliateCode && `Code ${user.affiliateCode}`, since && `Since ${since}`]
+    : [user.email, since && `Member since ${since}`];
 
   return (
-    <KeyboardAwareFormScreen
-      scrollRef={scrollRef}
-      formControls={formControls}
-      contentContainerStyle={styles.content}
-      scrollProps={{
-        onScroll: onMarketplaceScroll,
-        ...marketplaceScrollProps,
-      }}
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xxl + footerInset }]}
+      showsVerticalScrollIndicator={false}
+      onScroll={onMarketplaceScroll}
+      {...marketplaceScrollProps}
+      refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={() => void refresh()} tintColor={colors.primary} />}
     >
-      {loadError ? (
-        <ErrorState message={loadError} onAction={() => void retry()} style={styles.banner} />
-      ) : null}
-
-      <InfoCard icon="person-outline" title="Personal Details">
-        <View style={styles.fields}>
-          <View style={styles.pair}>
-            <View style={styles.half}>
-              <AppInput
-                tone="surface"
-                label="First Name *"
-                value={values.firstName}
-                onChangeText={(text) => updateField('firstName', text)}
-                onFocus={onFieldFocus}
-                error={fieldErrors.firstName}
-                autoCapitalize="words"
-                editable={!isSaving}
-              />
-            </View>
-            <View style={styles.half}>
-              <AppInput
-                tone="surface"
-                label="Last Name *"
-                value={values.lastName}
-                onChangeText={(text) => updateField('lastName', text)}
-                onFocus={onFieldFocus}
-                error={fieldErrors.lastName}
-                autoCapitalize="words"
-                editable={!isSaving}
-              />
-            </View>
-          </View>
-          <AccountGenderSelector
-            tone="surface"
-            value={values.gender}
-            onChange={(nextValue) => updateField('gender', nextValue)}
-            error={fieldErrors.gender}
-          />
-          <DateField
-            tone="surface"
-            label="Date of Birth"
-            value={values.dob}
-            onChange={(nextValue) => updateField('dob', nextValue)}
-            error={fieldErrors.dob}
-            placeholder="Pick a date"
-            disabled={isSaving}
-          />
-        </View>
-      </InfoCard>
-
-      <InfoCard icon="mail-outline" title="Contact">
-        <View style={styles.fields}>
-          <AppInput
-            tone="surface"
-            label="Email *"
-            value={values.email}
-            onChangeText={(text) => updateField('email', text)}
-            onFocus={onFieldFocus}
-            error={fieldErrors.email}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            editable={!isSaving}
-          />
-          <PhoneField
-            tone="surface"
-            label="Contact Number (Optional)"
-            value={values.phone}
-            onChange={(phone) => updateField('phone', phone)}
-            country={values.countryCode || values.country}
-            onFocus={onFieldFocus}
-            error={fieldErrors.phone}
-            disabled={isSaving}
-          />
-        </View>
-      </InfoCard>
-
-      <InfoCard icon="location-outline" title="Address (Optional)">
-        <AppText variant="bodySmall">
-          Checkout asks for delivery details when you place an order.
-          {user?.userRole === 'affiliate'
-            ? " You are paid in your country's currency. If you change it, update your payout account too."
-            : ' If you add an address, fill in every field.'}
-        </AppText>
-        <View style={styles.fields}>
-          <CountryStateFields
-            tone="surface"
-            value={countryStateValue}
-            onChange={updateCountryState}
-            countryError={fieldErrors.country}
-            stateError={fieldErrors.state}
-            disabled={isSaving}
-          />
-          <AddressAutocompleteInput
-            countryCode={values.countryCode}
-            onSelectAddress={({ postalCode, ...address }) => applyAddress({ ...address, zipCode: postalCode })}
-            tone="surface"
-            label="Street Address"
-            value={values.streetAddress}
-            onChangeText={(text) => updateField('streetAddress', text)}
-            onFocus={onFieldFocus}
-            error={fieldErrors.streetAddress}
-            editable={!isSaving}
-          />
-          <View style={styles.pair}>
-            <View style={styles.half}>
-              <AppInput
-                tone="surface"
-                label="City"
-                value={values.city}
-                onChangeText={(text) => updateField('city', text)}
-                onFocus={onFieldFocus}
-                error={fieldErrors.city}
-                autoCapitalize="words"
-                editable={!isSaving}
-              />
-            </View>
-            <View style={styles.half}>
-              <AppInput
-                tone="surface"
-                label="Zip/Postal Code"
-                value={values.zipCode}
-                onChangeText={(text) => updateField('zipCode', text)}
-                onFocus={onFieldFocus}
-                error={fieldErrors.zipCode}
-                autoCapitalize="characters"
-                editable={!isSaving}
-              />
-            </View>
-          </View>
-        </View>
-      </InfoCard>
-
-      {/* Beside the button: at the top of the screen nobody would see it. */}
-      {saveError ? <ErrorState message={saveError} style={styles.banner} /> : null}
-      {saveSuccessMessage ? (
-        <View style={styles.saved} accessibilityRole="alert">
-          <Ionicons name="checkmark-circle" size={20} color={colors.success} />
-          <AppText variant="bodySmall" color="success" style={styles.half}>
-            {saveSuccessMessage}
-          </AppText>
-        </View>
-      ) : null}
-      <OrderButton label="Save Changes" kind="main" loading={isSaving} onPress={() => void saveProfile()} />
-      {emailCodesSheet}
-
-      {user?.userRole === 'affiliate' ? <PayoutAccountCard /> : null}
-
+      {error ? <ErrorState message={error} onAction={() => void refresh()} style={styles.error} /> : null}
+      <AccountHeader
+        image={resolveUserProfileImageUrl(user.userProfile)}
+        title={fullName(user) || 'Your account'}
+        subtitle={facts.filter(Boolean).join(' · ')}
+        setup={isAffiliate ? { sections, doneText: "You're ready to be paid.", onNext: edit } : undefined}
+      />
+      {sections.map((section) => (
+        <AccountSectionCard
+          key={section.key}
+          section={section}
+          optional={!isAffiliate}
+          highlight={section.key === next?.key}
+          onEdit={() => edit(section)}
+        />
+      ))}
       <PasskeyCard />
-
-      <InfoCard icon="trash-outline" title="Delete Account">
-        <AppText variant="bodySmall">{deleteSummary}</AppText>
-        <ContactLine text="Read more about deleting your account" url={buildStorefrontAccountDeletionUrl()} />
-        {deleteError ? (
-          <AppText variant="bodySmall" color="error" accessibilityRole="alert">
-            {deleteError}
-          </AppText>
-        ) : null}
-        <OrderButton label="Delete Account" kind="danger" loading={isDeleting} disabled={isSaving} onPress={confirmAndDelete} />
-      </InfoCard>
-    </KeyboardAwareFormScreen>
+      {/* Like the website. Affiliates and sellers have it in the menu; admins don't delete their own account. */}
+      {role === 'admin' || isAffiliate ? null : (
+        <>
+          {deletion.error ? <ErrorState message={deletion.error} style={styles.error} /> : null}
+          <Pressable
+            accessibilityRole="button"
+            disabled={deletion.isDeleting}
+            onPress={deletion.confirmAndDelete}
+            style={styles.delete}
+          >
+            <AppText variant="bodySmall" color="error">
+              {deletion.isDeleting ? 'Deleting...' : 'Delete Account'}
+            </AppText>
+          </Pressable>
+        </>
+      )}
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.background },
   // Not wider than reads well on a tablet.
-  content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: spacing.md, gap: spacing.md },
-  centeredState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.xl,
-    backgroundColor: colors.background,
-    gap: spacing.md,
-  },
-  fields: { gap: spacing.md },
-  pair: { flexDirection: 'row', gap: spacing.md },
-  half: { flex: 1, minWidth: 0 },
-  banner: { alignSelf: 'stretch', marginHorizontal: 0 },
-  saved: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radius.large,
-    backgroundColor: colors.successBg,
-  },
+  content: { width: '100%', maxWidth: 720, alignSelf: 'center', padding: spacing.lg, gap: spacing.lg },
+  waiting: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
+  error: { marginHorizontal: 0 },
+  delete: { alignSelf: 'center', minHeight: 44, justifyContent: 'center', paddingHorizontal: spacing.lg },
 });

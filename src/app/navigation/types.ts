@@ -94,6 +94,7 @@ export type ShoppingStackParamList = {
     | undefined;
   Orders: undefined;
   AccountDetails: undefined;
+  AccountEdit: { section: 'profile' | 'address' };
   AddressBook: undefined;
   AffiliateDashboard: undefined;
   AffiliateLinks: undefined;

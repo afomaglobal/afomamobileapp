@@ -1,80 +1,75 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, StyleSheet } from 'react-native';
 
-import { ChevronForwardIcon } from '../../../components/ui/ChevronForwardIcon';
 import { AppText } from '../../../components/ui/AppText';
-import { colors, radius, shadows, spacing } from '../../../design-system';
-import { AccountMenuIcon, type AccountMenuIconName } from './AccountMenuIcon';
+import { colors, spacing } from '../../../design-system';
+
+const ICON_SIZE = 22;
 
 export interface AccountMenuRowProps {
-  icon: AccountMenuIconName;
   label: string;
   onPress: () => void;
+  /** Left out for a row inside an open group. */
+  icon?: keyof typeof Ionicons.glyphMap;
+  /** A group: is it open? Leave out for a row that goes somewhere. */
+  expanded?: boolean;
   destructive?: boolean;
+  /** The first row of its panel has no line above it. */
+  first?: boolean;
 }
 
-export function AccountMenuRow({
-  icon,
-  label,
-  onPress,
-  destructive = false,
-}: AccountMenuRowProps) {
-  const iconBackgroundColor = destructive ? colors.errorBg : colors.primary;
-  const iconColor = destructive ? colors.error : colors.textInverse;
+export function AccountMenuRow({ label, onPress, icon, expanded, destructive = false, first = false }: AccountMenuRowProps) {
+  const isGroup = expanded !== undefined;
 
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityState={isGroup ? { expanded } : undefined}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.row, !first && styles.line, !icon && styles.child, pressed && styles.pressed]}
     >
-      <View style={[styles.iconWrap, { backgroundColor: iconBackgroundColor }]}>
-        <AccountMenuIcon name={icon} color={iconColor} size={20} />
-      </View>
-
-      <AppText
-        variant="bodyMedium"
-        style={[styles.label, destructive && styles.destructiveLabel]}
-      >
+      {icon ? <Ionicons name={icon} size={ICON_SIZE} color={destructive ? colors.error : colors.primary} /> : null}
+      <AppText variant={icon ? 'bodyMedium' : 'body'} style={[styles.label, destructive && styles.destructive]}>
         {label}
       </AppText>
-
-      {!destructive ? (
-        <ChevronForwardIcon color={colors.textMuted} size={18} />
-      ) : null}
+      {destructive ? null : (
+        <Ionicons
+          name={isGroup ? (expanded ? 'chevron-up' : 'chevron-down') : 'chevron-forward'}
+          size={18}
+          color={colors.textMuted}
+        />
+      )}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  card: {
+  row: {
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.large,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.md,
-    ...shadows.card,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.lg,
+  },
+  line: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.borderStrong,
+  },
+  // Under the group's words, not its icon.
+  child: {
+    minHeight: 46,
+    paddingLeft: spacing.lg + ICON_SIZE + spacing.md,
+    backgroundColor: colors.background,
   },
   pressed: {
-    opacity: 0.92,
-  },
-  iconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.medium,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
+    opacity: 0.6,
   },
   label: {
     flex: 1,
     color: colors.textPrimary,
   },
-  destructiveLabel: {
+  destructive: {
     color: colors.error,
-    fontWeight: '600',
   },
 });

@@ -74,7 +74,7 @@ const SECTION_RETURN_TO = authReturnTo.sellerSetup();
 const SELLER_SETUP_FIELD_TONE = 'surface' as const;
 
 export function SellerSetupSectionScreen({ route, navigation }: Props) {
-  const { section } = route.params;
+  const { section, fromAccount = false } = route.params;
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<ScrollView>(null);
   const formControls = useKeyboardAwareForm(scrollRef);
@@ -157,12 +157,14 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
     return (
       <ScrollView contentContainerStyle={styles.content}>
         <PayoutAccountCard />
-        <AppButton
-          label="All Setup Steps"
-          variant="outline"
-          onPress={() => navigation.navigate('SellerSetup')}
-          fullWidth
-        />
+        {fromAccount ? null : (
+          <AppButton
+            label="All Setup Steps"
+            variant="outline"
+            onPress={() => navigation.navigate('SellerSetup')}
+            fullWidth
+          />
+        )}
       </ScrollView>
     );
   }
@@ -211,7 +213,9 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
         | CurrencyFormValues,
     );
 
-    if (updatedProfile) {
+    if (updatedProfile && fromAccount) {
+      navigation.goBack();
+    } else if (updatedProfile) {
       navigateAfterSetupSectionSave(navigation, updatedProfile, section, wasSetupCompleteBeforeSave);
     }
   };
@@ -314,10 +318,10 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
           <>
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="First name *" value={form.firstName} onChangeText={(v) => updateField('firstName', v)} onFocus={onFieldFocus} error={fieldErrors.firstName} autoCapitalize="words" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Last name *" value={form.lastName} onChangeText={(v) => updateField('lastName', v)} onFocus={onFieldFocus} error={fieldErrors.lastName} autoCapitalize="words" />
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Email *" value={form.email} onChangeText={(v) => updateField('email', v)} onFocus={onFieldFocus} error={fieldErrors.email} keyboardType="email-address" autoCapitalize="none" />
+            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Email address *" value={form.email} onChangeText={(v) => updateField('email', v)} onFocus={onFieldFocus} error={fieldErrors.email} keyboardType="email-address" autoCapitalize="none" />
             <AccountGenderSelector tone={SELLER_SETUP_FIELD_TONE} label="Gender (optional)" allowClear value={form.gender} onChange={(v) => updateField('gender', v)} error={fieldErrors.gender} />
             <DateField tone={SELLER_SETUP_FIELD_TONE} label="Date of birth (optional)" value={form.dob} onChange={(v) => updateField('dob', v)} error={fieldErrors.dob} placeholder="Pick a date" />
-            <PhoneField tone={SELLER_SETUP_FIELD_TONE} label="Phone" value={form.phone} onChange={(v) => updateField('phone', v)} country={profile?.countryCode || profile?.country} onFocus={onFieldFocus} error={fieldErrors.phone} />
+            <PhoneField tone={SELLER_SETUP_FIELD_TONE} label="Phone number" value={form.phone} onChange={(v) => updateField('phone', v)} country={profile?.countryCode || profile?.country} onFocus={onFieldFocus} error={fieldErrors.phone} />
           </>
         );
       }
@@ -375,7 +379,7 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
               </AppText>
 
               <SellerSetupImageField
-                label="Profile image"
+                label="Profile photo"
                 kind="profile"
                 imageUrl={form.userProfile}
                 isUploading={uploadingKind === 'profile'}
@@ -385,7 +389,7 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
                 onRemove={handleRemoveImage}
               />
               <SellerSetupImageField
-                label="Store banner"
+                label="Banner"
                 kind="banner"
                 imageUrl={form.storeBanner}
                 isUploading={uploadingKind === 'banner'}
@@ -395,7 +399,7 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
                 onRemove={handleRemoveImage}
               />
               <SellerSetupImageField
-                label="Store logo"
+                label="Logo"
                 kind="logo"
                 imageUrl={form.storeLogo}
                 isUploading={uploadingKind === 'logo'}
@@ -411,20 +415,20 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
             </AppText>
             <AppInput
               tone={SELLER_SETUP_FIELD_TONE}
-              label="Store title *"
+              label="Shop name *"
               value={form.storeTitle}
               onChangeText={(v) => updateField('storeTitle', v)}
               onFocus={onFieldFocus}
               error={fieldErrors.storeTitle}
-              placeholder="Enter shop title"
+              placeholder="Amina's Crafts"
             />
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Store description *" value={form.storeDesc} onChangeText={(v) => updateField('storeDesc', v)} onFocus={onFieldFocus} error={fieldErrors.storeDesc} multiline numberOfLines={4} placeholder="Describe your company" style={styles.textArea} />
+            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="About the shop *" value={form.storeDesc} onChangeText={(v) => updateField('storeDesc', v)} onFocus={onFieldFocus} error={fieldErrors.storeDesc} multiline numberOfLines={4} placeholder="Describe your company" style={styles.textArea} />
             <AppText variant="caption" color="textSecondary">
               Maximum 1000 characters allowed.
             </AppText>
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="TikTok profile URL" value={form.tiktok} onChangeText={(v) => updateField('tiktok', v)} onFocus={onFieldFocus} autoCapitalize="none" placeholder="Enter TikTok profile URL" />
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Facebook URL" value={form.facebook} onChangeText={(v) => updateField('facebook', v)} onFocus={onFieldFocus} autoCapitalize="none" placeholder="Enter Facebook profile URL" />
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Instagram URL" value={form.instagram} onChangeText={(v) => updateField('instagram', v)} onFocus={onFieldFocus} autoCapitalize="none" placeholder="Enter Instagram profile URL" />
+            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="TikTok" value={form.tiktok} onChangeText={(v) => updateField('tiktok', v)} onFocus={onFieldFocus} autoCapitalize="none" placeholder="Enter TikTok profile URL" />
+            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Facebook" value={form.facebook} onChangeText={(v) => updateField('facebook', v)} onFocus={onFieldFocus} autoCapitalize="none" placeholder="Enter Facebook profile URL" />
+            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Instagram" value={form.instagram} onChangeText={(v) => updateField('instagram', v)} onFocus={onFieldFocus} autoCapitalize="none" placeholder="Enter Instagram profile URL" />
           </>
         );
       }
@@ -559,7 +563,7 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
               error={fieldErrors.currency}
             />
             <AppText variant="caption" color="textSecondary">
-              For full shipping method and rate configuration, use Account → Seller → Shipping.
+              For full shipping method and rate configuration, use Account → Shipping.
             </AppText>
           </>
         );
@@ -592,17 +596,19 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
         </AppCard>
       ) : null}
       <AppButton
-        label={isSaving ? 'Saving...' : 'Save section'}
+        label={isSaving ? 'Saving...' : 'Save'}
         loading={isSaving}
         onPress={() => void handleSave()}
         fullWidth
       />
-      <AppButton
-        label="All setup steps"
-        variant="outline"
-        onPress={() => navigation.navigate('SellerSetup')}
-        fullWidth
-      />
+      {fromAccount ? null : (
+        <AppButton
+          label="All Setup Steps"
+          variant="outline"
+          onPress={() => navigation.navigate('SellerSetup')}
+          fullWidth
+        />
+      )}
     </KeyboardAwareFormScreen>
 
     <ImageUploadSourceSheet {...imageUploadSheetProps} />

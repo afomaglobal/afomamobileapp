@@ -8,7 +8,6 @@ const copyFor = (userRole: string) => accountDeletionCopy({ userRole } as AuthUs
 
 test('everyone is told what they lose when they delete their account', () => {
   assert.match(copyFor('affiliate').message, /links and coupons stop working.*must be paid first/);
-  assert.match(copyFor('affiliate').summary, /links and coupons/);
   assert.match(copyFor('seller').message, /listings/);
   assert.equal(copyFor('seller').title, 'Delete seller account');
   for (const copy of [copyFor('customer'), accountDeletionCopy(null)]) {

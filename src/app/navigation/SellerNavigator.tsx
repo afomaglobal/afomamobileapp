@@ -73,7 +73,7 @@ export function SellerNavigator() {
         name="SellerListingManagement"
         component={SellerListingManagementScreen}
         options={{
-          title: 'Listing Management',
+          title: 'Products & Services',
           headerBackTitle: 'Account',
         }}
       />
@@ -84,13 +84,13 @@ export function SellerNavigator() {
           const kind = route.params?.listingKind;
           const title =
             kind === 'services'
-              ? 'Service listing'
+              ? 'All Services'
               : kind === 'products'
-                ? 'Product listing'
+                ? 'All Products'
                 : 'Listings';
           return {
             title,
-            headerBackTitle: 'Listing Management',
+            headerBackTitle: 'Products & Services',
           };
         }}
       />
@@ -142,7 +142,7 @@ export function SellerNavigator() {
       <Stack.Screen
         name="SellerServiceTeamsSettings"
         component={SellerServiceTeamsSettingsScreen}
-        options={{ title: 'Teams & settings' }}
+        options={{ title: 'Teams & Settings' }}
       />
       <Stack.Screen
         name="SellerProductVariations"
@@ -153,8 +153,8 @@ export function SellerNavigator() {
         name="SellerOrders"
         component={SellerOrdersScreen}
         options={{
-          title: 'Order Management',
-          headerBackTitle: 'Order Management',
+          title: 'Orders',
+          headerBackTitle: 'Orders',
         }}
       />
       <Stack.Screen
@@ -193,12 +193,12 @@ export function SellerNavigator() {
       <Stack.Screen
         name="SellerAttributes"
         component={SellerAttributesScreen}
-        options={{ title: 'Custom Attributes' }}
+        options={{ title: 'Attributes' }}
       />
       <Stack.Screen
         name="SellerEarnings"
         component={SellerEarningsScreen}
-        options={{ title: 'Seller Earnings' }}
+        options={{ title: 'Earnings' }}
       />
       <Stack.Screen
         name="SellerEarningDetail"
@@ -237,12 +237,12 @@ export function SellerNavigator() {
       <Stack.Screen
         name="SellerShopProfile"
         component={SellerShopProfileScreen}
-        options={{ title: 'Shop Profile' }}
+        options={{ title: 'My Account' }}
       />
       <Stack.Screen
         name="SellerShopSettings"
         component={SellerShopSettingsScreen}
-        options={{ title: 'Shop Settings' }}
+        options={{ title: 'Settings' }}
       />
       <Stack.Screen name="SellerSetup" component={SellerSetupScreen} options={{ title: 'Seller Setup' }} />
       <Stack.Screen
@@ -253,7 +253,7 @@ export function SellerNavigator() {
       <Stack.Screen
         name="SellerMembership"
         component={SellerPlanStatusScreen}
-        options={{ title: 'Seller plan status' }}
+        options={{ title: 'My Plan' }}
       />
       {IS_CREATOR_WALLET_AVAILABLE ? (
         <Stack.Screen
