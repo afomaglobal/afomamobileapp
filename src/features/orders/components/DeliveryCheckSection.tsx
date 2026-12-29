@@ -151,7 +151,18 @@ function ProblemSheet({ visible, isSaving, products, onClose, onSend }: ProblemS
   const insets = useSafeAreaInsets();
   const [reason, setReason] = useState<DeliveryProblemReason>();
   const [message, setMessage] = useState('');
+  const [tried, setTried] = useState(false); // Send Report was pressed: say what is missing
+  const missing = !reason
+    ? 'Choose what went wrong.'
+    : reason === 'other' && !message.trim()
+      ? 'Tell us what went wrong in the message.'
+      : '';
+  const send = () => {
+    setTried(true);
+    if (reason && !missing) onSend(reason, message);
+  };
   const close = () => {
+    setTried(false);
     if (!isSaving) onClose();
   };
 
@@ -191,12 +202,17 @@ function ProblemSheet({ visible, isSaving, products, onClose, onSend }: ProblemS
             maxLength={1000}
             style={styles.message}
           />
+          {tried && missing ? (
+            <AppText variant="bodySmall" color="error" accessibilityLiveRegion="polite">
+              {missing}
+            </AppText>
+          ) : null}
           <OrderButton
             kind="main"
             label="Send Report"
             loading={isSaving}
-            disabled={isSaving || !reason || (reason === 'other' && !message.trim())}
-            onPress={() => reason && onSend(reason, message)}
+            disabled={isSaving}
+            onPress={send}
           />
           <OrderButton label="Cancel" disabled={isSaving} onPress={close} />
         </ScrollView>
