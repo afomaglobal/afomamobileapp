@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AdminProductAiPrefill } from '../../../admin/product-management/types/adminProductAiPrefill';
+import { aiValuesForForm } from '../utils/aiListingValues';
 
 import { getErrorMessage } from '../../../../services/api/errors';
 import {
@@ -12,7 +13,6 @@ import {
   getSellerListingErrorMessage,
   parseProductTierError,
 } from '../utils/productTierErrors';
-import { useShippingCurrencyOptions } from '../../shipping/hooks/useShippingCurrencyOptions';
 import { fetchCurrencyRateToCad } from '../services/currencyRateService';
 import {
   createEmptyCustomizableProductForm,
@@ -35,6 +35,11 @@ import {
 } from '../utils/productFormMappers';
 import { invalidateMarketplaceCatalog } from '../../../../services/cache/marketplaceCatalogInvalidation';
 import { useProductImages } from './useProductImages';
+import {
+  listingCurrencyChoices,
+  listingFormSnapshot,
+  savedListingCurrency,
+} from '../utils/listingFormRules';
 import type { StandardProductImageEntry } from '../types/standardProductForm';
 
 export function useCustomizableProductWizard(sellerId?: string, productId?: string) {
@@ -64,8 +69,14 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
   const [currencyRate, setCurrencyRate] = useState(1);
   const savedRateRef = useRef<{ currency: string; currencyRate: unknown } | null>(null);
-  const { options: currencyOptions, isLoading: isLoadingCurrencies } = useShippingCurrencyOptions(
-    values.currency,
+  /** The listing's currency as saved; undefined for a new listing (always NGN). */
+  const [savedCurrency, setSavedCurrency] = useState<string | undefined>();
+  const currencyChoices = useMemo(() => listingCurrencyChoices(savedCurrency), [savedCurrency]);
+  const [hasVariations, setHasVariations] = useState(false);
+  const [disapprovalReasons, setDisapprovalReasons] = useState<string[]>([]);
+  /** The form as opened or last saved, to warn before leaving with changes. */
+  const [baseline, setBaseline] = useState(() =>
+    listingFormSnapshot(createEmptyCustomizableProductForm(), []),
   );
 
   const isEditMode = Boolean(productId);
@@ -80,7 +91,7 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
   const applyAiPrefill = useCallback(
     (prefill: AdminProductAiPrefill) => {
       if (prefill.customizableValues) {
-        setValues((current) => ({ ...current, ...prefill.customizableValues! }));
+        setValues((current) => ({ ...current, ...aiValuesForForm(prefill.customizableValues!, isEditMode) }));
       }
       if (prefill.images.length > 0) {
         if (isEditMode) {
@@ -123,6 +134,12 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
         setValues(form);
         savedImagesRef.current = mapImagesFromProduct(product);
         setImagesFromEntries(savedImagesRef.current);
+        setBaseline(listingFormSnapshot(form, savedImagesRef.current));
+        setSavedCurrency(product.currency ?? '');
+        setHasVariations((product.variations?.length ?? 0) > 0);
+        setDisapprovalReasons(
+          product.productStatus === 'Disapproved' ? product.disapprovalReasons ?? [] : [],
+        );
         setProductStatus(product.productStatus);
         setSavedProductId(product._id ?? productId);
         if (product.currencyRate) {
@@ -257,6 +274,10 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
       }
 
       savedImagesRef.current = readyImages;
+      setBaseline(listingFormSnapshot(values, readyImages));
+      if (savedCurrency !== undefined) {
+        setSavedCurrency(values.currency);
+      }
       setSavedProductId(nextProductId);
       setProductStatus(product.productStatus ?? (editId ? resolveEditProductStatus(productStatus) : 'Draft'));
       setSaveSuccessMessage(editId ? 'Product updated.' : 'Base product saved. Continue to variations.');
@@ -282,6 +303,7 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
     productStatus,
     savedProductId,
     sellerId,
+    savedCurrency,
     uploadPendingImages,
     values,
   ]);
@@ -304,9 +326,13 @@ export function useCustomizableProductWizard(sellerId?: string, productId?: stri
     isSaving,
     saveError: saveError ?? imageError,
     saveSuccessMessage,
-    currencyOptions,
+    currencyChoices,
+    /** The currency changed on a listing with options: their prices are typed again. */
+    pricesNeedRetyping:
+      hasVariations && savedCurrency !== undefined && savedListingCurrency(savedCurrency) !== values.currency,
     currencyRate,
-    isLoadingCurrencies,
+    disapprovalReasons,
+    isDirty: listingFormSnapshot(values, images) !== baseline,
     updateField,
     goNext,
     goBack,

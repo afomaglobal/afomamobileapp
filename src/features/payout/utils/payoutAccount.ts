@@ -34,6 +34,13 @@ export function payoutAccountText({ account, automatic }: Pick<PayoutAccountOver
     : 'Automatic payouts are not available in your country yet, so AFOMA pays you by hand. If you have a bank or mobile money account in one of our payout countries, you can add it here.';
 }
 
+/** Said after saving. The server holds payouts for 48 hours after a change (HOLD_MS in its utils/payoutAccount.js). */
+export function payoutSavedText(account?: Pick<PayoutAccount, 'holdUntil'> | null): string {
+  return account?.holdUntil
+    ? `Your payouts go to this account. After a change, payouts pause for 48 hours: they start again on ${dayAndTime(account.holdUntil)}.`
+    : 'Your payouts go to this account.';
+}
+
 /** What the admin is asked before paying, from the server's preview. */
 export function payoutPlanText(
   plan: PayoutPlan,

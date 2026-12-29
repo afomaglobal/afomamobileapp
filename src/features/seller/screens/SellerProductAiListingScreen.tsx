@@ -14,6 +14,8 @@ import { AppButton } from '../../../components/ui/AppButton';
 
 import { AppCard } from '../../../components/ui/AppCard';
 
+import { AppInput } from '../../../components/ui/AppInput';
+
 import { AppText } from '../../../components/ui/AppText';
 
 import { ImageUploadSourceSheet } from '../../../components/ui/ImageUploadSourceSheet';
@@ -128,7 +130,7 @@ export function SellerProductAiListingScreen({ navigation, route }: Props) {
 
       ? 'Upload at least one photo. AI will draft the service name, description, category, duration, and SEO fields for you to review.'
 
-      : `${PRODUCT_TYPE_LABELS[productType]} — upload photos and AI will draft the title, description, and SEO fields. You review everything before saving.`;
+      : `${PRODUCT_TYPE_LABELS[productType]} — add photos, a few keywords, or both, and AI will draft the title, description, and SEO fields. You review everything before saving.`;
 
 
 
@@ -196,9 +198,9 @@ export function SellerProductAiListingScreen({ navigation, route }: Props) {
 
               <AppText variant="caption" color="textMuted" style={styles.sectionHint}>
 
-                Add at least {aiListing.minImages} photo{aiListing.minImages === 1 ? '' : 's'}. Up to 8
+                Add at least {aiListing.minImages} photo{aiListing.minImages === 1 ? '' : 's'}, up to 8, or
 
-                total.
+                use keywords only.
 
               </AppText>
 
@@ -240,11 +242,47 @@ export function SellerProductAiListingScreen({ navigation, route }: Props) {
 
               <AppButton
 
-                label="Add photos"
+                label="Add Photos"
 
                 variant="outline"
 
                 onPress={() => void aiListing.addImagesFromPicker()}
+
+              />
+
+            </AppCard>
+
+
+
+            <AppCard variant="flat">
+
+              <AppInput
+
+                tone="surface"
+
+                label="Keywords (separate with commas)"
+
+                value={aiListing.keywords}
+
+                onChangeText={aiListing.setKeywords}
+
+                placeholder={
+
+                  productType === 'Service'
+
+                    ? 'gel manicure, nail art, salon, 60 minutes'
+
+                    : 'linen table runner, indigo dye, handwoven'
+
+                }
+
+                maxLength={2000}
+
+                multiline
+
+                numberOfLines={3}
+
+                style={styles.keywordsInput}
 
               />
 
@@ -270,11 +308,11 @@ export function SellerProductAiListingScreen({ navigation, route }: Props) {
 
             <AppButton
 
-              label="Generate listing"
+              label="Generate Listing"
 
               onPress={() => void handleGenerate()}
 
-              disabled={aiListing.images.length < aiListing.minImages}
+              disabled={!aiListing.canGenerate}
 
               fullWidth
 
@@ -282,7 +320,7 @@ export function SellerProductAiListingScreen({ navigation, route }: Props) {
 
 
 
-            <AppButton label="Skip — enter manually" variant="outline" onPress={handleSkip} fullWidth />
+            <AppButton label="Skip — Enter Manually" variant="outline" onPress={handleSkip} fullWidth />
 
           </>
 
@@ -433,6 +471,14 @@ const styles = StyleSheet.create({
   inlineError: {
 
     marginHorizontal: 0,
+
+  },
+
+  keywordsInput: {
+
+    minHeight: 72,
+
+    textAlignVertical: 'top',
 
   },
 

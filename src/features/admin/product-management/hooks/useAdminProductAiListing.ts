@@ -7,6 +7,7 @@ import {
   getAdminAiListingMinImages,
   mergeAdminAiPrefillImagesWithAltSuggestions,
   requestAdminAiListingFromImages,
+  requestAdminAiListingFromKeywords,
   uploadAdminAiPrefillImages,
 } from '../api/adminProductAiListingApi';
 import { stashAdminProductAiPrefill } from '../state/adminProductAiPrefill';
@@ -16,6 +17,7 @@ import type {
   AdminProductAiPrefill,
 } from '../types/adminProductAiPrefill';
 import { buildAdminProductAiPrefill } from '../utils/adminProductAiListingMap';
+import { aiListingMode } from '../../../seller/products/utils/listingFormRules';
 
 function createLocalImageId(): string {
   return `local-ai-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -23,6 +25,8 @@ function createLocalImageId(): string {
 
 export function useAdminProductAiListing(productType: AdminProductAiListingType, sellerId?: string) {
   const [images, setImages] = useState<AdminProductAiLocalImage[]>([]);
+  /** Optional words about the listing: alone (no photos) or with the photos. */
+  const [keywords, setKeywords] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warning, setWarning] = useState<string | null>(null);
@@ -30,6 +34,7 @@ export function useAdminProductAiListing(productType: AdminProductAiListingType,
   const imageUploadSheet = useImageUploadSourceSheet();
 
   const minImages = getAdminAiListingMinImages(productType);
+  const mode = aiListingMode(images.length, keywords, minImages);
 
   const clearError = useCallback(() => {
     setError(null);
@@ -85,8 +90,12 @@ export function useAdminProductAiListing(productType: AdminProductAiListingType,
       return null;
     }
 
-    if (images.length < minImages) {
-      setError(`Add at least ${minImages} photo${minImages === 1 ? '' : 's'} before generating a listing.`);
+    if (!mode) {
+      setError(
+        images.length
+          ? `Add at least ${minImages} photo${minImages === 1 ? '' : 's'}, or remove them and use keywords only.`
+          : `Add at least ${minImages} photo${minImages === 1 ? '' : 's'}, or type a few keywords.`,
+      );
       return null;
     }
 
@@ -98,18 +107,21 @@ export function useAdminProductAiListing(productType: AdminProductAiListingType,
     abortRef.current = controller;
 
     try {
-      const listing = await requestAdminAiListingFromImages(
-        images,
-        productType,
-        controller.signal,
-      );
+      const listing =
+        mode === 'keywords'
+          ? await requestAdminAiListingFromKeywords(keywords, productType, controller.signal)
+          : await requestAdminAiListingFromImages(images, productType, controller.signal, keywords);
 
       if (!listing.product_title?.trim()) {
-        setError('Could not generate listing. Try different photos.');
+        setError(
+          mode === 'keywords'
+            ? 'Could not generate listing. Try different keywords.'
+            : 'Could not generate listing. Try different photos.',
+        );
         return null;
       }
 
-      const uploadedImages = await uploadAdminAiPrefillImages(images);
+      const uploadedImages = images.length ? await uploadAdminAiPrefillImages(images) : [];
       const prefillImages = mergeAdminAiPrefillImagesWithAltSuggestions(
         uploadedImages,
         listing.imageAltSuggestions,
@@ -144,11 +156,14 @@ export function useAdminProductAiListing(productType: AdminProductAiListingType,
       abortRef.current = null;
       setIsGenerating(false);
     }
-  }, [images, isGenerating, minImages, productType, sellerId]);
+  }, [images, isGenerating, keywords, minImages, mode, productType, sellerId]);
 
   return {
     images,
     minImages,
+    keywords,
+    setKeywords,
+    canGenerate: mode !== null,
     isGenerating,
     error,
     warning,

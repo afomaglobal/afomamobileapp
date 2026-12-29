@@ -4,6 +4,7 @@ import type {
   DownloadableProductFormValues,
 } from '../types/downloadableProductForm';
 import type { StandardProductImageEntry } from '../types/standardProductForm';
+import { normalizeDiscountCode } from './listingFormRules';
 
 export function buildDownloadableProductPayload(
   values: DownloadableProductFormValues,
@@ -13,11 +14,8 @@ export function buildDownloadableProductPayload(
   currencyRate: number,
   productStatus?: string,
 ): DownloadableProductWritePayload {
-  const discountValue = parseFloat(values.discountCode);
-  const discountCode =
-    values.discountCode.trim() && Number.isFinite(discountValue) && discountValue > 0
-      ? values.discountCode
-      : '';
+  // '' takes a saved discount off.
+  const discountCode = normalizeDiscountCode(values.discountCode);
 
   const payload: DownloadableProductWritePayload = {
     productName: values.productName.trim(),
@@ -27,10 +25,10 @@ export function buildDownloadableProductPayload(
     childCategory: values.childCategoryId || null,
     inventory: values.inventory,
     price: values.price.trim(),
-    commodityCode: values.commodityCode.trim() || undefined,
-    metaTitle: values.metaTitle.trim() || undefined,
-    metaKeywords: values.metaKeywords.trim() || undefined,
-    metaDesc: values.metaDesc.trim() || undefined,
+    commodityCode: values.commodityCode.trim(),
+    metaTitle: values.metaTitle.trim(),
+    metaKeywords: values.metaKeywords.trim(),
+    metaDesc: values.metaDesc.trim(),
     discountCode,
     seller: sellerId,
     images: images
@@ -40,7 +38,8 @@ export function buildDownloadableProductPayload(
         fileName: image.fileName!,
         altText: image.altText.trim(),
       })),
-    videos: [],
+    // A new listing has none; a saved one keeps its own.
+    videos: values.savedVideos ?? [],
     productType: 'Downloadable',
     currency: values.currency || 'ngn',
     currencyPrice: values.currencyPrice.trim() ? values.currencyPrice.trim() : 1,

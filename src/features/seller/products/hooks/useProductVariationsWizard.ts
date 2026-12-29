@@ -16,6 +16,12 @@ import {
 } from '../types/customizableProductForm';
 import { validateVariationRows } from '../utils/customizableProductValidation';
 import {
+  DUPLICATE_VARIATION_MESSAGE,
+  normalizeVariationInventory,
+  savedListingCurrency,
+  variationPhoto,
+} from '../utils/listingFormRules';
+import {
   calculateCadPricing,
   cleanPriceInput,
   getEnteredPriceInput,
@@ -45,7 +51,7 @@ function mapVariationsToRows(
       row[attribute] = String(variation[attribute] ?? '');
     });
 
-    row.inventory = String(variation.inventory ?? '');
+    row.inventory = normalizeVariationInventory(variation.inventory);
     row.quantity = variation.quantity != null ? String(variation.quantity) : '';
     row.price = variation.price != null ? String(variation.price) : '';
     row.currencyPrice = getEnteredPriceInput(variation, currency, currencyRate);
@@ -58,14 +64,20 @@ function mapVariationsToRows(
   });
 }
 
-function mapRowsToPayload(rows: VariationRow[], attributeNames: string[]): ProductVariation[] {
+function mapRowsToPayload(
+  rows: VariationRow[],
+  attributeNames: string[],
+  productImageUrls: string[],
+  savedVariationImages: string[],
+): ProductVariation[] {
   return rows.map((row) => {
     const payload: ProductVariation = {
-      inventory: row.inventory,
+      // Saved the way the server and the website keep it; the server sets it from the quantity too.
+      inventory: normalizeVariationInventory(row.inventory) === 'Out of Stock' ? 'OutOffStock' : 'InStock',
       quantity: row.quantity ? Number(row.quantity) : undefined,
       price: row.price ? Number(row.price) : undefined,
       currencyPrice: row.currencyPrice ? Number(row.currencyPrice) : undefined,
-      image: row.image,
+      image: variationPhoto(row.image, productImageUrls, savedVariationImages),
     };
 
     attributeNames.forEach((attribute) => {
@@ -84,10 +96,16 @@ function inferAttributesFromVariations(variations: ProductVariation[]): string[]
   return Object.keys(variations[0]).filter((key) => !VARIATION_META_KEYS.has(key));
 }
 
-export function useProductVariationsWizard(sellerId?: string, productId?: string) {
+export function useProductVariationsWizard(
+  sellerId?: string,
+  productId?: string,
+  clearPrices = false,
+) {
   const [productName, setProductName] = useState('');
   const [productStatus, setProductStatus] = useState<string | undefined>();
   const [productCurrency, setProductCurrency] = useState('ngn');
+  /** Option photos as loaded: an older one may not be on the listing, and stays. */
+  const savedVariationImagesRef = useRef<string[]>([]);
   /** Prices as loaded, by row id. */
   const savedPricesRef = useRef<Record<string, SavedListingPrice>>({});
   const [productImages, setProductImages] = useState<Array<{ imageUrl?: string; altText?: string }>>(
@@ -134,9 +152,10 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
       setLoadError(null);
 
       try {
+        // The attribute list is loaded on its own: when it fails the saved options still open.
         const [product, attributes] = await Promise.all([
           getSellerProductById(productId),
-          getSellerGlobalAttributes(sellerId),
+          getSellerGlobalAttributes(sellerId).catch(() => [] as string[]),
         ]);
 
         if (cancelled) {
@@ -145,7 +164,7 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
 
         setProductName(product.productName ?? '');
         setProductStatus(product.productStatus);
-        const currency = product.currency || 'ngn';
+        const currency = savedListingCurrency(product.currency);
         setProductCurrency(currency);
         setProductImages(product.images ?? []);
         setAvailableAttributes(attributes);
@@ -153,13 +172,21 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
         const existingVariations = product.variations ?? [];
         const inferredAttributes = inferAttributesFromVariations(existingVariations);
         setSelectedAttributes(inferredAttributes);
-        const loadedRows = mapVariationsToRows(
+        const mappedRows = mapVariationsToRows(
           existingVariations,
           inferredAttributes,
           currency,
           product.currencyRate,
         );
-        savedPricesRef.current = Object.fromEntries(
+        savedVariationImagesRef.current = mappedRows.map((row) => row.image).filter(Boolean);
+        // After a currency change the old prices are in the other currency: typed again (web ProductForm).
+        const loadedRows = clearPrices
+          ? mappedRows.map((row) => ({ ...row, price: '', currencyPrice: '' }))
+          : mappedRows;
+        if (clearPrices && loadedRows.length) {
+          setSaveError(`Enter each price again in ${currency.toUpperCase()}.`);
+        }
+        savedPricesRef.current = clearPrices ? {} : Object.fromEntries(
           loadedRows.map((row) => [
             row.id,
             {
@@ -188,7 +215,7 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
     return () => {
       cancelled = true;
     };
-  }, [loadPackageSpecs, productId, sellerId]);
+  }, [clearPrices, loadPackageSpecs, productId, sellerId]);
 
   const planToggleAttribute = useCallback(
     (attribute: string): AttributeTogglePlan =>
@@ -265,7 +292,10 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
     setRowErrors(errors);
     const sharedSpecOk = packageSpecs.validateShared();
     if (Object.keys(errors).length > 0 || !sharedSpecOk) {
-      setSaveError('Please fix the highlighted variation fields.');
+      const duplicate = Object.values(errors).some((rowError) =>
+        Object.values(rowError).includes(DUPLICATE_VARIATION_MESSAGE),
+      );
+      setSaveError(duplicate ? DUPLICATE_VARIATION_MESSAGE : 'Please fix the highlighted variation fields.');
       return false;
     }
 
@@ -285,7 +315,15 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
       }));
       await updateProductVariations(
         productId,
-        packageSpecs.withSpecs(mapRowsToPayload(pricedRows, selectedAttributes), pricedRows),
+        packageSpecs.withSpecs(
+          mapRowsToPayload(
+            pricedRows,
+            selectedAttributes,
+            imageOptions.map((option) => option.value),
+            savedVariationImagesRef.current,
+          ),
+          pricedRows,
+        ),
         packageSpecs.saveFields(),
       );
       setSaveSuccessMessage('Variations saved.');
@@ -296,7 +334,7 @@ export function useProductVariationsWizard(sellerId?: string, productId?: string
     } finally {
       setIsSaving(false);
     }
-  }, [hasCurrency, hasImages, packageSpecs, productCurrency, productId, rows, selectedAttributes]);
+  }, [hasCurrency, hasImages, imageOptions, packageSpecs, productCurrency, productId, rows, selectedAttributes]);
 
   const submitForReview = useCallback(async () => {
     if (!productId) {

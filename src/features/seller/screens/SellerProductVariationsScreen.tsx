@@ -31,10 +31,10 @@ type Props = NativeStackScreenProps<SellerStackParamList, 'SellerProductVariatio
 const RETURN_TO = authReturnTo.sellerProducts();
 
 export function SellerProductVariationsScreen({ navigation, route }: Props) {
-  const { productId } = route.params;
+  const { productId, clearPrices } = route.params;
   const insets = useSafeAreaInsets();
   const { isAuthorized, sellerId } = useRequireSeller(RETURN_TO);
-  const wizard = useProductVariationsWizard(sellerId, productId);
+  const wizard = useProductVariationsWizard(sellerId, productId, clearPrices === true);
   const [packageSpecRowId, setPackageSpecRowId] = useState<string | null>(null);
   const { planToggleAttribute, applyAttributeSelection, refreshAttributes } = wizard;
 
@@ -230,8 +230,9 @@ export function SellerProductVariationsScreen({ navigation, route }: Props) {
 
               {wizard.imageOptions.length > 0 ? (
                 <SelectField tone="surface"
-                  label="Image *"
+                  label="Image"
                   value={row.image}
+                  placeholder="Main photo"
                   options={wizard.imageOptions}
                   onChange={(value) => wizard.updateRowField(row.id, 'image', value)}
                   error={wizard.rowErrors[index]?.image}

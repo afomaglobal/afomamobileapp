@@ -2,6 +2,12 @@ import type { CustomizableProductFormValues } from '../types/customizableProduct
 import type { VariationRow } from '../types/customizableProductForm';
 import type { StandardProductImageEntry } from '../types/standardProductForm';
 import type { CustomizableWizardStepId } from './productTypeConstants';
+import {
+  discountCodeError,
+  DUPLICATE_VARIATION_MESSAGE,
+  duplicateVariationIndex,
+  normalizeVariationInventory,
+} from './listingFormRules';
 import { listingImagesError } from './listingImageRules';
 import { SHOW_PRODUCT_SHIPPING_SECTION } from './productShippingSection';
 import { CUSTOMIZABLE_PRODUCT_MIN_IMAGES } from './productTypeConstants';
@@ -46,17 +52,10 @@ function validateShippingExtras(values: CustomizableProductFormValues): Record<s
 function validateAdditionalFields(values: CustomizableProductFormValues): Record<string, string> {
   const errors: Record<string, string> = {};
 
-  for (const field of ['commodityCode', 'metaTitle', 'metaKeywords', 'metaDesc'] as const) {
-    if (!values[field].trim()) {
-      errors[field] = 'Required';
-    }
-  }
-
-  const discount = values.discountCode.trim();
-  if (!discount) {
-    errors.discountCode = 'Required';
-  } else if (!NUMERIC_PATTERN.test(discount) || Number(discount) <= 0) {
-    errors.discountCode = 'Enter a percentage greater than 0';
+  // Customs code, search fields and discount are optional (web lib/productForm.js).
+  const discountError = discountCodeError(values.discountCode);
+  if (discountError) {
+    errors.discountCode = discountError;
   }
 
   return errors;
@@ -149,7 +148,7 @@ export function validateVariationRows(
   rows: VariationRow[],
   selectedAttributes: string[],
   hasCurrency: boolean,
-  hasImages: boolean,
+  _hasImages?: boolean,
 ): Record<number, Record<string, string>> {
   const rowErrors: Record<number, Record<string, string>> = {};
 
@@ -162,21 +161,29 @@ export function validateVariationRows(
       }
     });
 
-    if (!row.inventory.trim()) {
+    if (duplicateVariationIndex(rows, index, selectedAttributes) >= 0) {
+      selectedAttributes.forEach((attribute) => {
+        errors[attribute] = DUPLICATE_VARIATION_MESSAGE;
+      });
+    }
+
+    const inventory = normalizeVariationInventory(row.inventory);
+    if (!inventory) {
       errors.inventory = 'Required';
     }
 
-    if (row.inventory === 'In Stock' && !String(row.quantity ?? '').trim()) {
+    const quantity = String(row.quantity ?? '').trim();
+    if (inventory === 'In Stock' && !quantity) {
       errors.quantity = 'Required';
+    } else if (quantity && !/^[0-9]+$/.test(quantity)) {
+      errors.quantity = 'Use whole numbers only';
     }
 
     if (hasCurrency && !String(row.currencyPrice ?? '').trim()) {
       errors.currencyPrice = 'Required';
     }
 
-    if (hasImages && !String(row.image ?? '').trim()) {
-      errors.image = 'Required';
-    }
+    // The photo is optional: an option without one shows the main photo (web lib/productOptions.js).
 
     if (!String(row.price ?? '').trim()) {
       errors.price = 'Required';

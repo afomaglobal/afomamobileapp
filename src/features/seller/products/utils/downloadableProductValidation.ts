@@ -1,6 +1,7 @@
 import type { DownloadableProductFormValues } from '../types/downloadableProductForm';
 import type { StandardProductImageEntry } from '../types/standardProductForm';
 import type { DownloadableWizardStepId } from './productTypeConstants';
+import { discountCodeError } from './listingFormRules';
 import { listingImagesError } from './listingImageRules';
 import { DOWNLOADABLE_PRODUCT_MIN_IMAGES } from './productTypeConstants';
 
@@ -87,13 +88,14 @@ export function validateDownloadableProductStep(
       break;
     }
 
-    case 'additional':
-      for (const field of ['metaTitle', 'metaKeywords', 'metaDesc'] as const) {
-        if (!values[field].trim()) {
-          errors[field] = 'Required';
-        }
+    case 'additional': {
+      // Search fields are optional; a discount, when given, is 1 to 100.
+      const discountError = discountCodeError(values.discountCode);
+      if (discountError) {
+        errors.discountCode = discountError;
       }
       break;
+    }
 
     default:
       break;

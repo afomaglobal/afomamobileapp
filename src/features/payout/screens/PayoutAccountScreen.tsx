@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -13,7 +13,7 @@ import { colors, spacing } from '../../../design-system';
 import { getErrorMessage } from '../../../services/api/errors';
 import { checkPayoutAccount, getPayoutAccount, getPayoutProviders, savePayoutAccount } from '../api/payoutAccountApi';
 import type { PayoutAccountOverview, PayoutMethodType, PayoutProvider } from '../types/payoutAccount';
-import { accountLine, findSavedBank } from '../utils/payoutAccount';
+import { accountLine, findSavedBank, payoutSavedText } from '../utils/payoutAccount';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'PayoutAccount'>;
 
@@ -80,6 +80,12 @@ export function PayoutAccountScreen({ navigation }: Props) {
   /** The saved account, while the form is still about the same country and kind of account. */
   const same = saved && saved.currency === currency && saved.type === type ? saved : null;
   const savedProvider = same?.providerName;
+
+  useLayoutEffect(() => {
+    if (data) {
+      navigation.setOptions({ title: saved ? 'Change Payout Account' : 'Set Up Payout Account' });
+    }
+  }, [navigation, data, saved]);
 
   useEffect(() => {
     setProviders([]);
@@ -151,8 +157,8 @@ export function PayoutAccountScreen({ navigation }: Props) {
         setFound(await checkPayoutAccount(details));
         return;
       }
-      await savePayoutAccount(details);
-      Alert.alert('Payout Account Saved', 'Your payouts go to this account.');
+      const next = await savePayoutAccount(details);
+      Alert.alert('Payout Account Saved', payoutSavedText(next.account));
       navigation.goBack();
     } catch (err) {
       setFound(null);

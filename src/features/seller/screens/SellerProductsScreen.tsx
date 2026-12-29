@@ -36,7 +36,11 @@ import {
   openSellerProductTypeSelection,
 } from '../products/utils/sellerProductCreationNavigation';
 import { listingFilters, priceStockRows } from '../products/utils/sellerListings';
-import { canSellerCreateProducts, SELLER_PRODUCT_CREATION_BLOCKED_MESSAGE } from '../utils/sellerProductGate';
+import {
+  getSellerListingBlock,
+  SELLER_LISTING_UNAVAILABLE_MESSAGE,
+  SELLER_PRODUCT_CREATION_BLOCKED_MESSAGE,
+} from '../utils/sellerProductGate';
 import {
   isSellerSetupFlowComplete,
 } from '../utils/sellerSetupSections';
@@ -110,7 +114,9 @@ export function SellerProductsScreen({ navigation, route }: Props) {
   });
 
   const setupComplete = isSellerSetupFlowComplete(profile?.profileSetup, profile);
-  const canCreate = canSellerCreateProducts(profile);
+  const listingBlock = getSellerListingBlock(profile);
+  const canCreate = listingBlock === null;
+  const unavailable = listingBlock === 'unavailable';
   const showSkeletonList = isLoading && products.length === 0 && !error;
 
   // Only when the screen is opened: changing a filter loads its own first page.
@@ -216,7 +222,7 @@ export function SellerProductsScreen({ navigation, route }: Props) {
 
       {!canCreate ? (
         <AppText variant="caption" color="textMuted">
-          {SELLER_PRODUCT_CREATION_BLOCKED_MESSAGE}
+          {unavailable ? SELLER_LISTING_UNAVAILABLE_MESSAGE : SELLER_PRODUCT_CREATION_BLOCKED_MESSAGE}
         </AppText>
       ) : null}
 
@@ -283,12 +289,16 @@ export function SellerProductsScreen({ navigation, route }: Props) {
     : isServiceList
       ? canCreate
         ? 'Add your first bookable service. Customers will see it after review.'
-        : 'Complete shop setup to start adding services.'
+        : unavailable
+          ? SELLER_LISTING_UNAVAILABLE_MESSAGE
+          : 'Complete shop setup to start adding services.'
       : canCreate
         ? 'Start building your inventory by adding your first product.'
-        : 'Complete shop setup to start adding products.';
+        : unavailable
+          ? SELLER_LISTING_UNAVAILABLE_MESSAGE
+          : 'Complete shop setup to start adding products.';
 
-  const emptyActionLabel = !hasActiveFilters
+  const emptyActionLabel = !hasActiveFilters && !unavailable
     ? isServiceList
       ? canCreate
         ? 'Add Service'

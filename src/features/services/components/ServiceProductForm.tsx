@@ -25,6 +25,8 @@ import { navigateToSellerProductAiListing } from '../../seller/products/utils/se
 import { ServiceAddOnsEditor } from './ServiceAddOnsEditor';
 import { ServiceSessionsEditor } from './ServiceSessionsEditor';
 import { ServiceFormTimezone } from './ServiceFormTimezone';
+import { ServiceRefusedNote } from './ServiceRefusedNote';
+import { useUnsavedChangesGuard } from '../hooks/useUnsavedChangesGuard';
 import {
   bookingWindowOptions,
   earlyBirdForApi,
@@ -73,13 +75,23 @@ export function ServiceProductForm({
   showCadPrice = false,
 }: ServiceProductFormProps) {
   const verticals = useServiceVerticalPicker();
+  useUnsavedChangesGuard(wizard.isDirty && !wizard.isSaving && !wizard.isSubmitting);
 
   useEffect(() => {
     const match = verticals.verticals.find((vertical) => vertical._id === wizard.values.categoryId);
-    if (match?.slug && match.slug !== verticals.verticalSlug) {
-      verticals.setVerticalSlug(match.slug);
+    const slug = match?.slug ?? '';
+    if (slug !== verticals.verticalSlug) {
+      verticals.setVerticalSlug(slug);
     }
   }, [wizard.values.categoryId, verticals.verticalSlug, verticals.verticals, verticals.setVerticalSlug]);
+
+  // Only one service category: it is chosen. A product category (older services) is cleared.
+  const { adoptServiceCategories } = wizard;
+  useEffect(() => {
+    adoptServiceCategories(
+      verticals.verticals.map((vertical) => vertical._id ?? '').filter(Boolean),
+    );
+  }, [adoptServiceCategories, verticals.verticals]);
 
   const categoryOptions = verticals.verticals.map((v) => ({
     label: v.name ?? 'Category',
@@ -152,10 +164,18 @@ export function ServiceProductForm({
       case 'catalog':
         return (
           <View style={styles.stepContent}>
+            {wizard.categoryMoved ? (
+              <View accessibilityRole="alert" style={styles.warningNote}>
+                <AppText variant="bodySmall">
+                  This service was in a product category. Choose its service category again, then save.
+                </AppText>
+              </View>
+            ) : null}
             <SelectField
               label="Service category *"
               value={wizard.values.categoryId}
               options={categoryOptions}
+              disabled={categoryOptions.length === 1}
               onChange={(categoryId) => wizard.patchValues({ categoryId, subCategoryId: '' })}
               error={wizard.fieldErrors.categoryId}
             />
@@ -171,7 +191,7 @@ export function ServiceProductForm({
               minImages={1}
               onAdd={() => void wizard.addImageFromPicker()}
               onRemove={wizard.removeImage}
-              onMove={() => undefined}
+              onMove={wizard.moveImage}
               onAltTextChange={wizard.updateImageAltText}
               imageUploadSheetProps={wizard.imageUploadSheetProps}
             />
@@ -304,6 +324,21 @@ export function ServiceProductForm({
                   );
                 })}
               </View>
+            ) : wizard.inactiveStaffCount > 0 ? (
+              <View style={styles.warningNote}>
+                <AppText variant="bodySmall">
+                  {`${showCadPrice ? "This seller's" : 'Your'} team has ${wizard.inactiveStaffCount} ${
+                    wizard.inactiveStaffCount === 1 ? 'person' : 'people'
+                  }, but nobody can be booked yet. Activate them in Teams & Settings.`}
+                </AppText>
+                {navigation ? (
+                  <AppButton
+                    label="Open Teams & Settings"
+                    variant="outline"
+                    onPress={() => navigation.navigate('SellerServiceTeamsSettings')}
+                  />
+                ) : null}
+              </View>
             ) : null}
             {wizard.values.scheduleMode === 'custom' ? (
               <WeeklyHoursEditor
@@ -315,6 +350,7 @@ export function ServiceProductForm({
               addOns={wizard.values.serviceAddOns}
               listingCurrency={wizard.values.currency}
               onChange={(serviceAddOns) => wizard.patchValues({ serviceAddOns })}
+              errors={wizard.fieldErrors}
             />
           </View>
         );
@@ -406,24 +442,27 @@ export function ServiceProductForm({
               </AppText>
             ) : null}
             <AppText variant="h3" style={styles.seoHeading}>
-              SEO *
+              Search (optional)
+            </AppText>
+            <AppText variant="bodySmall" color="textMuted">
+              Left empty, the service name and description are used.
             </AppText>
             <AppInput
-              label="Meta title *"
+              label="Meta title"
               value={wizard.values.metaTitle}
               onChangeText={(metaTitle) => wizard.patchValues({ metaTitle })}
               placeholder="Short title for search"
               error={wizard.fieldErrors.metaTitle}
             />
             <AppInput
-              label="Meta keywords *"
+              label="Meta keywords"
               value={wizard.values.metaKeywords}
               onChangeText={(metaKeywords) => wizard.patchValues({ metaKeywords })}
               placeholder="Keywords"
               error={wizard.fieldErrors.metaKeywords}
             />
             <AppInput
-              label="Meta description *"
+              label="Meta description"
               value={wizard.values.metaDesc}
               onChangeText={(metaDesc) => wizard.patchValues({ metaDesc })}
               placeholder="Short description for search"
@@ -555,6 +594,10 @@ export function ServiceProductForm({
           ) : null}
         </View>
 
+        {navigation && wizard.productStatus === 'Disapproved' ? (
+          <ServiceRefusedNote ids={wizard.disapprovalReasonIds} />
+        ) : null}
+
         <View style={styles.progressRow}>
           {SERVICE_WIZARD_STEPS.map((step, index) => (
             <View
@@ -656,6 +699,12 @@ const styles = StyleSheet.create({
   hoursField: {
     flex: 1,
     minWidth: 0,
+  },
+  warningNote: {
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: 12,
+    backgroundColor: colors.warningBg,
   },
   discountBlock: {
     gap: spacing.xs,

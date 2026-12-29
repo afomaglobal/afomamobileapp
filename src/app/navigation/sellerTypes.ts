@@ -27,7 +27,8 @@ export type SellerStackParamList = {
     returnToForm?: boolean;
   };
   SellerServiceTeamsSettings: undefined;
-  SellerProductVariations: { productId: string };
+  /** clearPrices: the listing's currency just changed, so option prices are typed again. */
+  SellerProductVariations: { productId: string; clearPrices?: boolean };
   SellerOrders: ({ initialFilter?: SellerOrderFilter } & Omit<OrderScope, 'seller' | 'sellerName'>) | undefined;
   SellerOrderDetail: {
     orderId: string;

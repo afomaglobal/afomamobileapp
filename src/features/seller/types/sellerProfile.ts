@@ -97,6 +97,11 @@ export interface SellerProfile extends GeoFields {
   };
   profileSetup?: SellerProfileSetup;
   shippingConfigId?: SellerShippingConfig;
+  /** GET /sellers/:id: whether this account may add listings now. */
+  canCreateListings?: boolean;
+  membershipTier?: string;
+  billingCycle?: string;
+  subscriptionStatus?: string;
 }
 
 export type SellerSetupSectionId =

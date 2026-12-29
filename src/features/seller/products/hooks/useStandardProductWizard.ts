@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { AdminProductAiPrefill } from '../../../admin/product-management/types/adminProductAiPrefill';
+import { aiValuesForForm } from '../utils/aiListingValues';
 
 import { getErrorMessage } from '../../../../services/api/errors';
 import {
@@ -14,7 +15,6 @@ import {
   parseProductTierError,
   getSellerListingErrorMessage,
 } from '../utils/productTierErrors';
-import { useShippingCurrencyOptions } from '../../shipping/hooks/useShippingCurrencyOptions';
 import { convertToCadPrice, fetchCurrencyRateToCad } from '../services/currencyRateService';
 import {
   createEmptyStandardProductForm,
@@ -45,6 +45,7 @@ import { invalidateMarketplaceCatalog } from '../../../../services/cache/marketp
 import { useProductImages } from './useProductImages';
 import type { StandardProductImageEntry } from '../types/standardProductForm';
 import { listingImagesError } from '../utils/listingImageRules';
+import { listingCurrencyChoices, listingFormSnapshot } from '../utils/listingFormRules';
 
 export function useStandardProductWizard(sellerId?: string, productId?: string) {
   const [values, setValues] = useState<StandardProductFormValues>(createEmptyStandardProductForm);
@@ -76,8 +77,13 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
   const [currencyRate, setCurrencyRate] = useState(1);
   const savedPriceRef = useRef<SavedListingPrice | null>(null);
-  const { options: currencyOptions, isLoading: isLoadingCurrencies } = useShippingCurrencyOptions(
-    values.currency,
+  /** The listing's currency as saved; undefined for a new listing (always NGN). */
+  const [savedCurrency, setSavedCurrency] = useState<string | undefined>();
+  const currencyChoices = useMemo(() => listingCurrencyChoices(savedCurrency), [savedCurrency]);
+  const [disapprovalReasons, setDisapprovalReasons] = useState<string[]>([]);
+  /** The form as opened or last saved, to warn before leaving with changes. */
+  const [baseline, setBaseline] = useState(() =>
+    listingFormSnapshot(createEmptyStandardProductForm(), []),
   );
 
   const isEditMode = Boolean(productId);
@@ -92,7 +98,7 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
   const applyAiPrefill = useCallback(
     (prefill: AdminProductAiPrefill) => {
       if (prefill.standardValues) {
-        setValues((current) => ({ ...current, ...prefill.standardValues! }));
+        setValues((current) => ({ ...current, ...aiValuesForForm(prefill.standardValues!, isEditMode) }));
       }
       if (prefill.images.length > 0) {
         if (isEditMode) {
@@ -143,6 +149,11 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
         setValues(form);
         savedImagesRef.current = mapImagesFromProduct(product);
         setImagesFromEntries(savedImagesRef.current);
+        setBaseline(listingFormSnapshot(form, savedImagesRef.current));
+        setSavedCurrency(product.currency ?? '');
+        setDisapprovalReasons(
+          product.productStatus === 'Disapproved' ? product.disapprovalReasons ?? [] : [],
+        );
         setProductStatus(product.productStatus);
         setSavedProductId(product._id ?? productId);
         if (product.currencyRate) {
@@ -315,6 +326,7 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
       }
 
       savedImagesRef.current = readyImages;
+      setBaseline(listingFormSnapshot(values, readyImages));
       setSavedProductId(nextProductId);
       setProductStatus(product.productStatus ?? (editId ? resolveEditProductStatus(productStatus) : 'Draft'));
       setSaveSuccessMessage(editId ? 'Product updated.' : 'Product saved as draft.');
@@ -344,13 +356,8 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
     values,
   ]);
 
+  /** Saves what is on the form first, then sends it for approval (web ProductForm). */
   const submitForReview = useCallback(async () => {
-    const targetId = savedProductId ?? productId;
-    if (!targetId) {
-      setSubmitError('Save the product before submitting for approval.');
-      return false;
-    }
-
     if (!canSubmitProductForReview(productStatus)) {
       setSubmitError('This product cannot be submitted for review in its current status.');
       return false;
@@ -360,6 +367,10 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
     setSubmitError(null);
 
     try {
+      const targetId = await saveProduct();
+      if (!targetId) {
+        return false;
+      }
       await submitProductForReview(targetId);
       setProductStatus('Review');
       setSaveSuccessMessage('Product submitted for approval.');
@@ -370,7 +381,7 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
     } finally {
       setIsSubmitting(false);
     }
-  }, [productId, productStatus, savedProductId]);
+  }, [productStatus, saveProduct]);
 
   return {
     applyAiPrefill,
@@ -393,9 +404,10 @@ export function useStandardProductWizard(sellerId?: string, productId?: string) 
     saveError: saveError ?? imageError,
     submitError,
     saveSuccessMessage,
-    currencyOptions,
+    currencyChoices,
     currencyRate,
-    isLoadingCurrencies,
+    disapprovalReasons,
+    isDirty: listingFormSnapshot(values, images) !== baseline,
     updateField,
     goNext,
     goBack,

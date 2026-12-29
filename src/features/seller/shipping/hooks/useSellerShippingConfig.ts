@@ -16,7 +16,7 @@ import {
   buildShippingSavePayload,
   emptySellerShippingFormState,
   fetchCurrencyToCadRate,
-  resolveConversionRateCadForSave,
+  savedRateForCurrency,
   shippingConfigToFormState,
   validateShippingForm,
 } from '../utils/sellerShippingMappers';
@@ -41,6 +41,8 @@ export function useSellerShippingConfig(
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
   const formRef = useRef(form);
   formRef.current = form;
+  /** The form as last loaded or saved, to tell whether there are unsaved changes. */
+  const savedFormRef = useRef(JSON.stringify(form));
 
   const applyCurrencyRate = useCallback(async (currency: string, existingRate?: number | string) => {
     const normalized = currency.trim().toLowerCase();
@@ -88,7 +90,9 @@ export function useSellerShippingConfig(
 
       setConfig(shippingConfig);
       setProfile(sellerProfile);
-      setForm(shippingConfigToFormState(shippingConfig));
+      const loadedForm = shippingConfigToFormState(shippingConfig);
+      savedFormRef.current = JSON.stringify(loadedForm);
+      setForm(loadedForm);
       await applyCurrencyRate(
         shippingConfig.currency || 'ngn',
         shippingConfig.conversion_rate,
@@ -151,10 +155,17 @@ export function useSellerShippingConfig(
     setSaveSuccessMessage(null);
 
     try {
-      const rate = await resolveConversionRateCadForSave(
+      // A changed currency gets a fresh rate: the saved one is for the old currency.
+      const savedRate = savedRateForCurrency(
         currentForm.currency,
-        config?.conversion_rate ?? conversionRateCad,
+        config?.currency,
+        config?.conversion_rate,
       );
+      const rate =
+        savedRate ??
+        (currentForm.currency.trim().toLowerCase() === 'cad'
+          ? 1
+          : await fetchCurrencyToCadRate(currentForm.currency));
       setConversionRateCad(rate);
 
       const payload = buildShippingSavePayload({
@@ -178,11 +189,14 @@ export function useSellerShippingConfig(
       setConfig(saved);
       setProfile(refreshedProfile);
       setSellerProfileCache(sellerId, refreshedProfile);
-      setForm(shippingConfigToFormState(saved));
+      const savedForm = shippingConfigToFormState(saved);
+      savedFormRef.current = JSON.stringify(savedForm);
+      formRef.current = savedForm;
+      setForm(savedForm);
 
-      const savedRate = Number(saved.conversion_rate);
-      if (Number.isFinite(savedRate) && savedRate > 0) {
-        setConversionRateCad(savedRate);
+      const newRate = Number(saved.conversion_rate);
+      if (Number.isFinite(newRate) && newRate > 0) {
+        setConversionRateCad(newRate);
       }
 
       setSaveSuccessMessage('Shipping configuration saved.');
@@ -195,7 +209,14 @@ export function useSellerShippingConfig(
     }
   }, [applyCurrencyRate, config, conversionRateCad, includeProfileSetup, profile?.countryCode, sellerId]);
 
+  /** Unsaved changes, checked when leaving (reads the latest form, also right after a save). */
+  const hasUnsavedChanges = useCallback(
+    () => JSON.stringify(formRef.current) !== savedFormRef.current,
+    [],
+  );
+
   return {
+    hasUnsavedChanges,
     config,
     profile,
     form,

@@ -6,8 +6,8 @@ import type { ServiceSubcategory, ServiceVertical } from '../types/service';
 import { rememberServiceVerticals } from '../utils/serviceCategoryConfig';
 
 /**
- * Service vertical + subcategory options for the seller service form. Without an initial slug the
- * first vertical returned by the API is selected.
+ * Service vertical + subcategory options for the seller service form. The form sets the slug from
+ * the chosen category; with only one category the wizard chooses it.
  */
 export function useServiceVerticalPicker(initialVerticalSlug = '') {
   const [verticals, setVerticals] = useState<ServiceVertical[]>([]);
@@ -20,10 +20,6 @@ export function useServiceVerticalPicker(initialVerticalSlug = '') {
       const list = await fetchServiceVerticals();
       rememberServiceVerticals(list);
       setVerticals(list);
-      const firstSlug = list.find((vertical) => vertical.slug)?.slug;
-      if (firstSlug) {
-        setVerticalSlug((current) => current || firstSlug);
-      }
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to load service categories'));
     }
@@ -46,6 +42,9 @@ export function useServiceVerticalPicker(initialVerticalSlug = '') {
   useEffect(() => {
     if (verticalSlug) {
       void loadSubcategories(verticalSlug);
+    } else {
+      // No category chosen yet: no subcategories to offer.
+      setSubcategories([]);
     }
   }, [loadSubcategories, verticalSlug]);
 

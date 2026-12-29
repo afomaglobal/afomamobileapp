@@ -10,18 +10,23 @@ export interface ServiceAddOnsEditorProps {
   addOns: ServiceAddOnDraft[];
   listingCurrency?: string;
   onChange: (addOns: ServiceAddOnDraft[]) => void;
+  /** Form field errors, keyed `addOn.<index>.<field>`. */
+  errors?: Record<string, string>;
 }
 
 export function ServiceAddOnsEditor({
   addOns,
   listingCurrency = 'cad',
   onChange,
+  errors,
 }: ServiceAddOnsEditorProps) {
   const currencyLabel = listingCurrency.toUpperCase();
 
   const updateRow = (index: number, patch: Partial<ServiceAddOnDraft>) => {
     onChange(addOns.map((row, i) => (i === index ? { ...row, ...patch } : row)));
   };
+
+  const errorOf = (index: number, field: string) => errors?.[`addOn.${index}.${field}`];
 
   const removeRow = (index: number) => {
     onChange(addOns.filter((_, i) => i !== index));
@@ -68,6 +73,7 @@ export function ServiceAddOnsEditor({
               value={row.name}
               onChangeText={(name) => updateRow(index, { name })}
               placeholder="e.g. Beard trim"
+              error={errorOf(index, 'name')}
             />
             <AppInput
               label={`Price (+ ${currencyLabel})`}
@@ -75,6 +81,7 @@ export function ServiceAddOnsEditor({
               onChangeText={(price) => updateRow(index, { price })}
               keyboardType="decimal-pad"
               placeholder="10"
+              error={errorOf(index, 'price')}
             />
             <AppInput
               label="Extra time (minutes)"
@@ -82,6 +89,7 @@ export function ServiceAddOnsEditor({
               onChangeText={(extraMinutes) => updateRow(index, { extraMinutes })}
               keyboardType="number-pad"
               placeholder="0"
+              error={errorOf(index, 'extraMinutes')}
             />
             <AppInput
               label="Description (optional)"

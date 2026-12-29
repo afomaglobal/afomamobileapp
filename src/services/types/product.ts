@@ -156,6 +156,8 @@ export interface Product {
   currencyRate?: number;
   downloadableLink?: ProductDownloadableLink;
   videos?: Array<{ videoUrl?: string }>;
+  /** Reason ids an admin picked when disapproving (GET /products/disapproval-reasons). */
+  disapprovalReasons?: string[];
   /** Seller management list with `summary`: stock left, and why it was not approved. */
   listing?: {
     stock: { left: number | null; level: 'ok' | 'low' | 'out' } | null;

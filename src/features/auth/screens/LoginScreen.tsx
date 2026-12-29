@@ -159,10 +159,13 @@ export function LoginScreen({ navigation, route }: Props) {
 
 
 
+  /** False when no passkey was picked: the button then shows NO_PASSKEY_HINT. */
   const openWithPasskey = async () => {
-    if (await signInWithPasskey()) {
+    const signedIn = await signInWithPasskey();
+    if (signedIn) {
       completeAuthNavigation(navigation, returnTo);
     }
+    return signedIn;
   };
 
   const signInWith = async (account: ProviderAccount) => {

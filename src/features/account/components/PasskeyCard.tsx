@@ -36,6 +36,7 @@ export function PasskeyCard() {
     setBusy(true);
     try {
       setPasskeys(await removePasskey(id));
+      Alert.alert('Passkey Removed');
     } catch (error) {
       Alert.alert('Passkey Not Removed', getErrorMessage(error));
     } finally {
@@ -52,10 +53,7 @@ export function PasskeyCard() {
       },
     ]);
 
-  // An app without the native part can still show and remove the ones added elsewhere.
-  if (!canAdd && !passkeys?.length) {
-    return null;
-  }
+  // As on the web, always shown: an app without the native part can still show and remove the ones added elsewhere.
   return (
     <AccountCard icon="finger-print-outline" title="Passkeys" blurb="Sign in with your fingerprint, face or screen lock">
       {passkeys ? null : (
@@ -63,6 +61,13 @@ export function PasskeyCard() {
           {passkeys === undefined ? 'Loading...' : "We couldn't load your passkeys."}
         </AppText>
       )}
+      {passkeys?.length === 0 ? (
+        <AppText variant="bodySmall">
+          {canAdd
+            ? 'Add one to sign in with your fingerprint, face or screen lock, without waiting for a code.'
+            : "This device can't use passkeys. Try another device."}
+        </AppText>
+      ) : null}
       {passkeys?.map((passkey) => (
         <View key={passkey.id} style={styles.row}>
           <View style={styles.name}>
@@ -92,6 +97,7 @@ export function PasskeyCard() {
           onAdded={(now) => {
             setAdding(false);
             setPasskeys(now);
+            Alert.alert('Passkey Added', 'Use it the next time you sign in.');
           }}
         />
       ) : null}

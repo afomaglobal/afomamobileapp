@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 
 import { getErrorMessage } from '../../../../services/api/errors';
@@ -14,7 +14,6 @@ import {
   getProductTierUserMessage,
   parseProductTierError,
 } from '../utils/productTierErrors';
-import { useShippingCurrencyOptions } from '../../shipping/hooks/useShippingCurrencyOptions';
 import { convertToCadPrice, fetchCurrencyRateToCad } from '../services/currencyRateService';
 import {
   createEmptyDownloadableProductForm,
@@ -44,6 +43,7 @@ import {
 } from '../utils/listingPrice';
 import { invalidateMarketplaceCatalog } from '../../../../services/cache/marketplaceCatalogInvalidation';
 import { useProductImages } from './useProductImages';
+import { listingCurrencyChoices } from '../utils/listingFormRules';
 import type { StandardProductImageEntry } from '../types/standardProductForm';
 
 export function useDownloadableProductWizard(sellerId?: string, productId?: string) {
@@ -76,9 +76,9 @@ export function useDownloadableProductWizard(sellerId?: string, productId?: stri
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
   const [currencyRate, setCurrencyRate] = useState(1);
   const savedPriceRef = useRef<SavedListingPrice | null>(null);
-  const { options: currencyOptions, isLoading: isLoadingCurrencies } = useShippingCurrencyOptions(
-    values.currency,
-  );
+  /** The listing's currency as saved; undefined for a new listing (always NGN). */
+  const [savedCurrency, setSavedCurrency] = useState<string | undefined>();
+  const currencyChoices = useMemo(() => listingCurrencyChoices(savedCurrency), [savedCurrency]);
 
   const isEditMode = Boolean(productId);
   const canSubmit = canSubmitProductForReview(productStatus);
@@ -118,6 +118,7 @@ export function useDownloadableProductWizard(sellerId?: string, productId?: stri
         savedImagesRef.current = mapImagesFromProduct(product);
         setImagesFromEntries(savedImagesRef.current);
         setDownloadFile(mapDownloadFileFromProduct(product));
+        setSavedCurrency(product.currency ?? '');
         setProductStatus(product.productStatus);
         setSavedProductId(product._id ?? productId);
         if (product.currencyRate) {
@@ -395,9 +396,8 @@ export function useDownloadableProductWizard(sellerId?: string, productId?: stri
     saveError: saveError ?? imageError,
     submitError,
     saveSuccessMessage,
-    currencyOptions,
+    currencyChoices,
     currencyRate,
-    isLoadingCurrencies,
     updateField,
     goNext,
     goBack,

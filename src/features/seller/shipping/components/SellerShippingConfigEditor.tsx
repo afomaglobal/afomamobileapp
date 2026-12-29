@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import {
+  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -152,7 +153,17 @@ export function SellerShippingConfigEditor({
         searchPlaceholder="Search currencies"
         emptyLabel="No currencies available"
         onSelect={(currency) => {
+          if (currency === form.currency) return;
           void onChangeCurrency(currency);
+          // As on the website: prices typed for the old currency need a look. After the sheet has
+          // closed: iOS drops an alert shown while a modal is going away.
+          setTimeout(() => {
+            Alert.alert(
+              'Check Your Prices',
+              'You changed the currency. Check that the Seller Delivery prices are right in the new currency, then save.',
+              [{ text: 'OK' }],
+            );
+          }, 400);
         }}
         onClose={() => setCurrencyPickerVisible(false)}
       />

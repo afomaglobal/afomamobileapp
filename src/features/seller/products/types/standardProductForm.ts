@@ -28,6 +28,8 @@ export interface StandardProductFormValues {
   metaKeywords: string;
   metaDesc: string;
   discountCode: string;
+  /** The saved listing's videos, sent back as they are. */
+  savedVideos?: Array<{ videoUrl?: string }>;
 }
 
 export interface StandardProductImageEntry {

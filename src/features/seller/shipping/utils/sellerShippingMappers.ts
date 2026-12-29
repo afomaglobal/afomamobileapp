@@ -529,6 +529,20 @@ export async function fetchCurrencyToCadRate(currency: string): Promise<number> 
   }
 }
 
+/**
+ * The saved rate, when the currency is still the saved one; otherwise null: a new currency needs
+ * its own rate, as the Seller Setup currency step fetches.
+ */
+export function savedRateForCurrency(
+  currency: string,
+  savedCurrency?: string | null,
+  savedRate?: number | string | null,
+): number | null {
+  const same = currency.trim().toLowerCase() === String(savedCurrency ?? '').trim().toLowerCase();
+  const rate = Number(savedRate);
+  return same && Number.isFinite(rate) && rate > 0 ? rate : null;
+}
+
 /** Prefer an already-known rate on save — avoids blocking Save on a CDN refetch. */
 export async function resolveConversionRateCadForSave(
   currency: string,

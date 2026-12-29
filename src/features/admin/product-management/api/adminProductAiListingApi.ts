@@ -17,9 +17,13 @@ export async function requestAdminAiListingFromImages(
   images: AdminProductAiLocalImage[],
   productType: AdminProductAiListingType,
   signal?: AbortSignal,
+  keywords?: string,
 ): Promise<AdminProductAiListingResponse> {
   const formData = new FormData();
   formData.append('productType', productType);
+  if (keywords?.trim()) {
+    formData.append('keywords', keywords.trim());
+  }
 
   for (const image of images) {
     const prepared = await prepareListingImageForUpload(image.uri);
@@ -38,6 +42,25 @@ export async function requestAdminAiListingFromImages(
         headers: { 'Content-Type': 'multipart/form-data' },
         signal,
       },
+    );
+
+    return response.data;
+  } catch (error) {
+    throw toApiError(error, 'Failed to generate AI listing');
+  }
+}
+
+/** POST /products/ai-listing-from-keywords — a listing from a few words, no photos (web ProductImageAiModal). */
+export async function requestAdminAiListingFromKeywords(
+  keywords: string,
+  productType: AdminProductAiListingType,
+  signal?: AbortSignal,
+): Promise<AdminProductAiListingResponse> {
+  try {
+    const response = await apiClient.post<AdminProductAiListingResponse>(
+      '/products/ai-listing-from-keywords',
+      { keywords: keywords.trim(), productType },
+      { signal },
     );
 
     return response.data;

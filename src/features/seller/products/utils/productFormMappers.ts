@@ -10,6 +10,7 @@ import { createEmptyDownloadableProductForm } from '../types/downloadableProduct
 import type { StandardProductFormValues, StandardProductImageEntry } from '../types/standardProductForm';
 import { createEmptyStandardProductForm } from '../types/standardProductForm';
 import type { SellerInventoryValue } from '../utils/standardProductConstants';
+import { savedListingCurrency } from './listingFormRules';
 import { getLocalFeeInput } from './listingPrice';
 import { savedProductShipping } from './productShippingSection';
 
@@ -37,7 +38,7 @@ export function mapProductToStandardForm(product: Product): StandardProductFormV
   form.inventory = (product.inventory as SellerInventoryValue) ?? '';
   form.quantity = product.quantity != null ? String(product.quantity) : '';
   form.price = product.price != null ? String(product.price) : '';
-  form.currency = product.currency ?? 'ngn';
+  form.currency = savedListingCurrency(product.currency);
   form.currencyPrice =
     product.currencyPrice != null && product.currencyPrice !== ''
       ? String(product.currencyPrice)
@@ -52,12 +53,12 @@ export function mapProductToStandardForm(product: Product): StandardProductFormV
   form.freeDelivery = Boolean(product.freeDelivery);
   form.handlingFee = getLocalFeeInput(
     product.handlingFee,
-    product.currency || 'ngn',
+    savedListingCurrency(product.currency),
     product.currencyRate,
   );
   form.additionalCost = getLocalFeeInput(
     product.additionalCost,
-    product.currency || 'ngn',
+    savedListingCurrency(product.currency),
     product.currencyRate,
   );
   form.commodityCode = product.commodityCode ?? '';
@@ -68,6 +69,7 @@ export function mapProductToStandardForm(product: Product): StandardProductFormV
     product.discountCode != null && product.discountCode > 0
       ? String(product.discountCode)
       : '';
+  form.savedVideos = product.videos ?? [];
 
   return form;
 }
@@ -82,7 +84,7 @@ export function mapProductToDownloadableForm(product: Product): DownloadableProd
   form.childCategoryId = resolveCategoryId(product.childCategory);
   form.inventory = (product.inventory as SellerInventoryValue) ?? '';
   form.price = product.price != null ? String(product.price) : '';
-  form.currency = product.currency ?? 'ngn';
+  form.currency = savedListingCurrency(product.currency);
   form.currencyPrice =
     product.currencyPrice != null && product.currencyPrice !== ''
       ? String(product.currencyPrice)
@@ -96,6 +98,7 @@ export function mapProductToDownloadableForm(product: Product): DownloadableProd
       ? String(product.discountCode)
       : '';
   form.productStatus = product.productStatus;
+  form.savedVideos = product.videos ?? [];
 
   return form;
 }
@@ -130,12 +133,12 @@ export function mapProductToCustomizableForm(product: Product): CustomizableProd
   form.freeDelivery = Boolean(product.freeDelivery);
   form.handlingFee = getLocalFeeInput(
     product.handlingFee,
-    product.currency || 'ngn',
+    savedListingCurrency(product.currency),
     product.currencyRate,
   );
   form.additionalCost = getLocalFeeInput(
     product.additionalCost,
-    product.currency || 'ngn',
+    savedListingCurrency(product.currency),
     product.currencyRate,
   );
   form.commodityCode = product.commodityCode ?? '';
@@ -146,12 +149,13 @@ export function mapProductToCustomizableForm(product: Product): CustomizableProd
     product.discountCode != null && product.discountCode > 0
       ? String(product.discountCode)
       : '';
-  form.currency = product.currency ?? 'ngn';
+  form.currency = savedListingCurrency(product.currency);
   form.currencyPrice =
     product.currencyPrice != null && product.currencyPrice !== ''
       ? String(product.currencyPrice)
       : '1';
   form.productStatus = product.productStatus;
+  form.savedVideos = product.videos ?? [];
 
   return form;
 }

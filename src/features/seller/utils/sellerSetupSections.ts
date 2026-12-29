@@ -94,13 +94,10 @@ export const SELLER_SETUP_SCREEN_SECTION_COUNT = SELLER_SETUP_SCREEN_SECTIONS.fi
   (section) => !section.optional,
 ).length;
 
+/** Street, city and country, as on the website (lib/sellerAccount.js); the server needs street and city. */
 export function isSellerAddressComplete(profile?: SellerProfile | null): boolean {
   return Boolean(
-    profile?.country?.trim() &&
-      profile?.streetAddress?.trim() &&
-      profile?.city?.trim() &&
-      profile?.state?.trim() &&
-      profile?.ZipCode?.trim(),
+    profile?.country?.trim() && profile?.streetAddress?.trim() && profile?.city?.trim(),
   );
 }
 

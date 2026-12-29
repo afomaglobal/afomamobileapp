@@ -10,6 +10,7 @@ import { wasPasskeyUsed } from '../../../services/storage/passkeyStorage';
 import type { ProviderAccount } from '../types';
 import { isAppleSignInAvailable, pickAppleAccount } from '../utils/appleSignIn';
 import { isGoogleSignInAvailable, pickGoogleAccount } from '../utils/googleSignIn';
+import { NO_PASSKEY_HINT } from '../utils/passkeyProblem';
 import { arePasskeysAvailable } from '../utils/passkeys';
 import { AppleMark } from './AppleMark';
 import { AuthErrorText } from './AuthForm';
@@ -19,8 +20,11 @@ import { PopIn } from './SignInMotion';
 interface ProviderButtonsProps {
   /** Gets the account they picked. The button stays busy until it is done, and shows its error. */
   onAccount: (account: ProviderAccount) => Promise<void>;
-  /** Signs in with a passkey. The same goes for it. Without it (sign-up) there is no such button. */
-  onPasskey?: () => Promise<void>;
+  /**
+   * Signs in with a passkey. The same goes for it, and false (none picked) shows NO_PASSKEY_HINT.
+   * Without it (sign-up) there is no such button.
+   */
+  onPasskey?: () => Promise<boolean | void>;
   /** Between these buttons and the form below. */
   or?: string;
   disabled?: boolean;
@@ -43,6 +47,7 @@ export function ProviderButtons({ onAccount, onPasskey, or = 'or', disabled = fa
   const available = { ...providers, Passkey: hasPasskey };
   const [busy, setBusy] = useState<Way | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
 
   if (!available.Apple && !available.Google && !available.Passkey) {
     return null;
@@ -51,9 +56,12 @@ export function ProviderButtons({ onAccount, onPasskey, or = 'or', disabled = fa
   const pick = async (provider: Way) => {
     setBusy(provider);
     setError(null);
+    setHint(null);
     try {
       if (provider === 'Passkey') {
-        await onPasskey?.();
+        if ((await onPasskey?.()) === false) {
+          setHint(NO_PASSKEY_HINT);
+        }
         return;
       }
       const account = await (provider === 'Apple' ? pickAppleAccount() : pickGoogleAccount());
@@ -100,6 +108,11 @@ export function ProviderButtons({ onAccount, onPasskey, or = 'or', disabled = fa
         {button('Passkey', <Ionicons name="finger-print" size={32} color={colors.primary} />, available.Apple || available.Google)}
       </View>
       <AuthErrorText message={error} />
+      {hint ? (
+        <AppText variant="bodySmall" color="textSecondary" style={styles.hint}>
+          {hint}
+        </AppText>
+      ) : null}
       <View style={styles.or}>
         <View style={styles.line} />
         <AppText variant="bodySmall" color="textSecondary">
@@ -141,6 +154,10 @@ const styles = StyleSheet.create({
   },
   dimmed: {
     opacity: 0.7,
+  },
+  hint: {
+    textAlign: 'center',
+    marginTop: spacing.sm,
   },
   or: {
     flexDirection: 'row',

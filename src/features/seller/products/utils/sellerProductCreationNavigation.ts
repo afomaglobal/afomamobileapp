@@ -3,15 +3,35 @@ import type { SellerNavigation } from '../../../../app/navigation/sellerTypes';
 import type { SellerProfile } from '../../types/sellerProfile';
 import {
   canSellerCreateProducts,
+  getSellerListingBlock,
+  SELLER_LISTING_UNAVAILABLE_MESSAGE,
   SELLER_PRODUCT_CREATION_BLOCKED_MESSAGE,
 } from '../../utils/sellerProductGate';
 import { navigateToSellerSetupHub } from '../../utils/sellerSetupNavigation';
 import { navigateToSellerNewListingCreate } from './sellerProductCreateNavigation';
 
+function alertListingUnavailable(navigation: SellerNavigation, leave: boolean) {
+  Alert.alert('Not Available', SELLER_LISTING_UNAVAILABLE_MESSAGE, [
+    {
+      text: 'OK',
+      onPress: () => {
+        if (leave && navigation.canGoBack()) {
+          navigation.goBack();
+        }
+      },
+    },
+  ]);
+}
+
+/** A listing screen opened by a seller who can't list: setup when that is what's missing. */
 export function navigateToIncompleteSellerSetup(
   navigation: SellerNavigation,
-  _profile?: SellerProfile | null,
+  profile?: SellerProfile | null,
 ) {
+  if (getSellerListingBlock(profile) === 'unavailable') {
+    alertListingUnavailable(navigation, true);
+    return;
+  }
   navigateToSellerSetupHub(navigation);
 }
 
@@ -19,6 +39,10 @@ export function promptIncompleteSellerSetup(
   navigation: SellerNavigation,
   profile?: SellerProfile | null,
 ) {
+  if (getSellerListingBlock(profile) === 'unavailable') {
+    alertListingUnavailable(navigation, false);
+    return;
+  }
   Alert.alert('Complete seller setup', SELLER_PRODUCT_CREATION_BLOCKED_MESSAGE, [
     { text: 'Cancel', style: 'cancel' },
     {

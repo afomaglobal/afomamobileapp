@@ -40,6 +40,8 @@ import {
 } from '../products/utils/standardProductConstants';
 import { canSellerCreateProducts } from '../utils/sellerProductGate';
 import { SHOW_PRODUCT_SHIPPING_SECTION } from '../products/utils/productShippingSection';
+import { ProductRefusedNote } from '../products/components/ProductRefusedNote';
+import { useLeaveWithoutSavingGuard } from '../products/hooks/useLeaveWithoutSavingGuard';
 
 type Props = NativeStackScreenProps<SellerStackParamList, 'SellerStandardProduct'>;
 
@@ -53,6 +55,7 @@ export function SellerStandardProductScreen({ navigation, route }: Props) {
   const canCreate = canSellerCreateProducts(profile);
 
   const wizard = useStandardProductWizard(sellerId, productId);
+  const allowLeave = useLeaveWithoutSavingGuard(navigation, wizard.isDirty);
 
   // Apply the AI listing helper's result when this form is shown (new listing or after Edit with AI).
   useFocusEffect(
@@ -110,6 +113,7 @@ export function SellerStandardProductScreen({ navigation, route }: Props) {
   const handleSubmitForReview = async () => {
     const success = await wizard.submitForReview();
     if (success) {
+      allowLeave();
       navigation.navigate('SellerProducts');
     }
   };
@@ -281,17 +285,17 @@ export function SellerStandardProductScreen({ navigation, route }: Props) {
               error={wizard.fieldErrors.quantity}
             />
 
-            <SelectField tone="surface"
-              label="Currency"
-              value={wizard.values.currency}
-              options={wizard.currencyOptions}
-              onChange={(value) => wizard.updateField('currency', value)}
-              placeholder="Select currency"
-              disabled={wizard.isLoadingCurrencies}
-              modalTitle="Currency"
-              searchable
-              searchPlaceholder="Search currencies"
-            />
+            {/* New listings are priced in NGN; an older one keeps its currency or moves to NGN. */}
+            {wizard.currencyChoices ? (
+              <SelectField tone="surface"
+                label="Currency"
+                value={wizard.values.currency}
+                options={wizard.currencyChoices}
+                onChange={(value) => wizard.updateField('currency', value)}
+                placeholder="Select currency"
+                modalTitle="Currency"
+              />
+            ) : null}
 
             {wizard.values.currency !== 'cad' ? (
               <AppInput tone="surface"
@@ -389,38 +393,38 @@ export function SellerStandardProductScreen({ navigation, route }: Props) {
          return (
            <View style={styles.stepContent}>
              <AppInput tone="surface"
-               label="Commodity code *"
+               label="Commodity code"
                value={wizard.values.commodityCode}
                onChangeText={(text) => wizard.updateField('commodityCode', text)}
                placeholder="Enter HS code"
                error={wizard.fieldErrors.commodityCode}
              />
              <MetaTitleInput
-               label="Meta title *"
+               label="Meta title"
                value={wizard.values.metaTitle}
                onChangeText={(text) => wizard.updateField('metaTitle', text)}
                placeholder="Enter SEO title"
                error={wizard.fieldErrors.metaTitle}
              />
              <MetaKeywordsInput
-               label="Meta keywords *"
+               label="Meta keywords"
                value={wizard.values.metaKeywords}
                onChangeText={(text) => wizard.updateField('metaKeywords', text)}
                placeholder="Enter keywords"
                error={wizard.fieldErrors.metaKeywords}
              />
              <MetaDescriptionInput
-               label="Meta description *"
+               label="Meta description"
                value={wizard.values.metaDesc}
                onChangeText={(text) => wizard.updateField('metaDesc', text)}
                placeholder="Enter SEO description"
                error={wizard.fieldErrors.metaDesc}
              />
              <AppInput tone="surface"
-               label="Discount (%) *"
+               label="Discount (%)"
                value={wizard.values.discountCode}
                onChangeText={(text) => wizard.updateField('discountCode', text)}
-               placeholder="Enter discount percentage"
+               placeholder="Optional, 1 to 100"
                keyboardType="number-pad"
                error={wizard.fieldErrors.discountCode}
              />
@@ -456,10 +460,10 @@ export function SellerStandardProductScreen({ navigation, route }: Props) {
             />
 
             <AppButton
-              label={wizard.isSubmitting ? 'Submitting...' : 'Submit for approval'}
+              label={wizard.isSubmitting ? 'Submitting...' : 'Submit for Approval'}
               onPress={() => void handleSubmitForReview()}
               loading={wizard.isSubmitting}
-              disabled={!wizard.savedProductId || wizard.isSaving || !wizard.canSubmit}
+              disabled={wizard.isSaving || wizard.isSubmitting || !wizard.canSubmit}
               fullWidth
             />
           </View>
@@ -481,6 +485,9 @@ export function SellerStandardProductScreen({ navigation, route }: Props) {
           }
           style={styles.aiButton}
         />
+        {wizard.productStatus === 'Disapproved' ? (
+          <ProductRefusedNote ids={wizard.disapprovalReasons} />
+        ) : null}
         <View style={styles.progressRow}>
           {STANDARD_WIZARD_STEPS.map((step, index) => (
             <View

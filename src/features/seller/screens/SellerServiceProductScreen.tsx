@@ -9,6 +9,7 @@ import type { SellerStackParamList } from '../../../app/navigation/sellerTypes';
 import { useAuth } from '../../auth/hooks/useAuth';
 import { authReturnTo } from '../../auth/utils/authNavigation';
 import { useRequireSeller } from '../hooks/useRequireSeller';
+import { useSellerListingGate } from '../products/hooks/useSellerListingGate';
 import { useServiceProductWizard } from '../../services/hooks/useServiceProductWizard';
 import { ServiceProductForm } from '../../services/components/ServiceProductForm';
 import { consumeAdminProductAiPrefill } from '../../admin/product-management/state/adminProductAiPrefill';
@@ -22,6 +23,7 @@ export function SellerServiceProductScreen({ navigation, route }: Props) {
   const { isAuthorized, sellerId } = useRequireSeller(RETURN_TO);
   const { user } = useAuth();
   const wizard = useServiceProductWizard(sellerId, productId, user?.accessToken);
+  useSellerListingGate(navigation, isAuthorized ? sellerId : undefined, Boolean(productId));
 
   useFocusEffect(
     useCallback(() => {

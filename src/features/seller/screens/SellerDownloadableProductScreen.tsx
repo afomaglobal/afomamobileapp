@@ -193,16 +193,15 @@ export function SellerDownloadableProductScreen({ navigation, route }: Props) {
               error={wizard.fieldErrors.inventory}
               modalTitle="Inventory"
             />
-            <SelectField tone="surface"
-              label="Currency"
-              value={wizard.values.currency}
-              options={wizard.currencyOptions}
-              searchable
-              searchPlaceholder="Search currencies"
-              disabled={wizard.isLoadingCurrencies}
-              modalTitle="Currency"
-              onChange={(value) => wizard.updateField('currency', value)}
-            />
+            {wizard.currencyChoices ? (
+              <SelectField tone="surface"
+                label="Currency"
+                value={wizard.values.currency}
+                options={wizard.currencyChoices}
+                modalTitle="Currency"
+                onChange={(value) => wizard.updateField('currency', value)}
+              />
+            ) : null}
             {wizard.values.currency !== 'cad' ? (
               <AppInput tone="surface"
                 label={`Price in ${wizard.values.currency.toUpperCase()} *`}
@@ -261,21 +260,21 @@ export function SellerDownloadableProductScreen({ navigation, route }: Props) {
         return (
           <View style={styles.stepContent}>
             <MetaTitleInput
-              label="Meta title *"
+              label="Meta title"
               value={wizard.values.metaTitle}
               onChangeText={(text) => wizard.updateField('metaTitle', text)}
               placeholder="Enter SEO title"
               error={wizard.fieldErrors.metaTitle}
             />
             <MetaKeywordsInput
-              label="Meta keywords *"
+              label="Meta keywords"
               value={wizard.values.metaKeywords}
               onChangeText={(text) => wizard.updateField('metaKeywords', text)}
               placeholder="Enter keywords"
               error={wizard.fieldErrors.metaKeywords}
             />
             <MetaDescriptionInput
-              label="Meta description *"
+              label="Meta description"
               value={wizard.values.metaDesc}
               onChangeText={(text) => wizard.updateField('metaDesc', text)}
               placeholder="Enter SEO description"

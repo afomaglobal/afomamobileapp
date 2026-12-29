@@ -12,6 +12,7 @@ import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { useRequireSeller } from '../../hooks/useRequireSeller';
 import { SellerShippingConfigEditor } from '../components/SellerShippingConfigEditor';
 import { useSellerShippingConfig } from '../hooks/useSellerShippingConfig';
+import { useUnsavedChangesGuard } from '../../../services/hooks/useUnsavedChangesGuard';
 
 import { navigateAfterShippingSetupSave } from '../../utils/sellerSetupNavigation';
 import { isSellerSetupFlowComplete } from '../../utils/sellerSetupSections';
@@ -27,6 +28,7 @@ export function SellerShippingConfigScreen({ navigation }: Props) {
     includeProfileSetup: true,
   });
   const { refreshProfile } = shipping;
+  useUnsavedChangesGuard(shipping.hasUnsavedChanges);
   const addressOpened = useRef(false);
   useFocusEffect(
     useCallback(() => {

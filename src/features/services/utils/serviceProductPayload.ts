@@ -9,6 +9,8 @@ export function buildServiceProductPayload(
   sellerId: string,
   currencyRate: number,
   productStatus?: string,
+  /** The saved service's videos: the form doesn't edit them, so an update keeps them. */
+  savedVideos: unknown[] = [],
 ): Record<string, unknown> {
   const shortDesc = values.description.trim().slice(0, 200);
   const payload: Record<string, unknown> = {
@@ -32,7 +34,7 @@ export function buildServiceProductPayload(
         fileName: image.fileName!,
         altText: image.altText?.trim() ?? '',
       })),
-    videos: [],
+    videos: savedVideos,
     seller: sellerId,
     productType: 'Service',
     serviceDetails: {

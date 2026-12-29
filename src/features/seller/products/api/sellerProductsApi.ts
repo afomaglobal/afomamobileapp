@@ -57,7 +57,7 @@ export interface SellerProductWritePayload {
   discountCode?: string;
   seller: string;
   images: ProductImagePayload[];
-  videos: [];
+  videos: Array<{ videoUrl?: string }>;
   productType: 'Standard' | 'Customizable' | 'Downloadable';
   currency: string;
   currencyPrice: number | string;
@@ -211,14 +211,30 @@ export async function updateProductPriceStock(productId: string, change: PriceSt
 
 /** GET /global-attribute/all/{sellerId} */
 export async function getSellerGlobalAttributes(sellerId: string): Promise<string[]> {
-  const response = await apiGet<GlobalAttributesResponse>(
-    `/global-attribute/all/${encodeURIComponent(sellerId)}`,
-    undefined,
-    'Failed to load product attributes',
-  );
+  try {
+    const response = await apiGet<GlobalAttributesResponse>(
+      `/global-attribute/all/${encodeURIComponent(sellerId)}`,
+      undefined,
+      'Failed to load product attributes',
+    );
+    if (!Array.isArray(response?.global)) {
+      throw new Error('No attribute list');
+    }
 
-  const merged = [...(response.global ?? []), ...(response.local ?? [])];
-  return [...new Set(merged)];
+    const merged = [...response.global, ...(response.local ?? [])];
+    return [...new Set(merged)];
+  } catch {
+    // That list fails for a seller who has none of their own: offer AFOMA's (web ProductOptions).
+    const all = await apiGet<Array<{ attributes?: Array<string | null> }>>(
+      '/global-attribute',
+      undefined,
+      'Failed to load product attributes',
+    );
+    const names = (Array.isArray(all) ? all[0]?.attributes ?? [] : []).filter(
+      (name): name is string => typeof name === 'string' && name.trim().length > 0,
+    );
+    return [...new Set(names)];
+  }
 }
 
 /** POST /products/upload-image */

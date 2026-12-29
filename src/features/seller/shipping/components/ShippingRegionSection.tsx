@@ -50,7 +50,15 @@ export function ShippingRegionSection({
 
   const afomaDomesticAllowed =
     scope === 'domestic' ? canEnableDomesticAfomaShipping(countryCode) : true;
-  const sellerDeliveryOn = region.seller_delivery && Boolean(region.seller_delivery_options);
+  // The flag alone is on, as on the website; save asks to finish a setup without options.
+  const sellerDeliveryOn = region.seller_delivery;
+  // International AFOMA Shipping can't be on with the older flat rate or hand delivery (web ShippingMethods).
+  const olderFlatRate = scope === 'international' && (region.flat_rate || region.hand_delivery);
+  const afomaSubtitle = !afomaDomesticAllowed
+    ? 'Not available in your country yet'
+    : olderFlatRate
+      ? 'Not possible with your older flat rate. Set up Seller Delivery to replace it.'
+      : 'Couriers collect the order and deliver it';
 
   const saveSellerDelivery = (options: NonNullable<ShippingRegionFormState['seller_delivery_options']>) => {
     onChange({
@@ -75,9 +83,9 @@ export function ShippingRegionSection({
       <ShippingMethodRow
         icon="car-outline"
         label="AFOMA Shipping"
-        subtitle={afomaDomesticAllowed ? 'Couriers collect the order and deliver it' : 'Not available in your country yet'}
+        subtitle={afomaSubtitle}
         enabled={region.afoma_shipping && afomaDomesticAllowed}
-        disabled={!afomaDomesticAllowed}
+        disabled={!afomaDomesticAllowed || (olderFlatRate && !region.afoma_shipping)}
         onToggle={(enabled) => {
           const change = () =>
             onChange(

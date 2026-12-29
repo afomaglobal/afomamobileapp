@@ -36,6 +36,12 @@ import { buildServiceProductPayload } from '../utils/serviceProductPayload';
 import { createDefaultWeeklyHours } from '../utils/serviceBookingConstants';
 import { normalizeServiceAddOnsFromApi } from '../utils/serviceAddOns';
 import { serviceTypeFormValues } from '../utils/serviceTypeForm';
+import {
+  serviceCategoryFix,
+  serviceFormSnapshot,
+  withServiceAiImages,
+  withServiceAiValues,
+} from '../utils/serviceFormState';
 import type { Product } from '../../../services/types/product';
 import type { AdminProductAiPrefill } from '../../admin/product-management/types/adminProductAiPrefill';
 import {
@@ -94,10 +100,23 @@ export function useServiceProductWizard(
     uploadPendingImages,
     addImageFromPicker,
     removeImage,
+    moveImage,
     updateImageAltText,
     imageUploadSheetProps,
   } = useProductImages();
   const [staffOptions, setStaffOptions] = useState<ServiceStaffMember[]>([]);
+  /** Team members who can't be booked (not active), so not offered. */
+  const [inactiveStaffCount, setInactiveStaffCount] = useState(0);
+  /** The saved service, for what the form doesn't edit (videos) or only shows. */
+  const savedVideosRef = useRef<unknown[]>([]);
+  const savedCategoryIdRef = useRef('');
+  const [disapprovalReasonIds, setDisapprovalReasonIds] = useState<string[]>([]);
+  /** The saved service was in a product category, and its service category was cleared. */
+  const [categoryMoved, setCategoryMoved] = useState(false);
+  /** What the form held when it was last loaded or saved. */
+  const [savedSnapshot, setSavedSnapshot] = useState(() =>
+    serviceFormSnapshot(createEmptyServiceProductForm(), []),
+  );
   const [savedProductId, setSavedProductId] = useState<string | null>(productId ?? null);
   const [productStatus, setProductStatus] = useState<string | undefined>();
   const [isLoadingProduct, setIsLoadingProduct] = useState(Boolean(productId));
@@ -135,17 +154,42 @@ export function useServiceProductWizard(
     setValues((prev) => ({ ...prev, ...patch }));
   }, []);
 
+  const imagesRef = useRef(images);
+  imagesRef.current = images;
+  // Like the web: what AI wrote goes into the form, and its photos are added after the current ones.
   const applyAiPrefill = useCallback(
     (prefill: AdminProductAiPrefill) => {
       if (prefill.serviceValues) {
-        setValues((prev) => ({ ...prev, ...prefill.serviceValues }));
+        const written = prefill.serviceValues;
+        setValues((prev) => withServiceAiValues(prev, written));
       }
       if (prefill.images.length > 0) {
-        setImagesFromEntries(prefill.images);
+        setImagesFromEntries(withServiceAiImages(imagesRef.current, prefill.images));
       }
       setSaveSuccessMessage('AI draft applied. Review and save.');
     },
     [setImagesFromEntries],
+  );
+
+  const isDirty = serviceFormSnapshot(values, images) !== savedSnapshot;
+
+  /** Once the service categories are known: choose the only one, or clear a product category. Not a change of the seller's. */
+  const adoptServiceCategories = useCallback(
+    (categoryIds: string[]) => {
+      const fix = serviceCategoryFix(categoryIds, values.categoryId, savedCategoryIdRef.current);
+      if (!fix) {
+        return;
+      }
+      const next = { ...values, categoryId: fix.categoryId, subCategoryId: '' };
+      if (serviceFormSnapshot(values, images) === savedSnapshot) {
+        setSavedSnapshot(serviceFormSnapshot(next, images));
+      }
+      setValues(next);
+      if (fix.moved) {
+        setCategoryMoved(true);
+      }
+    },
+    [images, savedSnapshot, values],
   );
 
   const patchCurrencyPrice = useCallback(
@@ -177,8 +221,17 @@ export function useServiceProductWizard(
       return;
     }
     void fetchSellerStaffManage(effectiveSellerId, accessToken)
-      .then((res) => setStaffOptions(res.staff ?? []))
-      .catch(() => setStaffOptions([]));
+      .then((res) => {
+        // Only staff who can be booked (web useServiceShop).
+        const staff = res.staff ?? [];
+        const team = staff.filter((member) => member && String(member.active) !== 'false');
+        setStaffOptions(team);
+        setInactiveStaffCount(staff.length - team.length);
+      })
+      .catch(() => {
+        setStaffOptions([]);
+        setInactiveStaffCount(0);
+      });
   }, [accessToken, effectiveSellerId]);
 
   useEffect(() => {
@@ -200,8 +253,14 @@ export function useServiceProductWizard(
           price: product.price,
           currencyRate: product.currencyRate,
         };
+        const productImages = mapImagesFromProduct(product);
+        savedVideosRef.current = Array.isArray(product.videos) ? product.videos : [];
+        savedCategoryIdRef.current = form.categoryId;
+        const reasonIds = (product as { disapprovalReasons?: unknown }).disapprovalReasons;
+        setDisapprovalReasonIds(Array.isArray(reasonIds) ? reasonIds.map(String) : []);
         setValues(form);
-        setImagesFromEntries(mapImagesFromProduct(product));
+        setImagesFromEntries(productImages);
+        setSavedSnapshot(serviceFormSnapshot(form, productImages));
         setProductStatus(product.productStatus);
         setSavedProductId(product._id ?? productId);
         const productSellerId =
@@ -295,6 +354,7 @@ export function useServiceProductWizard(
         effectiveSellerId,
         pricing.currencyRate,
         isEditMode && productStatus === 'Approved' ? productStatus : 'Draft',
+        savedProductId ? savedVideosRef.current : [],
       ) as unknown as SellerProductCreatePayload;
       let product: Product;
       if (savedProductId) {
@@ -307,6 +367,7 @@ export function useServiceProductWizard(
         setSavedProductId(id);
       }
       setProductStatus(product.productStatus);
+      setSavedSnapshot(serviceFormSnapshot(values, uploadedImages));
       setSaveSuccessMessage(isEditMode ? 'Service updated.' : 'Service saved as draft.');
       if (id) {
         invalidateMarketplaceCatalog({ productId: id, productSlug: product.slug });
@@ -331,7 +392,8 @@ export function useServiceProductWizard(
   ]);
 
   const submitForReview = useCallback(async () => {
-    const id = savedProductId ?? (await save());
+    // Always save first, so the latest edits are what gets reviewed.
+    const id = await save();
     if (!id) {
       return false;
     }
@@ -349,7 +411,7 @@ export function useServiceProductWizard(
     } finally {
       setIsSubmitting(false);
     }
-  }, [save, savedProductId]);
+  }, [save]);
 
   return {
     effectiveSellerId,
@@ -373,9 +435,15 @@ export function useServiceProductWizard(
     imageError,
     addImageFromPicker,
     removeImage,
+    moveImage,
     updateImageAltText,
     imageUploadSheetProps,
     staffOptions,
+    inactiveStaffCount,
+    adoptServiceCategories,
+    categoryMoved,
+    disapprovalReasonIds,
+    isDirty,
     currencyOptions,
     currencyRate,
     isLoadingCurrencies,

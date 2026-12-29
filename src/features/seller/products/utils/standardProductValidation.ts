@@ -1,5 +1,6 @@
 import type { StandardProductFormValues, StandardProductImageEntry } from '../types/standardProductForm';
 import type { StandardWizardStepId } from './standardProductConstants';
+import { discountCodeError } from './listingFormRules';
 import { listingImagesError } from './listingImageRules';
 import { SHOW_PRODUCT_SHIPPING_SECTION } from './productShippingSection';
 import { STANDARD_PRODUCT_MIN_IMAGES } from './standardProductConstants';
@@ -49,18 +50,10 @@ function validateShippingExtras(values: StandardProductFormValues): Record<strin
 function validateAdditionalFields(values: StandardProductFormValues): Record<string, string> {
   const errors: Record<string, string> = {};
 
-  for (const field of ['commodityCode', 'metaTitle', 'metaKeywords', 'metaDesc'] as const) {
-    const fieldError = required(values[field]);
-    if (fieldError) {
-      errors[field] = fieldError;
-    }
-  }
-
-  const discount = values.discountCode.trim();
-  if (!discount) {
-    errors.discountCode = 'Required';
-  } else if (!NUMERIC_PATTERN.test(discount) || Number(discount) <= 0) {
-    errors.discountCode = 'Enter a percentage greater than 0';
+  // Customs code, search fields and discount are optional (web lib/productForm.js).
+  const discountError = discountCodeError(values.discountCode);
+  if (discountError) {
+    errors.discountCode = discountError;
   }
 
   return errors;

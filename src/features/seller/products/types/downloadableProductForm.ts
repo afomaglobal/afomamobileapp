@@ -16,6 +16,8 @@ export interface DownloadableProductFormValues {
   metaDesc: string;
   discountCode: string;
   productStatus?: string;
+  /** The saved listing's videos, sent back as they are. */
+  savedVideos?: Array<{ videoUrl?: string }>;
 }
 
 export interface DownloadableFileEntry {

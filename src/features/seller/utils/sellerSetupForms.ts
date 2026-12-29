@@ -104,10 +104,20 @@ export function sellerDetailsFormFromProfile(profile?: SellerProfile | null): Se
   };
 }
 
+/** Shops are in Nigeria for now: the server refuses another country (web locks it too). */
+export const SHOP_COUNTRY = { country: 'Nigeria', countryCode: 'NG' } as const;
+export const SHOP_COUNTRY_OPTIONS = [{ label: SHOP_COUNTRY.country, value: SHOP_COUNTRY.country }];
+
+const isShopCountry = (country?: string, countryCode?: string) =>
+  countryCode?.trim().toUpperCase() === SHOP_COUNTRY.countryCode ||
+  country?.trim().toLowerCase() === SHOP_COUNTRY.country.toLowerCase();
+
 export function sellerAddressFormFromProfile(profile?: SellerProfile | null): SellerAddressFormValues {
-  const selection = createCountryStateSelection(profile?.country ?? '', profile?.state ?? '', {
-    countryCode: profile?.countryCode,
-    stateCode: profile?.stateCode,
+  // Another country's state doesn't fit Nigeria, so it is chosen again.
+  const inShopCountry = isShopCountry(profile?.country, profile?.countryCode);
+  const selection = createCountryStateSelection(SHOP_COUNTRY.country, inShopCountry ? profile?.state ?? '' : '', {
+    countryCode: SHOP_COUNTRY.countryCode,
+    stateCode: inShopCountry ? profile?.stateCode : undefined,
   });
 
   return {
@@ -203,19 +213,24 @@ export function validateSellerDetailsForm(
   return errors;
 }
 
+/** Bank numbers are often pasted in groups: "0123 4567 89". */
+const noSpaces = (value: string) => value.replace(/\s/g, '');
+
 export function validatePaymentInfoForm(
   values: PaymentInfoFormValues,
 ): Partial<Record<keyof PaymentInfoFormValues, string>> {
   const errors: Partial<Record<keyof PaymentInfoFormValues, string>> = {};
-  // Bank details are optional; only check the format of what was entered.
-  if (values.accountNumber.trim() && !NUMBERS_PATTERN.test(values.accountNumber.trim())) {
-    errors.accountNumber = 'Numbers only';
+  // AFOMA pays by hand to this account, so it needs all three (web: BankDetailsEditor). SWIFT and IBAN are optional.
+  const accountNumber = noSpaces(values.accountNumber);
+  if (!values.accountHolderName.trim()) errors.accountHolderName = "Enter the account holder's name";
+  if (!accountNumber) errors.accountNumber = 'Enter the account number';
+  else if (!NUMBERS_PATTERN.test(accountNumber)) errors.accountNumber = 'Use numbers only';
+  if (!values.bankName.trim()) errors.bankName = 'Enter the bank name';
+  if (noSpaces(values.swiftCode) && !ALPHANUMERIC_PATTERN.test(noSpaces(values.swiftCode))) {
+    errors.swiftCode = 'Use letters and numbers only';
   }
-  if (values.swiftCode && !ALPHANUMERIC_PATTERN.test(values.swiftCode.trim())) {
-    errors.swiftCode = 'Alphanumeric only';
-  }
-  if (values.ibanNumber && !ALPHANUMERIC_PATTERN.test(values.ibanNumber.trim())) {
-    errors.ibanNumber = 'Alphanumeric only';
+  if (noSpaces(values.ibanNumber) && !ALPHANUMERIC_PATTERN.test(noSpaces(values.ibanNumber))) {
+    errors.ibanNumber = 'Use letters and numbers only';
   }
   return errors;
 }
@@ -279,8 +294,8 @@ export function buildSellerAddressPayload(values: SellerAddressFormValues) {
   const selection = sellerAddressSelectionFromForm(values);
 
   return {
-    country: selection.country.trim(),
-    countryCode: selection.countryCode.trim() || undefined,
+    country: SHOP_COUNTRY.country,
+    countryCode: SHOP_COUNTRY.countryCode,
     state: selection.state.trim(),
     stateCode: selection.stateCode.trim() || undefined,
     streetAddress: values.streetAddress.trim(),
@@ -295,10 +310,10 @@ export function buildPaymentInfoPayload(values: PaymentInfoFormValues, profile?:
     paymentInfo: [
       {
         accountHolderName: values.accountHolderName.trim(),
-        accountNumber: values.accountNumber.trim(),
-        swiftCode: values.swiftCode.trim() || undefined,
+        accountNumber: noSpaces(values.accountNumber),
+        swiftCode: noSpaces(values.swiftCode) || undefined,
         bankName: values.bankName.trim() || undefined,
-        ibanNumber: values.ibanNumber.trim() || undefined,
+        ibanNumber: noSpaces(values.ibanNumber) || undefined,
         productStatus: profile?.status,
       },
     ],

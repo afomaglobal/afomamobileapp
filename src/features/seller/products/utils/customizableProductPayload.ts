@@ -2,6 +2,7 @@ import type { CustomizableProductWritePayload } from '../api/sellerProductsApi';
 import type { CustomizableProductFormValues } from '../types/customizableProductForm';
 import type { StandardProductImageEntry } from '../types/standardProductForm';
 import { cleanPriceInput } from './listingPrice';
+import { normalizeDiscountCode } from './listingFormRules';
 import { savedProductShipping, SHOW_PRODUCT_SHIPPING_SECTION } from './productShippingSection';
 
 export function buildCustomizableProductPayload(
@@ -27,11 +28,8 @@ export function buildCustomizableProductPayload(
     additionalCost = '';
   }
 
-  const discountValue = parseFloat(values.discountCode);
-  const discountCode =
-    values.discountCode.trim() && Number.isFinite(discountValue) && discountValue > 0
-      ? values.discountCode
-      : '';
+  // '' takes a saved discount off.
+  const discountCode = normalizeDiscountCode(values.discountCode);
 
   const payload: CustomizableProductWritePayload = {
     productName: values.productName.trim(),
@@ -44,10 +42,10 @@ export function buildCustomizableProductPayload(
     width: values.width.trim(),
     height: values.height.trim(),
     dispatchDays: values.dispatchDays.trim(),
-    commodityCode: values.commodityCode.trim() || undefined,
-    metaTitle: values.metaTitle.trim() || undefined,
-    metaKeywords: values.metaKeywords.trim() || undefined,
-    metaDesc: values.metaDesc.trim() || undefined,
+    commodityCode: values.commodityCode.trim(),
+    metaTitle: values.metaTitle.trim(),
+    metaKeywords: values.metaKeywords.trim(),
+    metaDesc: values.metaDesc.trim(),
     discountCode,
     seller: sellerId,
     images: images
@@ -57,7 +55,8 @@ export function buildCustomizableProductPayload(
         fileName: image.fileName!,
         altText: image.altText.trim(),
       })),
-    videos: [],
+    // A new listing has none; a saved one keeps its own.
+    videos: values.savedVideos ?? [],
     productType: 'Customizable',
     ...(SHOW_PRODUCT_SHIPPING_SECTION
       ? {

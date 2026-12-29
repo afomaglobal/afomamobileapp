@@ -4,10 +4,7 @@ import {
   fetchServiceVerticals,
 } from '../../../services/api/servicesApi';
 import type { Category } from '../../../../services/types/category';
-import { createEmptyCustomizableProductForm } from '../../../seller/products/types/customizableProductForm';
-import { createEmptyDownloadableProductForm } from '../../../seller/products/types/downloadableProductForm';
-import { createEmptyServiceProductForm } from '../../../services/types/serviceProductForm';
-import { createEmptyStandardProductForm } from '../../../seller/products/types/standardProductForm';
+import { serviceAiValues } from '../../../services/utils/serviceFormState';
 import type {
   AdminProductAiListingResponse,
   AdminProductAiListingType,
@@ -167,7 +164,6 @@ export async function buildAdminProductAiPrefill(
       categoryHint: data.category,
       subcategoryHint: data.subcategory,
       standardValues: {
-        ...createEmptyStandardProductForm(),
         ...shared,
         inventory: 'InStock',
       },
@@ -182,7 +178,6 @@ export async function buildAdminProductAiPrefill(
       categoryHint: data.category,
       subcategoryHint: data.subcategory,
       downloadableValues: {
-        ...createEmptyDownloadableProductForm(),
         ...shared,
         inventory: 'InStock',
       },
@@ -190,34 +185,25 @@ export async function buildAdminProductAiPrefill(
   }
 
   if (productType === 'Service') {
-    const priceType =
-      data.suggestedPriceType === 'from' ||
-      data.suggestedPriceType === 'custom_quote' ||
-      data.suggestedPriceType === 'fixed'
-        ? data.suggestedPriceType
-        : 'fixed';
-    const serviceLocation =
-      data.suggestedServiceLocation === 'mobile' ||
-      data.suggestedServiceLocation === 'both' ||
-      data.suggestedServiceLocation === 'at_salon'
-        ? data.suggestedServiceLocation
-        : 'at_salon';
-
+    // Only what AI wrote: the service form merges it into what the seller already has.
     return {
       productType,
       sellerId,
       images,
       categoryHint: data.category,
       subcategoryHint: data.subcategory,
-      serviceValues: {
-        ...createEmptyServiceProductForm(),
-        ...shared,
-        durationMinutes: String(
-          Math.max(15, Number(data.suggestedDurationMinutes) || 60),
-        ),
-        priceType,
-        serviceLocation,
-      },
+      serviceValues: serviceAiValues({
+        productName: shared.productName,
+        description: shared.description,
+        metaTitle: shared.metaTitle,
+        metaKeywords: shared.metaKeywords,
+        metaDesc: shared.metaDesc,
+        categoryId,
+        subCategoryId,
+        suggestedDurationMinutes: data.suggestedDurationMinutes,
+        suggestedPriceType: data.suggestedPriceType,
+        suggestedServiceLocation: data.suggestedServiceLocation,
+      }),
     };
   }
 
@@ -228,7 +214,6 @@ export async function buildAdminProductAiPrefill(
     categoryHint: data.category,
     subcategoryHint: data.subcategory,
     customizableValues: {
-      ...createEmptyCustomizableProductForm(),
       ...shared,
     },
   };

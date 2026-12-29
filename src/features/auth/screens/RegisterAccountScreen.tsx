@@ -193,7 +193,6 @@ export function RegisterAccountScreen({ navigation, route }: Props) {
           email: values.email.trim().toLowerCase(),
           country: values.country,
           userRole: 'seller',
-          status: 'Approved',
           countryCode: values.countryCode,
           ...(values.affiliateCode.trim() ? { affiliateCode: values.affiliateCode.trim() } : {}),
           ...(values.state.trim() ? { state: values.state.trim() } : {}),

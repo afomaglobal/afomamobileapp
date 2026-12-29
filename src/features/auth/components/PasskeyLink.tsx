@@ -5,14 +5,23 @@ import { AppText } from '../../../components/ui/AppText';
 import { spacing } from '../../../design-system';
 import { getErrorMessage } from '../../../services/api/errors';
 import { wasPasskeyUsed } from '../../../services/storage/passkeyStorage';
+import { NO_PASSKEY_HINT } from '../utils/passkeyProblem';
 import { arePasskeysAvailable } from '../utils/passkeys';
 import { AuthErrorText } from './AuthForm';
 
 /** A quiet line for someone whose passkey was never used on this phone; after that ProviderButtons has a button. */
-export function PasskeyLink({ onPasskey, disabled = false }: { onPasskey: () => Promise<void>; disabled?: boolean }) {
+export function PasskeyLink({
+  onPasskey,
+  disabled = false,
+}: {
+  /** False when none was picked: shows NO_PASSKEY_HINT. */
+  onPasskey: () => Promise<boolean | void>;
+  disabled?: boolean;
+}) {
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [hint, setHint] = useState<string | null>(null);
 
   useEffect(() => {
     if (arePasskeysAvailable()) {
@@ -27,8 +36,11 @@ export function PasskeyLink({ onPasskey, disabled = false }: { onPasskey: () => 
   const pick = async () => {
     setBusy(true);
     setError(null);
+    setHint(null);
     try {
-      await onPasskey();
+      if ((await onPasskey()) === false) {
+        setHint(NO_PASSKEY_HINT);
+      }
     } catch (err) {
       setError(getErrorMessage(err, "Your passkey didn't work. Please try again."));
     } finally {
@@ -53,6 +65,11 @@ export function PasskeyLink({ onPasskey, disabled = false }: { onPasskey: () => 
         </AppText>
       </Pressable>
       <AuthErrorText message={error} />
+      {hint ? (
+        <AppText variant="bodySmall" color="textSecondary" style={styles.text}>
+          {hint}
+        </AppText>
+      ) : null}
     </View>
   );
 }

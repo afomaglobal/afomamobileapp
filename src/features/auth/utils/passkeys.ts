@@ -3,7 +3,7 @@ import { Platform } from 'react-native';
 
 import { rememberPasskey } from '../../../services/storage/passkeyStorage';
 import { askToAdd, askToSignIn, saveAnswer, type Passkey } from '../api/passkeyApi';
-import { passkeyProblem } from './passkeyProblem';
+import { PASSKEY_KNOWN_TEXT, passkeyProblem } from './passkeyProblem';
 
 type Native = typeof import('react-native-passkeys');
 type CreateOptions = Parameters<Native['create']>[0];
@@ -30,7 +30,10 @@ const warn = (error: unknown) => {
   }
 };
 
-/** Asks for the fingerprint, face or PIN. Answers what the server checks, or null when they closed the sheet. */
+/**
+ * Asks for the fingerprint, face or PIN. Answers what the server checks, or null when they closed the sheet or
+ * have none on this phone: both get NO_PASSKEY_HINT, as on the web.
+ */
 export async function pickPasskey(): Promise<{ response: AuthenticationResponseJSON; token: string } | null> {
   const { options, token } = await askToSignIn<GetOptions>();
   // Loaded here because the package throws on import when its native part is missing.
@@ -45,14 +48,14 @@ export async function pickPasskey(): Promise<{ response: AuthenticationResponseJ
     }
     if (problem === 'none') {
       await rememberPasskey(false);
-      throw new Error('No passkey on this phone yet. Sign in another way, then add one in your account.');
+      return null;
     }
     warn(error);
     throw new Error("Your passkey didn't work. Please try again, or sign in with your email.");
   }
 }
 
-const deviceName = () => (Platform.OS === 'ios' ? 'iPhone' : 'Android device');
+const deviceName = () => (Platform.OS === 'ios' ? (Platform.isPad ? 'iPad' : 'iPhone') : 'Android device');
 
 /**
  * Adds one to the signed-in account, with the code we emailed. Answers all of them, or null when they closed the
@@ -71,7 +74,7 @@ export async function addPasskey(otp: string, otpToken: string): Promise<Passkey
     }
     if (problem === 'known') {
       await rememberPasskey(true);
-      throw new Error('This phone already has a passkey for your account.');
+      throw new Error(PASSKEY_KNOWN_TEXT);
     }
     warn(error);
     throw new Error("We couldn't add a passkey. Check that this phone has a screen lock, then try again.");
@@ -79,7 +82,16 @@ export async function addPasskey(otp: string, otpToken: string): Promise<Passkey
   if (!response) {
     return null;
   }
-  const saved = await saveAnswer(response, token, deviceName());
+  let saved: Passkey[];
+  try {
+    saved = await saveAnswer(response, token, deviceName());
+  } catch (error) {
+    if (passkeyProblem(error) !== 'known') {
+      throw error;
+    }
+    await rememberPasskey(true);
+    throw new Error(PASSKEY_KNOWN_TEXT);
+  }
   await rememberPasskey(true);
   return saved;
 }

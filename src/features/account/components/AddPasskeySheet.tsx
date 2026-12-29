@@ -22,23 +22,32 @@ export function AddPasskeySheet({ onClose, onAdded }: { onClose: () => void; onA
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [wrongCode, setWrongCode] = useState(false);
+  /** Not a problem: a new code was sent, or the phone's sheet was closed. */
+  const [notice, setNotice] = useState<string | null>(null);
   const { secondsRemaining, canResend, restartCooldown } = useOtpResendCooldown(Boolean(sentTo));
   const open = useRef(true);
 
-  const send = useCallback(async () => {
+  /** True when a code was sent. */
+  const send = useCallback(async (again = false) => {
     setSending(true);
     setError(null);
+    setNotice(null);
     try {
       const answer = await sendPasskeyCode();
       if (open.current) {
         setSentTo(answer);
         setCode('');
         setWrongCode(false);
+        if (again) {
+          setNotice('We sent you a new code.');
+        }
       }
+      return open.current;
     } catch (problem) {
       if (open.current) {
         setError(getErrorMessage(problem));
       }
+      return false;
     } finally {
       if (open.current) {
         setSending(false);
@@ -59,6 +68,7 @@ export function AddPasskeySheet({ onClose, onAdded }: { onClose: () => void; onA
     }
     setAdding(true);
     setError(null);
+    setNotice(null);
     setWrongCode(false);
     try {
       const passkeys = await addPasskey(otp, sentTo.otpToken);
@@ -66,7 +76,7 @@ export function AddPasskeySheet({ onClose, onAdded }: { onClose: () => void; onA
         onAdded(passkeys);
         return;
       }
-      setError('No passkey was added. Press Add Passkey to try again.');
+      setNotice('No passkey was added. Press Add Passkey to try again.');
     } catch (problem) {
       setError(getErrorMessage(problem));
       if (isWrongCode(problem)) {
@@ -76,9 +86,10 @@ export function AddPasskeySheet({ onClose, onAdded }: { onClose: () => void; onA
     }
     setAdding(false);
   };
-  const resend = () => {
-    restartCooldown();
-    void send();
+  const resend = async () => {
+    if (await send(true)) {
+      restartCooldown();
+    }
   };
   const close = () => {
     if (!adding) {
@@ -132,9 +143,14 @@ export function AddPasskeySheet({ onClose, onAdded }: { onClose: () => void; onA
           />
         ) : null}
         <AuthErrorText message={error} />
+        {notice ? (
+          <AppText variant="bodySmall" color="textSecondary" style={styles.notice} accessibilityLiveRegion="polite">
+            {notice}
+          </AppText>
+        ) : null}
         {sentTo ? (
           canResend ? (
-            <OrderButton label="Send a New Code" loading={sending} disabled={adding} onPress={resend} />
+            <OrderButton label="Send a New Code" loading={sending} disabled={adding} onPress={() => void resend()} />
           ) : (
             <AppText variant="bodySmall">
               Didn&apos;t get it? Check your spam folder. You can ask for a new code in {secondsRemaining}s.
@@ -149,4 +165,5 @@ export function AddPasskeySheet({ onClose, onAdded }: { onClose: () => void; onA
 const styles = StyleSheet.create({
   body: { gap: spacing.md, paddingBottom: spacing.md },
   footer: { paddingTop: spacing.sm },
+  notice: { textAlign: 'center' },
 });

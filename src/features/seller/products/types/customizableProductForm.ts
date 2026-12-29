@@ -24,6 +24,8 @@ export interface CustomizableProductFormValues {
   currency: string;
   currencyPrice: string;
   productStatus?: string;
+  /** The saved listing's videos, sent back as they are. */
+  savedVideos?: Array<{ videoUrl?: string }>;
 }
 
 export function createEmptyCustomizableProductForm(): CustomizableProductFormValues {

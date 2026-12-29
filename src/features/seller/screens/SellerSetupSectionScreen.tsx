@@ -1,6 +1,6 @@
 import { PhoneField } from '../../../components/forms/PhoneField';
 import { AddressAutocompleteInput } from '../../../components/forms/AddressAutocompleteInput';
-import { setAddressField, setAddressRegion } from '../../../utils/geoFields';
+import { missesHouseNumber, setAddressField, setAddressRegion } from '../../../utils/geoFields';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -50,6 +50,7 @@ import {
 import {
   getSectionTitle,
   sellerAddressSelectionFromForm,
+  SHOP_COUNTRY_OPTIONS,
   validateBasicInfoForm,
   validateCurrencyForm,
   validatePaymentInfoForm,
@@ -153,7 +154,27 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
     );
   }
 
-  if (section === 'paymentInfo' && !paidByHand) {
+  if (section === 'paymentInfo' && paidByHand.byHand === undefined) {
+    return (
+      <View style={[styles.centeredState, { paddingBottom: insets.bottom }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
+
+  if (section === 'paymentInfo' && paidByHand.byHand === null) {
+    return (
+      <View style={[styles.centeredState, { paddingBottom: insets.bottom }]}>
+        <ErrorState
+          message={paidByHand.error ?? "We couldn't load your payout details."}
+          actionLabel="Retry"
+          onAction={paidByHand.retry}
+        />
+      </View>
+    );
+  }
+
+  if (section === 'paymentInfo' && !paidByHand.byHand) {
     return (
       <ScrollView contentContainerStyle={styles.content}>
         <PayoutAccountCard />
@@ -332,6 +353,7 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
             <CountryStateFields
               tone={SELLER_SETUP_FIELD_TONE}
               value={sellerAddressSelectionFromForm(form)}
+              countryOptions={SHOP_COUNTRY_OPTIONS}
               onChange={handleAddressRegionChange}
               countryError={fieldErrors.country}
               stateError={fieldErrors.state}
@@ -347,6 +369,11 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
               onFocus={onFieldFocus}
               error={fieldErrors.streetAddress}
             />
+            {missesHouseNumber(form.streetAddress) ? (
+              <AppText variant="caption" color="textSecondary">
+                Add your house or shop number so the courier can find you.
+              </AppText>
+            ) : null}
             <AppInput
               tone={SELLER_SETUP_FIELD_TONE}
               label="City *"
@@ -443,9 +470,9 @@ export function SellerSetupSectionScreen({ route, navigation }: Props) {
             <AppText variant="caption" color="textSecondary" style={styles.sectionCopy}>
               Payouts are sent to this bank account after orders are completed.
             </AppText>
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Account holder name" value={form.accountHolderName} onChangeText={(v) => updateField('accountHolderName', v)} onFocus={onFieldFocus} error={fieldErrors.accountHolderName} autoCapitalize="words" />
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Account number" value={form.accountNumber} onChangeText={(v) => updateField('accountNumber', v)} onFocus={onFieldFocus} error={fieldErrors.accountNumber} keyboardType="number-pad" />
-            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Bank name" value={form.bankName} onChangeText={(v) => updateField('bankName', v)} onFocus={onFieldFocus} />
+            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Account holder name *" value={form.accountHolderName} onChangeText={(v) => updateField('accountHolderName', v)} onFocus={onFieldFocus} error={fieldErrors.accountHolderName} autoCapitalize="words" />
+            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Account number *" value={form.accountNumber} onChangeText={(v) => updateField('accountNumber', v)} onFocus={onFieldFocus} error={fieldErrors.accountNumber} keyboardType="number-pad" />
+            <AppInput tone={SELLER_SETUP_FIELD_TONE} label="Bank name *" value={form.bankName} onChangeText={(v) => updateField('bankName', v)} onFocus={onFieldFocus} error={fieldErrors.bankName} />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="SWIFT code" value={form.swiftCode} onChangeText={(v) => updateField('swiftCode', v)} onFocus={onFieldFocus} error={fieldErrors.swiftCode} autoCapitalize="characters" />
             <AppInput tone={SELLER_SETUP_FIELD_TONE} label="IBAN" value={form.ibanNumber} onChangeText={(v) => updateField('ibanNumber', v)} onFocus={onFieldFocus} error={fieldErrors.ibanNumber} autoCapitalize="characters" />
           </>

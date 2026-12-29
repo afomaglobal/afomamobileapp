@@ -35,6 +35,7 @@ export function navigateToEditProduct(navigation: SellerNavigation, product: Pro
 export function navigateToCustomizableVariations(
   navigation: SellerNavigation,
   productId: string,
+  clearPrices?: boolean,
 ) {
-  navigation.navigate('SellerProductVariations', { productId });
+  navigation.navigate('SellerProductVariations', clearPrices ? { productId, clearPrices } : { productId });
 }

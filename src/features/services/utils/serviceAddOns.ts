@@ -154,6 +154,43 @@ export function normalizeServiceAddOnsFromApi(addOns: unknown): ServiceAddOnDraf
   }));
 }
 
+const AMOUNT_PATTERN = /^\d+(\.\d+)?$/;
+const WHOLE_PATTERN = /^\d+$/;
+
+/** What is wrong with one add-on (web `addOnErrors`): a name; a price and minutes only if typed. */
+export function serviceAddOnErrors(addOn: ServiceAddOnDraft): Partial<Record<'name' | 'price' | 'extraMinutes', string>> {
+  const errors: Partial<Record<'name' | 'price' | 'extraMinutes', string>> = {};
+  const price = String(addOn.price ?? '').trim();
+  const minutes = String(addOn.extraMinutes ?? '').trim();
+  if (!String(addOn.name ?? '').trim()) {
+    errors.name = 'Fill this in';
+  }
+  if (price && Number(price) !== 0) {
+    if (!AMOUNT_PATTERN.test(price)) {
+      errors.price = 'Use numbers only';
+    } else if (!(parseFloat(price) > 0)) {
+      errors.price = 'Must be more than 0';
+    }
+  }
+  if (minutes && !WHOLE_PATTERN.test(minutes)) {
+    errors.extraMinutes = 'Use whole numbers only';
+  }
+  return errors;
+}
+
+/** Field errors for every add-on, keyed `addOn.<index>.<field>`. */
+export function serviceAddOnsErrors(addOns: ServiceAddOnDraft[]): Record<string, string> {
+  const errors: Record<string, string> = {};
+  (addOns || []).forEach((addOn, index) => {
+    for (const [field, message] of Object.entries(serviceAddOnErrors(addOn))) {
+      if (message) {
+        errors[`addOn.${index}.${field}`] = message;
+      }
+    }
+  });
+  return errors;
+}
+
 export function serializeServiceAddOnsForApi(addOns: ServiceAddOnDraft[]) {
   return (addOns || [])
     .filter((a) => String(a.name || '').trim())

@@ -1,6 +1,7 @@
 import type { StandardProductImageEntry } from '../../seller/products/types/standardProductForm';
 import type { ServiceProductFormValues } from '../types/serviceProductForm';
 import { sessionsError } from './serviceTypeForm';
+import { serviceAddOnsErrors } from './serviceAddOns';
 import { SERVICE_MIN_IMAGES, type ServiceWizardStepId } from './serviceProductConstants';
 
 const INTEGER_PATTERN = /^[0-9]+$/;
@@ -58,12 +59,15 @@ export function validateServiceProductStep(
         // The hours come from a list, so there is nothing to check.
       } else if (!duration) {
         errors.durationMinutes = 'Required';
-      } else if (!INTEGER_PATTERN.test(duration) || Number(duration) <= 0) {
-        errors.durationMinutes = 'Enter a valid duration in minutes';
+      } else if (!INTEGER_PATTERN.test(duration)) {
+        errors.durationMinutes = 'Use whole numbers only';
+      } else if (Number(duration) < 15) {
+        errors.durationMinutes = 'At least 15 minutes';
       }
       if (!values.serviceLocation) {
         errors.serviceLocation = 'Required';
       }
+      Object.assign(errors, serviceAddOnsErrors(values.serviceAddOns));
       break;
     }
     case 'pricing': {
@@ -95,15 +99,7 @@ export function validateServiceProductStep(
           errors[values.currency === 'cad' ? 'price' : 'currencyPrice'] = message;
         }
       }
-      if (!values.metaTitle.trim()) {
-        errors.metaTitle = 'Required';
-      }
-      if (!values.metaKeywords.trim()) {
-        errors.metaKeywords = 'Required';
-      }
-      if (!values.metaDesc.trim()) {
-        errors.metaDesc = 'Required';
-      }
+      // Search fields are optional: the name and short description stand in (see the payload).
       break;
     }
     case 'review':

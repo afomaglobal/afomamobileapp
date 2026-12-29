@@ -41,7 +41,6 @@ export interface RegisterSellerPayload {
   ZipCode?: string;
   streetAddress?: string;
   userRole: 'seller';
-  status: 'Approved';
   countryCode: string;
   stateCode?: string;
   /** The affiliate who invited them. */
