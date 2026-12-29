@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   deleteNotificationById,
   getNotificationsByUserId,
+  markAllNotificationsRead,
   markNotificationRead,
 } from '../../../services/api/notificationsApi';
 import {
@@ -28,6 +29,7 @@ interface UseBellNotificationsResult {
   error: string | null;
   refresh: () => Promise<void>;
   markAsRead: (notificationId: string, opened?: boolean) => Promise<void>;
+  markAllAsRead: () => Promise<void>;
   removeNotification: (notificationId: string) => Promise<void>;
 }
 
@@ -136,6 +138,24 @@ export function useBellNotifications({
     [refresh, userId],
   );
 
+  const markAllAsRead = useCallback(async () => {
+    if (!userId) {
+      return;
+    }
+    const shown = notificationsRef.current;
+    const next = shown.map((notification) => ({ ...notification, isRead: true }));
+    setNotifications(next);
+    setBellNotificationsCache(userId, next);
+    notifyBellNotificationsRefresh('cache');
+
+    try {
+      await markAllNotificationsRead(userId, shown[0]?.createdAt); // newest first
+    } catch (caught) {
+      await refresh();
+      setError(getErrorMessage(caught, 'Failed to mark notifications as read'));
+    }
+  }, [refresh, userId]);
+
   const removeNotification = useCallback(
     async (notificationId: string) => {
       setNotifications((current) => {
@@ -172,6 +192,7 @@ export function useBellNotifications({
     error,
     refresh,
     markAsRead,
+    markAllAsRead,
     removeNotification,
   };
 }

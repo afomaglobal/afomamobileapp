@@ -11,7 +11,7 @@ import {
   buildSelectedVariationsForCart,
   type SelectedAttributes,
 } from '../../products/utils/productVariations';
-import type { BellNotification, BellNotificationCoupon } from '../types';
+import type { BellNotification } from '../types';
 
 function resolveCoupon(notification: BellNotification): AppliedCoupon | null {
   const coupon = notification.couponId;
@@ -40,11 +40,6 @@ function resolveSelectedAttributes(notification: BellNotification): SelectedAttr
   return Object.fromEntries(
     Object.entries(selected).filter(([, value]) => typeof value === 'string' && value.trim()),
   ) as SelectedAttributes;
-}
-
-/** Alerts for sellers about interested buyers; they lead to the seller's Offers screen. */
-export function isSellerAlert(notification: BellNotification): boolean {
-  return notification.type === 'wishlist_saved' || notification.type === 'cart_waiting';
 }
 
 /** Returns the product when it can't be added yet: options or a time are chosen on its own page. */
@@ -97,32 +92,4 @@ export async function addNotificationOfferToCart(
     await saveAppliedCoupon(userId, coupon);
   }
   return toChoose;
-}
-
-export function getNotificationOfferLabel(notification: BellNotification): string {
-  if (notification.product?.offerDetails?.trim()) {
-    return notification.product.offerDetails.trim();
-  }
-
-  const coupon = notification.couponId;
-  if (coupon && typeof coupon !== 'string' && coupon.couponCode) {
-    const couponType = coupon.couponType === 'percentage' ? '%' : '';
-    return `Flat ${coupon.discountAmount ?? ''}${couponType} - use code ${coupon.couponCode}`;
-  }
-
-  return 'Special offer available';
-}
-
-export function getNotificationTitle(notification: BellNotification): string {
-  if (notification.product?.name?.trim()) {
-    return notification.product.name.trim();
-  }
-
-  return 'Special Deal - Applicable on All Products';
-}
-
-export function isPopulatedCoupon(
-  coupon: BellNotification['couponId'],
-): coupon is BellNotificationCoupon {
-  return Boolean(coupon && typeof coupon === 'object');
 }

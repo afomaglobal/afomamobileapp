@@ -5,12 +5,12 @@ import { getProductById } from '../../../services/api/productsApi';
 import { navigateToCatalogListing } from '../../services/utils/serviceDetailNavigation';
 import type { BellNotification } from '../types';
 
-/** "A shop you follow added…": opens the listing, or the shop when there are several. */
-export async function openNewListings(
+/** Opens the listing it is about, or the shop when there are several. */
+export async function openListings(
   navigation: NativeStackNavigationProp<ShoppingStackParamList, 'BellNotifications'>,
   notification: BellNotification,
 ): Promise<void> {
-  const ids = notification.productIds ?? [];
+  const ids = notification.productIds ?? (notification.product?.id ? [notification.product.id] : []);
   if (ids.length === 1) {
     navigateToCatalogListing(navigation, await getProductById(ids[0]));
     return;

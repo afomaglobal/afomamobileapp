@@ -57,7 +57,7 @@ const {
   navigateToBellNotificationsFromPush,
   navigateToNewListingsFromPush,
 } = require('../../services/push/pushNavigation');
-const { openNewListings } = require('../notifications/utils/openNewListings');
+const { openListings } = require('../notifications/utils/openNewListings');
 const { isPublicCatalogGetPath } = require('../../services/api/publicCatalogPaths');
 
 const row = (id: string): Row => ({ isOpen: true, shop: { _id: id } });
@@ -239,7 +239,7 @@ describe('tapping a push alert', () => {
 
 describe('opening an alert from the bell', () => {
   const open = (notification: object) =>
-    openNewListings({ navigate: (...args: unknown[]) => visits.push(args) }, { _id: 'n', ...notification });
+    openListings({ navigate: (...args: unknown[]) => visits.push(args) }, { _id: 'n', ...notification });
 
   it('opens the product', async () => {
     products.p1 = { _id: 'p1', slug: 'mug', productType: 'Standard' };

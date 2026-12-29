@@ -33,6 +33,16 @@ export async function markNotificationRead(
   );
 }
 
+/** PUT /notifications/read-all?userId= — `before`: the newest one on the screen, so one that arrived since stays unread. */
+export async function markAllNotificationsRead(userId: string, before?: string): Promise<{ success?: boolean }> {
+  return apiPut<{ success?: boolean }>(
+    '/notifications/read-all',
+    { before },
+    { params: { userId } },
+    'Failed to update notifications',
+  );
+}
+
 /** DELETE /notifications/:id */
 export async function deleteNotificationById(notificationId: string): Promise<{ success?: boolean }> {
   return apiDelete<{ success?: boolean }>(
