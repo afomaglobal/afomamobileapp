@@ -38,7 +38,7 @@ export interface WeightBand extends MoneyPair {
 }
 
 export interface SellerDeliveryPickup {
-  /** The shop's own address. Without it: a separate pickup place, set before the setup used one address. */
+  /** Always the shop's address, added by the server. */
   fromShop?: boolean;
   address?: string;
   latitude?: number;

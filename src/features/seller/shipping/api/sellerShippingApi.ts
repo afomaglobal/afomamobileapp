@@ -1,10 +1,8 @@
 import { apiGet, apiPost } from '../../../../services/api/request';
-import { updateSellerProfile } from '../../../../services/api/sellersApi';
-import type { SellerProfile } from '../../types/sellerProfile';
+import { ApiError } from '../../../../services/api/errors';
 import type {
   DefaultShippingZone,
   SaveSellerShippingConfigRequest,
-  SellerDeliveryPickup,
   SellerShippingConfig,
 } from '../types/sellerShipping';
 import type { AfomaStandardRates } from '../utils/sellerDeliveryUtils';
@@ -30,20 +28,20 @@ export async function saveSellerShippingConfig(
   );
 }
 
-/** POST /shipping/locate-pickup — the map point of a pickup address typed by hand */
-export async function locatePickupAddress(address: {
-  streetAddress: string;
-  city: string;
-  state: string;
-  country: string;
-  countryCode: string;
-}): Promise<Pick<SellerDeliveryPickup, 'latitude' | 'longitude' | 'locationAccuracy'>> {
-  return apiPost('/shipping/locate-pickup', address, undefined, "We couldn't check this address. Please try again.");
-}
-
-/** The shop's address, from the delivery setup, which warns about the city itself. */
-export async function saveShopAddress(sellerId: string, address: Partial<SellerProfile>): Promise<SellerProfile> {
-  return updateSellerProfile(sellerId, address as Record<string, unknown>, { cityWarningShown: true });
+/**
+ * What is wrong with a shop address typed by hand, or null. The server finds its place on the map when it is saved;
+ * only one whose city isn't found at all is stopped. When the map can't be reached the address is saved as it is
+ * (web: checkTypedAddress in SectionEditors.jsx).
+ */
+export async function typedAddressProblem(address: Record<string, unknown>): Promise<string | null> {
+  if (address.latitude != null) return null;
+  const { streetAddress, city, state, country, countryCode } = address;
+  try {
+    await apiPost('/shipping/locate-pickup', { streetAddress, city, state, country, countryCode }, undefined, '');
+  } catch (e) {
+    if (e instanceof ApiError && e.statusCode === 422) return e.message || "We couldn't find this city on the map. Check the spelling.";
+  }
+  return null;
 }
 
 /** GET /shipping/pickup-city — a message when couriers may not know the city */

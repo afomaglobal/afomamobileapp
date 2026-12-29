@@ -12,7 +12,7 @@ import {
   finalizeDomesticOptions,
   groupThousands,
   methodsFor,
-  pickupFromProfile,
+  hasShopAddress,
   rangeLabel,
   sellerDeliverySummary,
   setNoLimit,
@@ -20,14 +20,11 @@ import {
 } from './sellerDeliveryUtils';
 import type { SellerDeliveryOptions } from '../types/sellerShipping';
 
-describe('pickup at the shop address', () => {
-  const shop = { streetAddress: '1 Marina Road', city: 'Lekki', state: 'Lagos', stateCode: 'LA', countryCode: 'NG' };
-  it('starts from the shop point, or the middle of the city found for it', () => {
-    const exact = pickupFromProfile({ ...shop, latitude: 6.4, longitude: 3.4, googlePlaceId: 'p' });
-    assert.deepEqual(exact, { fromShop: true, address: '1 Marina Road, Lekki, Lagos', latitude: 6.4, longitude: 3.4, placeId: 'p', countryCode: 'NG', stateCode: 'LA' });
-    assert.equal(pickupFromProfile({ ...shop, latitude: null, longitude: null }), null);
-    const area = pickupFromProfile({ ...shop, latitude: null }, { latitude: 6.5, longitude: 3.5, locationAccuracy: 'approximate' });
-    assert.deepEqual([area?.latitude, area?.locationAccuracy, area?.fromShop], [6.5, 'approximate', true]);
+describe('the shop address shipping needs', () => {
+  it('is a street and a city; a point on the map can be missing', () => {
+    assert.equal(hasShopAddress({ streetAddress: '1 Marina Road', city: 'Lekki', latitude: null }), true);
+    assert.equal(hasShopAddress({ streetAddress: ' ', city: 'Lekki' }), false);
+    assert.equal(hasShopAddress(null), false);
   });
 });
 
@@ -64,8 +61,8 @@ describe('Seller delivery coverage', () => {
   };
 
   it('has no "other states" step', () => {
-    assert.deepEqual(domesticSteps(own, true), ['plan', 'coverage', 'pickup', 'method', 'rates', 'review']);
-    assert.deepEqual(domesticSteps({ ...own, coverage_type: 'local' }, false), ['coverage', 'pickup', 'method', 'rates', 'review']);
+    assert.deepEqual(domesticSteps(own, true), ['plan', 'coverage', 'method', 'rates', 'review']);
+    assert.deepEqual(domesticSteps({ ...own, coverage_type: 'local' }, false), ['coverage', 'method', 'rates', 'review']);
   });
 
   it('offers price per km only for "Only in my state"', () => {

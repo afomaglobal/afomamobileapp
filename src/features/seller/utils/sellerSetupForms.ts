@@ -349,7 +349,7 @@ export function getSectionTitle(sectionId: SellerSetupSectionId): string {
     case 'basicInfo':
       return 'Profile';
     case 'address':
-      return 'Pickup address';
+      return 'Shop address';
     case 'sellerDetails':
       return 'Shop details';
     case 'paymentInfo':

@@ -25,7 +25,8 @@ export interface ShippingRegionSectionProps {
   countryCode?: string;
   profile?: SellerProfile | null;
   region: ShippingRegionFormState;
-  onShopAddressSaved?: (address: Partial<SellerProfile>) => void;
+  /** Runs `turnOn`, or points at the shop address when there is none. */
+  withAddress: (turnOn: () => void) => void;
   onChange: (region: ShippingRegionFormState) => void;
 }
 
@@ -41,10 +42,11 @@ export function ShippingRegionSection({
   countryCode,
   profile,
   region,
-  onShopAddressSaved,
+  withAddress,
   onChange,
 }: ShippingRegionSectionProps) {
   const [wizardVisible, setWizardVisible] = useState(false);
+  const openWizard = () => setWizardVisible(true);
 
   const afomaDomesticAllowed =
     scope === 'domestic' ? canEnableDomesticAfomaShipping(countryCode) : true;
@@ -76,13 +78,16 @@ export function ShippingRegionSection({
         subtitle={afomaDomesticAllowed ? 'Couriers collect the order and deliver it' : 'Not available in your country yet'}
         enabled={region.afoma_shipping && afomaDomesticAllowed}
         disabled={!afomaDomesticAllowed}
-        onToggle={(enabled) =>
-          onChange(
-            scope === 'international'
-              ? applyInternationalAfomaToggle(region, enabled)
-              : { ...region, afoma_shipping: enabled },
-          )
-        }
+        onToggle={(enabled) => {
+          const change = () =>
+            onChange(
+              scope === 'international'
+                ? applyInternationalAfomaToggle(region, enabled)
+                : { ...region, afoma_shipping: enabled },
+            );
+          if (enabled) withAddress(change);
+          else change();
+        }}
       />
 
       <ShippingMethodRow
@@ -95,7 +100,7 @@ export function ShippingRegionSection({
         }
         enabled={sellerDeliveryOn}
         onToggle={(enabled) =>
-          enabled ? setWizardVisible(true) : onChange({ ...region, seller_delivery: false })
+          enabled ? withAddress(openWizard) : onChange({ ...region, seller_delivery: false })
         }
       >
         {sellerDeliveryOn ? (
@@ -103,7 +108,7 @@ export function ShippingRegionSection({
             <AppText variant="bodySmall" style={styles.summary}>
               {sellerDeliverySummary(region.seller_delivery_options, scope, currency)}
             </AppText>
-            <AppButton label="Edit" variant="outline" onPress={() => setWizardVisible(true)} />
+            <AppButton label="Edit" variant="outline" onPress={() => withAddress(openWizard)} />
           </>
         ) : null}
       </ShippingMethodRow>
@@ -116,7 +121,7 @@ export function ShippingRegionSection({
             </AppText>
             {" Where AFOMA Shipping can't reach a buyer, it is the only way they can still order."}
           </AppText>
-          <AppButton label="Set Up Seller Delivery" variant="outline" onPress={() => setWizardVisible(true)} />
+          <AppButton label="Set Up Seller Delivery" variant="outline" onPress={() => withAddress(openWizard)} />
         </>
       ) : null}
 
@@ -129,7 +134,6 @@ export function ShippingRegionSection({
           afomaShipping={region.afoma_shipping}
           onClose={() => setWizardVisible(false)}
           onSave={saveSellerDelivery}
-          onShopAddressSaved={onShopAddressSaved}
         />
       ) : (
         <InternationalDeliverySheet

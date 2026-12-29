@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { getErrorMessage } from '../../../services/api/errors';
 import { EmailChangeCancelled } from '../../account/utils/emailChange';
 import { useEmailCodes } from '../../account/hooks/useEmailCodes';
-import { saveSellerShippingConfig } from '../shipping/api/sellerShippingApi';
+import { saveSellerShippingConfig, typedAddressProblem } from '../shipping/api/sellerShippingApi';
 import { getSellerProfile, updateSellerProfile } from '../../../services/api/sellersApi';
 import {
   buildCurrencyOnlySavePayload,
@@ -150,6 +150,13 @@ export function useSellerSetupSectionSave(
               break;
             case 'address':
               payload = buildSellerAddressPayload(values as SellerAddressFormValues);
+              {
+                const problem = await typedAddressProblem(payload);
+                if (problem) {
+                  setSaveError(problem);
+                  return null;
+                }
+              }
               break;
             case 'sellerDetails':
               payload = buildSellerDetailsPayload(values as SellerDetailsFormValues, profile);

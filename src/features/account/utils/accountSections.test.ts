@@ -12,7 +12,7 @@ const done = (sections: Array<{ key: string; done: boolean }>) => sections.filte
 describe('My Account, like the website', () => {
   it('seller: the five sections, nothing done at first', () => {
     const sections = sellerAccountSections({});
-    assert.deepEqual(titles(sections), ['Profile', 'Pickup address', 'Shop details', 'Payouts', 'Shop policies']);
+    assert.deepEqual(titles(sections), ['Profile', 'Shop address', 'Shop details', 'Payouts', 'Shop policies']);
     assert.deepEqual(done(sections), []);
   });
 

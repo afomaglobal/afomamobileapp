@@ -119,15 +119,16 @@ export function useSellerShippingConfig(
     [applyCurrencyRate, updateForm],
   );
 
-  /** The shop's address was edited in the delivery setup: shown here and in My Account at once. */
-  const shopAddressSaved = useCallback(
-    (address: Partial<SellerProfile>) => {
-      setProfile((current) => ({ ...current, ...address }));
-      const cached = sellerId ? getSellerProfileCache(sellerId) : null;
-      if (sellerId && cached) setSellerProfileCache(sellerId, { ...cached, ...address });
-    },
-    [sellerId],
-  );
+  /** Back from the address form: the new address shows, and unsaved shipping changes stay. */
+  const refreshProfile = useCallback(async () => {
+    if (!sellerId) return;
+    try {
+      const fresh = await getSellerProfile(sellerId);
+      setProfile((current) => ({ ...current, ...fresh }));
+    } catch {
+      // The page keeps what it has; the server checks the address again on save.
+    }
+  }, [sellerId]);
 
   const save = useCallback(async (): Promise<SellerProfile | null> => {
     if (!sellerId) {
@@ -207,7 +208,7 @@ export function useSellerShippingConfig(
     saveSuccessMessage,
     updateForm,
     changeCurrency,
-    shopAddressSaved,
+    refreshProfile,
     save,
     reload: load,
     setSaveError,

@@ -1,6 +1,5 @@
 import { Country } from 'country-state-city';
 
-import type { GeoFields } from '../../../../utils/geoFields';
 import type { SellerProfile } from '../../types/sellerProfile';
 import type {
   DefaultShippingZone,
@@ -11,7 +10,6 @@ import type {
   InternationalPricingMethod,
   MoneyPair,
   SellerDeliveryOptions,
-  SellerDeliveryPickup,
   WeightBand,
 } from '../types/sellerShipping';
 
@@ -80,36 +78,17 @@ const toLimit = (v: number | string | null | undefined): number | null =>
 
 /* ---------------------------- Domestic ---------------------------- */
 
-/**
- * The pickup at the shop's own address, or null when the shop has no point on the map (web: lib/shopPickup.js).
- * The server moves it when the shop's address changes.
- */
-export function pickupFromProfile(
-  profile?: SellerProfile | null,
-  point: (GeoFields & Pick<SellerDeliveryPickup, 'locationAccuracy'>) | null | undefined = profile,
-): SellerDeliveryPickup | null {
-  if (!profile || point?.latitude == null || point.longitude == null) {
-    return null;
-  }
-  return {
-    fromShop: true,
-    address: [profile.streetAddress, profile.city, profile.state].filter(Boolean).join(', '),
-    latitude: point.latitude,
-    longitude: point.longitude,
-    ...(point.locationAccuracy === 'approximate' ? { locationAccuracy: 'approximate' as const } : {}),
-    placeId: point.googlePlaceId ?? '',
-    countryCode: profile.countryCode ?? '',
-    stateCode: profile.stateCode ?? '',
-  };
-}
+/** What shipping needs: couriers collect there. The server checks the same (helpers/shopPickup.js). */
+export const hasShopAddress = (profile?: SellerProfile | null): boolean =>
+  Boolean(profile?.streetAddress?.trim() && profile?.city?.trim());
 
-export function defaultDomesticOptions(profile?: SellerProfile | null): SellerDeliveryOptions {
+/** Distances start at the shop's address: the server adds it when the options are saved. */
+export function defaultDomesticOptions(): SellerDeliveryOptions {
   return {
     coverage_type: 'nationwide',
     selected_states: [],
     excluded_states: [],
     local_radius_km: '',
-    pickup: pickupFromProfile(profile),
     pricing_method: 'distance_bands',
     charge_basis: 'per_order',
     bands: [
@@ -168,10 +147,6 @@ export function extraWeightSteps(weightKg: number, includedKg: number): number {
 /** Older domestic weight-only methods: priced on total weight, no road distance. No longer offered. */
 export function isWeightPricing(o: SellerDeliveryOptions): boolean {
   return o.pricing_method === 'weight_bands' || o.pricing_method === 'base_plus_kg';
-}
-
-export function hasPickupPoint(o: SellerDeliveryOptions): boolean {
-  return o.pickup?.latitude != null && o.pickup?.longitude != null;
 }
 
 /** Same rule as the backend: distance pricing (or local coverage) needs road distance; flat and weight don't. */
@@ -244,12 +219,12 @@ export function describeAfomaBands(rates: AfomaStandardRates): string {
   }`;
 }
 
-export type DomesticStep = 'plan' | 'standard' | 'coverage' | 'pickup' | 'method' | 'rates' | 'review';
+export type DomesticStep = 'plan' | 'standard' | 'coverage' | 'method' | 'rates' | 'review';
 
 /** Steps for the chosen plan: AFOMA prices skip the coverage and price steps. */
 export function domesticSteps(o: SellerDeliveryOptions, offerStandard: boolean): DomesticStep[] {
   if (o.rate_plan === 'afoma_standard') return ['plan', 'standard', 'review'];
-  return [...(offerStandard ? (['plan'] as DomesticStep[]) : []), 'coverage', 'pickup', 'method', 'rates', 'review'];
+  return [...(offerStandard ? (['plan'] as DomesticStep[]) : []), 'coverage', 'method', 'rates', 'review'];
 }
 
 export function validateDomesticStep(step: DomesticStep, o: SellerDeliveryOptions): string | null {
@@ -261,12 +236,6 @@ export function validateDomesticStep(step: DomesticStep, o: SellerDeliveryOption
     if (o.coverage_type === 'local' && !(Number(o.local_radius_km) > 0)) {
       return 'Enter a delivery distance greater than 0 km.';
     }
-  }
-  if (step === 'pickup' && o.coverage_type === 'local' && !hasPickupPoint(o)) {
-    return 'Local delivery needs your pickup location on the map.';
-  }
-  if (step === 'method' && needsDistance(o) && !hasPickupPoint(o)) {
-    return 'This pricing needs your pickup location on the map. Choose flat-rate delivery, or go back and add your pickup address.';
   }
   if (step === 'method' && !methodsFor(o.coverage_type).includes(o.pricing_method as DomesticPricingMethod)) {
     return 'Choose how you charge for delivery.';
@@ -315,12 +284,11 @@ function validateBandList(
  */
 export function finalizeDomesticOptions(o: SellerDeliveryOptions, ownState = ''): SellerDeliveryOptions {
   if (o.rate_plan === 'afoma_standard') {
-    // AFOMA sets the prices: only the plan, coverage and pickup are saved.
+    // AFOMA sets the prices: only the plan and coverage are saved.
     return {
       rate_plan: 'afoma_standard',
       coverage_type: 'nationwide',
       excluded_states: o.excluded_states ?? [],
-      pickup: o.pickup ?? null,
       charge_basis: 'per_order',
     };
   }
@@ -329,7 +297,6 @@ export function finalizeDomesticOptions(o: SellerDeliveryOptions, ownState = '')
     coverage_type: o.coverage_type,
     // Left-out states only apply to "All of Nigeria".
     excluded_states: o.coverage_type === 'nationwide' ? o.excluded_states ?? [] : [],
-    pickup: o.pickup ?? null,
     pricing_method: o.pricing_method,
     // Always once per order: quantity counts through the order weight.
     charge_basis: 'per_order',

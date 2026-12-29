@@ -1,4 +1,6 @@
+import { useCallback, useRef } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -24,6 +26,14 @@ export function SellerShippingConfigScreen({ navigation }: Props) {
   const shipping = useSellerShippingConfig(isAuthorized ? sellerId : undefined, {
     includeProfileSetup: true,
   });
+  const { refreshProfile } = shipping;
+  const addressOpened = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (addressOpened.current) void refreshProfile();
+      addressOpened.current = false;
+    }, [refreshProfile]),
+  );
 
   if (!isAuthorized) {
     return (
@@ -62,7 +72,10 @@ export function SellerShippingConfigScreen({ navigation }: Props) {
       contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}
       onUpdateForm={shipping.updateForm}
       onChangeCurrency={shipping.changeCurrency}
-      onShopAddressSaved={shipping.shopAddressSaved}
+      onEditAddress={() => {
+        addressOpened.current = true;
+        navigation.navigate('SellerSetupSection', { section: 'address', fromAccount: true });
+      }}
       onSave={async () => {
         const wasSetupCompleteBeforeSave = isSellerSetupFlowComplete(
           shipping.profile?.profileSetup,

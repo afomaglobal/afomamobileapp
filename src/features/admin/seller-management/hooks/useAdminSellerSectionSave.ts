@@ -3,6 +3,7 @@ import { omitKeys, setAddressField, setAddressRegion } from '../../../../utils/g
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { getErrorMessage } from '../../../../services/api/errors';
+import { typedAddressProblem } from '../../../seller/shipping/api/sellerShippingApi';
 import { updateAdminSellerProfile } from '../api/adminSellerManagementApi';
 import type { AdminEditableSellerSectionId, AdminSellerListItem } from '../types/adminSellerManagement';
 import type { AdminSellerAddressFormValues, AdminSellerSectionFormValues } from '../types/adminSellerSections';
@@ -88,10 +89,13 @@ export function useAdminSellerSectionSave(
     setSaveError(null);
 
     try {
-      const updatedSeller = await updateAdminSellerProfile(
-        sellerId,
-        buildAdminSellerSectionPayload(sectionId, values, seller),
-      );
+      const payload = buildAdminSellerSectionPayload(sectionId, values, seller);
+      const problem = sectionId === 'address' ? await typedAddressProblem({ ...payload }) : null;
+      if (problem) {
+        setSaveError(problem);
+        return null;
+      }
+      const updatedSeller = await updateAdminSellerProfile(sellerId, payload);
 
       setAdminSellerSessionPatch(sellerId, updatedSeller);
       setValues(adminSectionFormFromSeller(sectionId, updatedSeller));

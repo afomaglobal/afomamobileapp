@@ -1,4 +1,6 @@
+import { useCallback, useRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -10,11 +12,12 @@ import { useSellerShippingConfig } from '../../../seller/shipping/hooks/useSelle
 import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { useRequireAdmin } from '../../hooks/useRequireAdmin';
 import type { AdminStackParamList } from '../../navigation/adminTypes';
+import type { AdminSellerListItem } from '../../seller-management/types/adminSellerManagement';
 import { getAdminSellerDisplayName } from '../../seller-management/utils/adminSellerDisplay';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminSettingsSellerShippingEdit'>;
 
-export function AdminSettingsSellerShippingEditScreen({ route }: Props) {
+export function AdminSettingsSellerShippingEditScreen({ navigation, route }: Props) {
   const insets = useSafeAreaInsets();
   const { sellerId, initialSeller } = route.params;
   const returnTo = authReturnTo.adminSettingsSellerShippingEdit(sellerId);
@@ -23,6 +26,14 @@ export function AdminSettingsSellerShippingEditScreen({ route }: Props) {
   const shipping = useSellerShippingConfig(isAuthorized ? sellerId : undefined, {
     includeProfileSetup: false,
   });
+  const { refreshProfile } = shipping;
+  const addressOpened = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (addressOpened.current) void refreshProfile();
+      addressOpened.current = false;
+    }, [refreshProfile]),
+  );
 
   if (!isAuthorized) {
     return <View style={[styles.centeredState, { paddingTop: insets.top }]} />;
@@ -73,7 +84,15 @@ export function AdminSettingsSellerShippingEditScreen({ route }: Props) {
       contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}
       onUpdateForm={shipping.updateForm}
       onChangeCurrency={shipping.changeCurrency}
-      onShopAddressSaved={shipping.shopAddressSaved}
+      forAdmin
+      onEditAddress={() => {
+        addressOpened.current = true;
+        navigation.navigate('AdminSellerSectionEdit', {
+          sellerId,
+          sectionId: 'address',
+          initialSeller: { ...initialSeller, ...shipping.profile } as AdminSellerListItem,
+        });
+      }}
       onSave={async () => (await shipping.save()) != null}
       onClearSaveError={() => shipping.setSaveError(null)}
     />

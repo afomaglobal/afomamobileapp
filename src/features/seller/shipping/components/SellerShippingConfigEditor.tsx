@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -18,7 +18,9 @@ import { colors, radius, spacing } from '../../../../design-system';
 import type { SellerProfile } from '../../types/sellerProfile';
 import { useShippingCurrencyOptions } from '../hooks/useShippingCurrencyOptions';
 import { resolveShippingCurrencyLabel } from '../utils/sellerShippingMappers';
+import { hasShopAddress } from '../utils/sellerDeliveryUtils';
 import { ShippingRegionSection } from './ShippingRegionSection';
+import { ShopAddressCard } from './ShopAddressCard';
 import type { SellerShippingFormState } from '../types/sellerShipping';
 
 export interface SellerShippingConfigEditorProps {
@@ -31,7 +33,9 @@ export interface SellerShippingConfigEditorProps {
   contentContainerStyle?: StyleProp<ViewStyle>;
   onUpdateForm: (updater: (current: SellerShippingFormState) => SellerShippingFormState) => void;
   onChangeCurrency: (currency: string) => Promise<void>;
-  onShopAddressSaved: (address: Partial<SellerProfile>) => void;
+  /** Opens the shop's address, as in My Account. */
+  onEditAddress: () => void;
+  forAdmin?: boolean;
   onSave: () => Promise<boolean | null>;
   onClearSaveError: () => void;
 }
@@ -46,11 +50,23 @@ export function SellerShippingConfigEditor({
   contentContainerStyle,
   onUpdateForm,
   onChangeCurrency,
-  onShopAddressSaved,
+  onEditAddress,
+  forAdmin = false,
   onSave,
   onClearSaveError,
 }: SellerShippingConfigEditorProps) {
   const [currencyPickerVisible, setCurrencyPickerVisible] = useState(false);
+  const [addressNeeded, setAddressNeeded] = useState(false);
+  const scrollRef = useRef<ScrollView>(null);
+  /** Nothing can be turned on before the shop has an address: the card at the top says so. */
+  const withAddress = (turnOn: () => void) => {
+    if (hasShopAddress(profile)) {
+      turnOn();
+      return;
+    }
+    setAddressNeeded(true);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
   const { options: currencyOptions } = useShippingCurrencyOptions(form.currency);
 
   const selectedCurrencyLabel = resolveShippingCurrencyLabel(form.currency, currencyOptions);
@@ -58,6 +74,7 @@ export function SellerShippingConfigEditor({
   return (
     <>
       <ScrollView
+        ref={scrollRef}
         style={styles.screen}
         contentContainerStyle={[styles.content, contentContainerStyle]}
         showsVerticalScrollIndicator={false}
@@ -70,6 +87,8 @@ export function SellerShippingConfigEditor({
           </AppText>
         </View>
 
+        <ShopAddressCard profile={profile} needed={addressNeeded} forAdmin={forAdmin} onEdit={onEditAddress} />
+
         <ShippingRegionSection
           title="Domestic Shipping"
           note="Orders inside your country"
@@ -78,7 +97,7 @@ export function SellerShippingConfigEditor({
           countryCode={profile?.countryCode}
           profile={profile}
           region={form.domestic}
-          onShopAddressSaved={onShopAddressSaved}
+          withAddress={withAddress}
           onChange={(domestic) => onUpdateForm((current) => ({ ...current, domestic }))}
         />
 
@@ -89,6 +108,7 @@ export function SellerShippingConfigEditor({
           currency={form.currency}
           countryCode={profile?.countryCode}
           region={form.international}
+          withAddress={withAddress}
           onChange={(international) => onUpdateForm((current) => ({ ...current, international }))}
         />
 

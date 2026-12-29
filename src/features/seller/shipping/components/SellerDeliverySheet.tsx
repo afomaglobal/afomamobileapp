@@ -26,20 +26,15 @@ import {
   extraWeightSteps,
   finalizeDomesticOptions,
   formatAmount,
-  hasPickupPoint,
   includedWeightKg,
   methodsFor,
   naira,
-  needsDistance,
-  pickupFromProfile,
   rangeLabel,
   validateDomesticStep,
   type DomesticStep,
   type AfomaStandardRates,
 } from '../utils/sellerDeliveryUtils';
 import { useAfomaStandardRates } from '../hooks/useAfomaStandardRates';
-import { PickupCityWarning } from './PickupCityWarning';
-import { ShopAddressForm, useShopAddressForm } from './ShopAddressForm';
 import {
   CheckList,
   ChoiceCard,
@@ -62,7 +57,7 @@ const COVERAGE: { value: CoverageType; title: string; body: string; hint: string
   {
     value: 'local',
     title: COVERAGE_NAMES.local,
-    body: 'Deliver within a distance you choose from your pickup address, inside your own state.',
+    body: 'Deliver within a distance you choose from your shop address, inside your own state.',
     hint: "Example: within 20 km. Buyers in other states can't choose your delivery.",
   },
   {
@@ -133,7 +128,6 @@ const STEP_TITLE: Record<DomesticStep, string> = {
   plan: 'How do you want to charge for delivery?',
   standard: 'AFOMA prices',
   coverage: 'Where do you deliver?',
-  pickup: 'Where do orders leave from?',
   method: 'How do you calculate delivery prices?',
   rates: 'Enter your delivery prices',
   review: 'Review Seller Delivery',
@@ -148,8 +142,6 @@ export interface SellerDeliverySheetProps {
   afomaShipping?: boolean;
   onClose: () => void;
   onSave: (options: SellerDeliveryOptions) => void;
-  /** The shop's address was edited in the pickup step. */
-  onShopAddressSaved?: (address: Partial<SellerProfile>) => void;
 }
 
 export function SellerDeliverySheet({
@@ -159,21 +151,18 @@ export function SellerDeliverySheet({
   initialOptions,
   onClose,
   onSave,
-  onShopAddressSaved,
 }: SellerDeliverySheetProps) {
-  const [o, setO] = useState<SellerDeliveryOptions>(() => defaultDomesticOptions(profile));
+  const [o, setO] = useState<SellerDeliveryOptions>(defaultDomesticOptions);
   const [stepIdx, setStepIdx] = useState(0);
   const [error, setError] = useState<string | null>(null);
   // Set when the saved price is no longer offered (older weight-only, or per km beyond local): the seller picks a new one.
   const [legacyMethod, setLegacyMethod] = useState<string | null>(null);
-  const [editingAddress, setEditingAddress] = useState(false);
 
   // Reset from the saved options each time the sheet opens.
   useEffect(() => {
     if (!visible) return;
-    const base = defaultDomesticOptions(profile);
+    const base = defaultDomesticOptions();
     const merged: SellerDeliveryOptions = { ...base, ...(initialOptions ?? {}) };
-    if (!merged.pickup) merged.pickup = pickupFromProfile(profile);
     if (!merged.bands?.length) merged.bands = base.bands;
     for (const k of ['per_km', 'base_fee', 'flat', 'extra_weight_fee'] as const) {
       if (!merged[k]) merged[k] = { currencyPrice: '' };
@@ -195,9 +184,6 @@ export function SellerDeliverySheet({
     setO(merged);
     setStepIdx(0);
     setError(null);
-    setEditingAddress(false);
-    addressForm.reset();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
   const countryCode = (profile?.countryCode ?? o.pickup?.countryCode ?? '').toUpperCase();
@@ -212,28 +198,16 @@ export function SellerDeliverySheet({
         .sort((a, b) => a.label.localeCompare(b.label)),
     [countryCode],
   );
-  const addressForm = useShopAddressForm({
-    profile,
-    countryCode,
-    states,
-    onSaved: (address, pickup) => {
-      onShopAddressSaved?.(address);
-      set({ pickup });
-      setEditingAddress(false);
-    },
-  });
   const stateName = (code: string) => states.find((s) => s.value === code)?.label ?? code;
 
   // AFOMA Standard is in naira: offered to Nigerian sellers, and to anyone already on it.
   const offerStandard = countryCode === 'NG' || initialOptions?.rate_plan === 'afoma_standard';
   const steps = domesticSteps(o, offerStandard);
   const step = steps[Math.min(stepIdx, steps.length - 1)];
-  /** The pickup step shows the address form, with its own Cancel and Save Address. */
-  const editing = step === 'pickup' && (editingAddress || !hasPickupPoint(o));
   const standard = o.rate_plan === 'afoma_standard';
   const std = useAfomaStandardRates(visible && offerStandard);
   // The seller's own state: always covered by "My state + states I choose", so it isn't listed.
-  const ownState = o.pickup?.stateCode || profile?.stateCode || '';
+  const ownState = profile?.stateCode || o.pickup?.stateCode || '';
   const otherStates = states.filter((s) => s.value !== ownState);
   const set = (patch: Partial<SellerDeliveryOptions>) => {
     setError(null);
@@ -268,10 +242,6 @@ export function SellerDeliverySheet({
   };
   const back = () => {
     setError(null);
-    if (editingAddress) {
-      setEditingAddress(false);
-      return;
-    }
     if (stepIdx === 0) onClose();
     else setStepIdx((i) => i - 1);
   };
@@ -290,15 +260,15 @@ export function SellerDeliverySheet({
   return (
     <StepSheet
       visible={visible}
-      title={editing ? 'Your shop address' : STEP_TITLE[step]}
+      title={STEP_TITLE[step]}
       name="Domestic Seller Delivery"
       step={stepIdx + 1}
       of={steps.length}
-      error={editing ? addressForm.error : error}
-      backLabel={stepIdx === 0 || editing ? 'Cancel' : 'Back'}
-      nextLabel={editing ? (addressForm.busy ? 'Saving...' : 'Save Address') : step === 'review' ? 'Use Settings' : 'Continue'}
+      error={error}
+      backLabel={stepIdx === 0 ? 'Cancel' : 'Back'}
+      nextLabel={step === 'review' ? 'Use Settings' : 'Continue'}
       onBack={back}
-      onNext={editing ? () => void addressForm.save() : next}
+      onNext={next}
       onClose={onClose}
     >
       {step === 'plan' ? (
@@ -365,7 +335,7 @@ export function SellerDeliverySheet({
                 {selected && c.value === 'local' ? (
                   <>
                     <NumberField
-                      label="How far do you deliver from your pickup address?"
+                      label="How far do you deliver from your shop address?"
                       value={o.local_radius_km == null ? '' : String(o.local_radius_km)}
                       suffix="km"
                       placeholder="20"
@@ -412,60 +382,6 @@ export function SellerDeliverySheet({
               </ChoiceCard>
             );
           })}
-        </View>
-      ) : null}
-
-      {editing ? <ShopAddressForm form={addressForm} countryCode={countryCode} states={states} /> : null}
-      {step === 'pickup' && !editing ? (
-        <View style={partStyles.stack}>
-          <View style={styles.addressCard}>
-            <AppText variant="caption" color="textSecondary">
-              {o.pickup?.fromShop ? 'Your shop address' : 'Your separate pickup address'}
-            </AppText>
-            <AppText variant="bodyMedium" style={partStyles.bold}>
-              {(o.pickup?.fromShop && profile?.streetAddress) || o.pickup?.address || 'Saved location'}
-            </AppText>
-            {o.pickup?.fromShop ? (
-              <AppText variant="bodySmall">
-                {[[profile?.city, profile?.state].filter(Boolean).join(', '), profile?.ZipCode].filter(Boolean).join(' ')}
-              </AppText>
-            ) : null}
-            {o.pickup?.locationAccuracy === 'approximate' ? (
-              <AppText variant="caption" color="warningText">
-                We found your area, but not the exact street. Distances are measured from the middle of your area, so delivery prices
-                can differ a little.
-              </AppText>
-            ) : (
-              <AppText variant="caption" color="success">
-                Found on the map
-              </AppText>
-            )}
-            {o.pickup?.fromShop ? <PickupCityWarning city={profile?.city ?? ''} countryCode={countryCode} /> : null}
-            <Pressable
-              accessibilityRole="button"
-              hitSlop={8}
-              onPress={() => {
-                const shop = pickupFromProfile(profile);
-                if (o.pickup?.fromShop || !shop) {
-                  addressForm.reset();
-                  setEditingAddress(true);
-                } else {
-                  set({ pickup: shop });
-                }
-              }}
-            >
-              <AppText variant="bodyMedium" color="textLink">
-                {o.pickup?.fromShop ? 'Edit Address' : 'Use My Shop Address'}
-              </AppText>
-            </Pressable>
-          </View>
-          <AppText variant="bodySmall" color="textSecondary">
-            {o.pickup?.fromShop
-              ? `Used for your own delivery prices and for couriers${countryCode === 'NG' ? ' like Topship and Fez' : ''}.`
-              : `Used for your own delivery prices only. Couriers collect from your shop address${
-                  profile?.streetAddress ? `: ${[profile.streetAddress, profile.city].filter(Boolean).join(', ')}` : ''
-                }.`}
-          </AppText>
         </View>
       ) : null}
 
@@ -582,7 +498,7 @@ export function SellerDeliverySheet({
           {o.excluded_states?.length && o.coverage_type === 'nationwide' ? (
             <ReviewRow label="Left out" value={o.excluded_states.map(stateName).join(', ')} />
           ) : null}
-          {needsDistance(o) ? <ReviewRow label="Pickup" value={o.pickup?.address || 'Saved location'} /> : null}
+          <ReviewRow label="Delivered from" value={[profile?.streetAddress, profile?.city].filter(Boolean).join(', ')} />
           <ReviewRow label="Pricing" value={METHODS.find((m) => m.value === o.pricing_method)?.title ?? ''} />
           {o.pricing_method === 'distance_bands'
             ? (o.bands ?? []).map((b, i) => {
@@ -617,13 +533,6 @@ export function SellerDeliverySheet({
 }
 
 const styles = StyleSheet.create({
-  addressCard: {
-    gap: spacing.xs,
-    padding: spacing.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radius.medium,
-  },
   ownState: {
     alignSelf: 'flex-start',
     paddingHorizontal: spacing.md,

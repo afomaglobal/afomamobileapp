@@ -26,8 +26,8 @@ function effectiveProfileSetup(
 /** Business address — web onboarding step, not a profileSetup gate. */
 export const SELLER_ADDRESS_SECTION: SellerSetupSectionDefinition = {
   id: 'address',
-  title: 'Pickup address',
-  description: 'Where couriers collect your orders',
+  title: 'Shop address',
+  description: 'Where couriers collect, and delivery prices start',
 };
 
 /** Seven gated sections that control product creation. */
