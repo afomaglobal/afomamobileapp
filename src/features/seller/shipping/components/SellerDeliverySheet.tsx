@@ -419,7 +419,7 @@ export function SellerDeliverySheet({
           ) : null}
           {hasPickupPoint(o) && !changingPickup ? (
             <>
-              <PickupCityWarning city={pickupParts(o.pickup, profile).city} countryCode={o.pickup?.countryCode || countryCode} />
+              <PickupCityWarning city={pickupParts(o.pickup, profile, states).city} countryCode={o.pickup?.countryCode || countryCode} />
               <AppButton
                 label="Edit Address"
                 variant="outline"
@@ -454,7 +454,7 @@ export function SellerDeliverySheet({
                 <PickupAddressForm
                   countryCode={countryCode}
                   profile={profile}
-                  start={editingPickup ? pickupParts(o.pickup, profile) : profile}
+                  start={editingPickup ? pickupParts(o.pickup, profile, states) : profile}
                   states={states}
                   onPicked={(pickup) => {
                     set({ pickup });

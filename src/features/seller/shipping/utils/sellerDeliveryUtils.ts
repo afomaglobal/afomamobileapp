@@ -93,13 +93,35 @@ export function pickupFromProfile(profile?: SellerProfile | null): SellerDeliver
 }
 
 /** A saved pickup's fields, to edit it and check its city (web: lib/pickupParts.js). Older ones have one line of text only. */
-export function pickupParts(pickup?: SellerDeliveryPickup | null, profile?: SellerProfile | null) {
+export function pickupParts(
+  pickup?: SellerDeliveryPickup | null,
+  profile?: SellerProfile | null,
+  states: { value: string; label: string }[] = [],
+) {
   const stateCode = pickup?.stateCode ?? '';
   if (pickup?.city) return { streetAddress: pickup.streetAddress ?? '', city: pickup.city, stateCode };
   const isShop =
     pickup?.latitude != null && Number(pickup.latitude) === Number(profile?.latitude) && Number(pickup.longitude) === Number(profile?.longitude);
   if (isShop) return { streetAddress: profile?.streetAddress ?? '', city: profile?.city ?? '', stateCode };
-  return { streetAddress: pickup?.address ?? '', city: '', stateCode };
+  return { ...splitAddress(pickup?.address, states.find((s) => s.value === stateCode)?.label), stateCode };
+}
+
+/** "15 Farmville Est, Eti-Osa, Lagos 106104, Lagos, Nigeria" → street "15 Farmville Est", city "Eti-Osa" (same as web). */
+export function splitAddress(address = '', stateName = ''): { streetAddress: string; city: string } {
+  const line = address.trim();
+  const parts = line.split(',').map((p) => p.trim()).filter(Boolean);
+  if (parts.length > 1 && /^\d+\w?$/.test(parts[0])) parts.splice(0, 2, `${parts[0]}, ${parts[1]}`); // "52a, Kofo Abayomi Street"
+  const plain = (part = '') => part.replace(/\s*\b\d{5,6}\b\s*/, ' ').trim();
+  const last = () => plain(parts[parts.length - 1]).toLowerCase();
+  const state = stateName.toLowerCase();
+  const isState = () =>
+    Boolean(state) && (last() === state || (state.includes('abuja') && /^(abuja|fct|federal capital territory)$/.test(last())));
+  if (last() === 'nigeria') parts.pop();
+  if (isState()) parts.pop();
+  if (parts.length > 2 && isState()) parts.pop(); // the city of Lagos, after the area in it
+  if (parts.length < 2) return { streetAddress: line, city: '' };
+  const city = plain(parts.pop());
+  return { streetAddress: parts.join(', '), city };
 }
 
 export function defaultDomesticOptions(profile?: SellerProfile | null): SellerDeliveryOptions {

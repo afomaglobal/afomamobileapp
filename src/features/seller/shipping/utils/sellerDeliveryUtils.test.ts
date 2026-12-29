@@ -18,10 +18,14 @@ import type { SellerDeliveryOptions } from '../types/sellerShipping';
 
 describe('editing a saved pickup address', () => {
   const shop = { streetAddress: '1 Marina Road', city: 'Lekki', latitude: 6.4, longitude: 3.4 } as Parameters<typeof pickupParts>[1];
-  it('uses its own fields, the shop fields for the shop point, or the whole line of an older one', () => {
+  it('uses its own fields, the shop fields for the shop point, or an older one split', () => {
     assert.deepEqual(pickupParts({ streetAddress: '2 Allen', city: 'Ikeja', stateCode: 'LA' }, shop), { streetAddress: '2 Allen', city: 'Ikeja', stateCode: 'LA' });
     assert.deepEqual(pickupParts({ address: 'x', latitude: 6.4, longitude: 3.4 }, shop), { streetAddress: '1 Marina Road', city: 'Lekki', stateCode: '' });
-    assert.deepEqual(pickupParts({ address: '5 Old Road, Epe', latitude: 6.5, longitude: 3.9 }, shop), { streetAddress: '5 Old Road, Epe', city: '', stateCode: '' });
+    assert.deepEqual(pickupParts({ address: '5 Old Road, Epe', latitude: 6.5, longitude: 3.9 }, shop), { streetAddress: '5 Old Road', city: 'Epe', stateCode: '' });
+    const lagos = [{ value: 'LA', label: 'Lagos' }];
+    const old = (address: string) => pickupParts({ address, stateCode: 'LA', latitude: 6.5, longitude: 3.9 }, shop, lagos);
+    assert.deepEqual(old('15 Farmville Est, Eti-Osa, Lagos 106104, Lagos, Nigeria'), { streetAddress: '15 Farmville Est', city: 'Eti-Osa', stateCode: 'LA' });
+    assert.deepEqual(old('52a, Kofo Abayomi Street, Victoria Island, Lagos'), { streetAddress: '52a, Kofo Abayomi Street', city: 'Victoria Island', stateCode: 'LA' });
   });
 });
 
