@@ -1,5 +1,6 @@
 import { Country } from 'country-state-city';
 
+import type { GeoFields } from '../../../../utils/geoFields';
 import type { SellerProfile } from '../../types/sellerProfile';
 import type {
   DefaultShippingZone,
@@ -76,52 +77,27 @@ const toLimit = (v: number | string | null | undefined): number | null =>
 
 /* ---------------------------- Domestic ---------------------------- */
 
-export function pickupFromProfile(profile?: SellerProfile | null): SellerDeliveryPickup | null {
-  if (!profile || profile.latitude == null || profile.longitude == null) {
+/**
+ * The pickup at the shop's own address, or null when the shop has no point on the map (web: lib/shopPickup.js).
+ * The server moves it when the shop's address changes.
+ */
+export function pickupFromProfile(
+  profile?: SellerProfile | null,
+  point: (GeoFields & Pick<SellerDeliveryPickup, 'locationAccuracy'>) | null | undefined = profile,
+): SellerDeliveryPickup | null {
+  if (!profile || point?.latitude == null || point.longitude == null) {
     return null;
   }
   return {
+    fromShop: true,
     address: [profile.streetAddress, profile.city, profile.state].filter(Boolean).join(', '),
-    streetAddress: profile.streetAddress ?? '',
-    city: profile.city ?? '',
-    latitude: profile.latitude,
-    longitude: profile.longitude,
-    placeId: profile.googlePlaceId ?? '',
+    latitude: point.latitude,
+    longitude: point.longitude,
+    ...(point.locationAccuracy === 'approximate' ? { locationAccuracy: 'approximate' as const } : {}),
+    placeId: point.googlePlaceId ?? '',
     countryCode: profile.countryCode ?? '',
     stateCode: profile.stateCode ?? '',
   };
-}
-
-/** A saved pickup's fields, to edit it and check its city (web: lib/pickupParts.js). Older ones have one line of text only. */
-export function pickupParts(
-  pickup?: SellerDeliveryPickup | null,
-  profile?: SellerProfile | null,
-  states: { value: string; label: string }[] = [],
-) {
-  const stateCode = pickup?.stateCode ?? '';
-  if (pickup?.city) return { streetAddress: pickup.streetAddress ?? '', city: pickup.city, stateCode };
-  const isShop =
-    pickup?.latitude != null && Number(pickup.latitude) === Number(profile?.latitude) && Number(pickup.longitude) === Number(profile?.longitude);
-  if (isShop) return { streetAddress: profile?.streetAddress ?? '', city: profile?.city ?? '', stateCode };
-  return { ...splitAddress(pickup?.address, states.find((s) => s.value === stateCode)?.label), stateCode };
-}
-
-/** "15 Farmville Est, Eti-Osa, Lagos 106104, Lagos, Nigeria" → street "15 Farmville Est", city "Eti-Osa" (same as web). */
-export function splitAddress(address = '', stateName = ''): { streetAddress: string; city: string } {
-  const line = address.trim();
-  const parts = line.split(',').map((p) => p.trim()).filter(Boolean);
-  if (parts.length > 1 && /^\d+\w?$/.test(parts[0])) parts.splice(0, 2, `${parts[0]}, ${parts[1]}`); // "52a, Kofo Abayomi Street"
-  const plain = (part = '') => part.replace(/\s*\b\d{5,6}\b\s*/, ' ').trim();
-  const last = () => plain(parts[parts.length - 1]).toLowerCase();
-  const state = stateName.toLowerCase();
-  const isState = () =>
-    Boolean(state) && (last() === state || (state.includes('abuja') && /^(abuja|fct|federal capital territory)$/.test(last())));
-  if (last() === 'nigeria') parts.pop();
-  if (isState()) parts.pop();
-  if (parts.length > 2 && isState()) parts.pop(); // the city of Lagos, after the area in it
-  if (parts.length < 2) return { streetAddress: line, city: '' };
-  const city = plain(parts.pop());
-  return { streetAddress: parts.join(', '), city };
 }
 
 export function defaultDomesticOptions(profile?: SellerProfile | null): SellerDeliveryOptions {

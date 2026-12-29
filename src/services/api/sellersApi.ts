@@ -1,3 +1,5 @@
+import type { AxiosRequestConfig } from 'axios';
+
 import type { SellerProfile } from '../../features/seller/types/sellerProfile';
 import type { Product } from '../types/product';
 import type { Seller, SellerByIdsRequest, SellerByIdsResponse } from '../types/seller';
@@ -54,11 +56,12 @@ export async function getSellerProfile(sellerId: string): Promise<SellerProfile>
 export async function updateSellerProfile(
   sellerId: string,
   body: SellerProfileUpdatePayload,
+  config?: AxiosRequestConfig,
 ): Promise<SellerProfile> {
   return apiPut<SellerProfile>(
     `/sellers/${encodeURIComponent(sellerId)}`,
     body,
-    undefined,
+    config,
     'Failed to update seller profile',
   );
 }

@@ -70,8 +70,8 @@ export interface SellerProfile extends GeoFields {
   countryCode?: string;
   ZipCode?: string;
   /** Store map location (set from the web address search); used as the Seller Delivery pickup. */
-  latitude?: number;
-  longitude?: number;
+  latitude?: number | null;
+  longitude?: number | null;
   googlePlaceId?: string;
   storeTitle?: string;
   storeDesc?: string;

@@ -1,4 +1,6 @@
 import { apiGet, apiPost } from '../../../../services/api/request';
+import { updateSellerProfile } from '../../../../services/api/sellersApi';
+import type { SellerProfile } from '../../types/sellerProfile';
 import type {
   DefaultShippingZone,
   SaveSellerShippingConfigRequest,
@@ -37,6 +39,11 @@ export async function locatePickupAddress(address: {
   countryCode: string;
 }): Promise<Pick<SellerDeliveryPickup, 'latitude' | 'longitude' | 'locationAccuracy'>> {
   return apiPost('/shipping/locate-pickup', address, undefined, "We couldn't check this address. Please try again.");
+}
+
+/** The shop's address, from the delivery setup, which warns about the city itself. */
+export async function saveShopAddress(sellerId: string, address: Partial<SellerProfile>): Promise<SellerProfile> {
+  return updateSellerProfile(sellerId, address as Record<string, unknown>, { cityWarningShown: true });
 }
 
 /** GET /shipping/pickup-city — a message when couriers may not know the city */

@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { State } from 'country-state-city';
 
-import { AddressAutocompleteInput } from '../../../../components/forms/AddressAutocompleteInput';
 import { AppButton } from '../../../../components/ui/AppButton';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../../design-system';
-import { hasPlacesApiKey } from '../../../../services/google/placesApi';
 import type { SellerProfile } from '../../types/sellerProfile';
 import type {
   CoverageType,
@@ -34,14 +32,13 @@ import {
   naira,
   needsDistance,
   pickupFromProfile,
-  pickupParts,
   validateDomesticStep,
   type DomesticStep,
   type AfomaStandardRates,
 } from '../utils/sellerDeliveryUtils';
 import { useAfomaStandardRates } from '../hooks/useAfomaStandardRates';
-import { PickupAddressForm } from './PickupAddressForm';
 import { PickupCityWarning } from './PickupCityWarning';
+import { ShopAddressForm, useShopAddressForm } from './ShopAddressForm';
 import {
   CheckList,
   ChoiceCard,
@@ -135,7 +132,7 @@ const STEP_TITLE: Record<DomesticStep, string> = {
   plan: 'How do you want to charge for delivery?',
   standard: 'AFOMA prices',
   coverage: 'Where do you deliver?',
-  pickup: 'Confirm your pickup location',
+  pickup: 'Where do orders leave from?',
   method: 'How do you calculate delivery prices?',
   rates: 'Set your delivery rates',
   review: 'Review Seller Delivery',
@@ -150,6 +147,8 @@ export interface SellerDeliverySheetProps {
   afomaShipping?: boolean;
   onClose: () => void;
   onSave: (options: SellerDeliveryOptions) => void;
+  /** The shop's address was edited in the pickup step. */
+  onShopAddressSaved?: (address: Partial<SellerProfile>) => void;
 }
 
 export function SellerDeliverySheet({
@@ -159,18 +158,14 @@ export function SellerDeliverySheet({
   initialOptions,
   onClose,
   onSave,
+  onShopAddressSaved,
 }: SellerDeliverySheetProps) {
   const [o, setO] = useState<SellerDeliveryOptions>(() => defaultDomesticOptions(profile));
   const [stepIdx, setStepIdx] = useState(0);
   const [error, setError] = useState<string | null>(null);
   // Set when the saved price is no longer offered (older weight-only, or per km beyond local): the seller picks a new one.
   const [legacyMethod, setLegacyMethod] = useState<string | null>(null);
-  // Web parity: the seller can search for a different pickup address right in this step.
-  const [changingPickup, setChangingPickup] = useState(false);
-  const [pickupQuery, setPickupQuery] = useState('');
-  // Typed by hand: Google doesn't list the address, or can't be reached.
-  const [typingPickup, setTypingPickup] = useState(!hasPlacesApiKey());
-  const [editingPickup, setEditingPickup] = useState(false);
+  const [editingAddress, setEditingAddress] = useState(false);
 
   // Reset from the saved options each time the sheet opens.
   useEffect(() => {
@@ -199,10 +194,8 @@ export function SellerDeliverySheet({
     setO(merged);
     setStepIdx(0);
     setError(null);
-    setChangingPickup(false);
-    setPickupQuery('');
-    setTypingPickup(!hasPlacesApiKey());
-    setEditingPickup(false);
+    setEditingAddress(false);
+    addressForm.reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible]);
 
@@ -218,12 +211,24 @@ export function SellerDeliverySheet({
         .sort((a, b) => a.label.localeCompare(b.label)),
     [countryCode],
   );
+  const addressForm = useShopAddressForm({
+    profile,
+    countryCode,
+    states,
+    onSaved: (address, pickup) => {
+      onShopAddressSaved?.(address);
+      set({ pickup });
+      setEditingAddress(false);
+    },
+  });
   const stateName = (code: string) => states.find((s) => s.value === code)?.label ?? code;
 
   // AFOMA Standard is in naira: offered to Nigerian sellers, and to anyone already on it.
   const offerStandard = countryCode === 'NG' || initialOptions?.rate_plan === 'afoma_standard';
   const steps = domesticSteps(o, offerStandard);
   const step = steps[Math.min(stepIdx, steps.length - 1)];
+  /** The pickup step shows the address form, with its own Cancel and Save Address. */
+  const editing = step === 'pickup' && (editingAddress || !hasPickupPoint(o));
   const standard = o.rate_plan === 'afoma_standard';
   const std = useAfomaStandardRates(visible && offerStandard);
   // The seller's own state: always covered by "My state + states I choose", so it isn't listed.
@@ -262,6 +267,10 @@ export function SellerDeliverySheet({
   };
   const back = () => {
     setError(null);
+    if (editingAddress) {
+      setEditingAddress(false);
+      return;
+    }
     if (stepIdx === 0) onClose();
     else setStepIdx((i) => i - 1);
   };
@@ -280,13 +289,13 @@ export function SellerDeliverySheet({
   return (
     <StepSheet
       visible={visible}
-      title={STEP_TITLE[step]}
+      title={editing ? 'Your shop address' : STEP_TITLE[step]}
       stepLabel={`Domestic Seller Delivery · Step ${stepIdx + 1} of ${steps.length}`}
-      error={error}
-      backLabel={stepIdx === 0 ? 'Cancel' : 'Back'}
-      nextLabel={step === 'review' ? 'Save Seller Delivery' : 'Continue'}
+      error={editing ? addressForm.error : error}
+      backLabel={stepIdx === 0 || editing ? 'Cancel' : 'Back'}
+      nextLabel={editing ? (addressForm.busy ? 'Saving...' : 'Save Address') : step === 'review' ? 'Save Seller Delivery' : 'Continue'}
       onBack={back}
-      onNext={next}
+      onNext={editing ? () => void addressForm.save() : next}
       onClose={onClose}
     >
       {step === 'plan' ? (
@@ -403,119 +412,57 @@ export function SellerDeliverySheet({
         </View>
       ) : null}
 
-      {step === 'pickup' ? (
+      {editing ? <ShopAddressForm form={addressForm} countryCode={countryCode} states={states} /> : null}
+      {step === 'pickup' && !editing ? (
         <View style={partStyles.stack}>
-          {hasPickupPoint(o) && !changingPickup ? (
-            <Notice tone="info" title="Pickup location">
-              <AppText variant="bodySmall" color="textPrimary">
-                {o.pickup?.address || 'Saved location'}
+          <View style={styles.addressCard}>
+            <AppText variant="caption" color="textSecondary">
+              {o.pickup?.fromShop ? 'Your shop address' : 'Your separate pickup address'}
+            </AppText>
+            <AppText variant="bodyMedium" style={partStyles.bold}>
+              {(o.pickup?.fromShop && profile?.streetAddress) || o.pickup?.address || 'Saved location'}
+            </AppText>
+            {o.pickup?.fromShop ? (
+              <AppText variant="bodySmall">
+                {[[profile?.city, profile?.state].filter(Boolean).join(', '), profile?.ZipCode].filter(Boolean).join(' ')}
               </AppText>
-              <AppText variant="caption">
-                {o.pickup?.locationAccuracy === 'approximate'
-                  ? 'We found your area, but not the exact street. Distances are measured from the middle of your area, so delivery prices can differ a little.'
-                  : "Delivery distance is measured by road from here to the buyer's address."}
+            ) : null}
+            {o.pickup?.locationAccuracy === 'approximate' ? (
+              <AppText variant="caption" color="warningText">
+                We found your area, but not the exact street. Distances are measured from the middle of your area, so delivery prices
+                can differ a little.
               </AppText>
-            </Notice>
-          ) : null}
-          {hasPickupPoint(o) && !changingPickup ? (
-            <>
-              <PickupCityWarning city={pickupParts(o.pickup, profile, states).city} countryCode={o.pickup?.countryCode || countryCode} />
-              <AppButton
-                label="Edit Address"
-                variant="outline"
-                onPress={() => {
-                  setEditingPickup(true);
-                  setTypingPickup(true);
-                  setChangingPickup(true);
-                }}
-              />
-              <AppButton
-                label="Use a different pickup address"
-                variant="ghost"
-                onPress={() => {
-                  setPickupQuery('');
-                  setEditingPickup(false);
-                  setTypingPickup(!hasPlacesApiKey());
-                  setChangingPickup(true);
-                }}
-              />
-            </>
-          ) : (
-            <>
-              {!hasPickupPoint(o) ? (
-                <Notice tone="warning" title="Your store has no map location yet">
-                  <AppText variant="bodySmall">
-                    Search for your pickup address below or enter it manually, or continue and choose flat-rate delivery with nationwide
-                    or selected-states coverage.
-                  </AppText>
-                </Notice>
-              ) : null}
-              {typingPickup ? (
-                <PickupAddressForm
-                  countryCode={countryCode}
-                  profile={profile}
-                  start={editingPickup ? pickupParts(o.pickup, profile, states) : profile}
-                  states={states}
-                  onPicked={(pickup) => {
-                    set({ pickup });
-                    setChangingPickup(false);
-                  }}
-                />
-              ) : (
-                <AddressAutocompleteInput
-                  label="Pickup address"
-                  placeholder="Search for your pickup address"
-                  countryCode={countryCode || undefined}
-                  value={pickupQuery}
-                  onChangeText={setPickupQuery}
-                  onUnavailable={() => setTypingPickup(true)}
-                  onSelectAddress={(place) => {
-                    if (place.latitude == null || place.longitude == null) {
-                      setError('Choose an address from the list so we can find it on the map.');
-                      return;
-                    }
-                    if (place.isArea) {
-                      setError("That's a whole area. Pick your street, estate or building so delivery prices are right.");
-                      return;
-                    }
-                    const address = [place.streetAddress, place.city, place.state].filter(Boolean).join(', ');
-                    set({
-                      pickup: {
-                        address,
-                        streetAddress: place.streetAddress,
-                        city: place.city,
-                        latitude: place.latitude,
-                        longitude: place.longitude,
-                        placeId: place.googlePlaceId,
-                        countryCode: place.countryCode,
-                        stateCode: place.stateCode,
-                      },
-                    });
-                    setPickupQuery(address);
-                    setError(null);
-                    setChangingPickup(false);
-                  }}
-                />
-              )}
-              {hasPlacesApiKey() ? (
-                <AppButton
-                  label={typingPickup ? 'Search for Address Instead' : "Can't Find It? Enter Address Manually"}
-                  variant="ghost"
-                  onPress={() => {
-                    setError(null);
-                    setTypingPickup(!typingPickup);
-                  }}
-                />
-              ) : null}
-              {hasPickupPoint(o) ? (
-                <AppButton
-                  label={`Keep current address (${o.pickup?.address || 'saved location'})`}
-                  variant="ghost"
-                  onPress={() => setChangingPickup(false)}
-                />
-              ) : null}
-            </>
-          )}
+            ) : (
+              <AppText variant="caption" color="success">
+                Found on the map
+              </AppText>
+            )}
+            {o.pickup?.fromShop ? <PickupCityWarning city={profile?.city ?? ''} countryCode={countryCode} /> : null}
+            <Pressable
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => {
+                const shop = pickupFromProfile(profile);
+                if (o.pickup?.fromShop || !shop) {
+                  addressForm.reset();
+                  setEditingAddress(true);
+                } else {
+                  set({ pickup: shop });
+                }
+              }}
+            >
+              <AppText variant="bodyMedium" color="textLink">
+                {o.pickup?.fromShop ? 'Edit Address' : 'Use My Shop Address'}
+              </AppText>
+            </Pressable>
+          </View>
+          <AppText variant="bodySmall" color="textSecondary">
+            {o.pickup?.fromShop
+              ? `Used for your own delivery prices and for couriers${countryCode === 'NG' ? ' like Topship and Fez' : ''}.`
+              : `Used for your own delivery prices only. Couriers collect from your shop address${
+                  profile?.streetAddress ? `: ${[profile.streetAddress, profile.city].filter(Boolean).join(', ')}` : ''
+                }.`}
+          </AppText>
         </View>
       ) : null}
 
@@ -669,6 +616,13 @@ export function SellerDeliverySheet({
 }
 
 const styles = StyleSheet.create({
+  addressCard: {
+    gap: spacing.xs,
+    padding: spacing.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.medium,
+  },
   ownState: {
     alignSelf: 'flex-start',
     paddingHorizontal: spacing.md,

@@ -25,6 +25,7 @@ export interface ShippingRegionSectionProps {
   countryCode?: string;
   profile?: SellerProfile | null;
   region: ShippingRegionFormState;
+  onShopAddressSaved?: (address: Partial<SellerProfile>) => void;
   onChange: (region: ShippingRegionFormState) => void;
 }
 
@@ -39,6 +40,7 @@ export function ShippingRegionSection({
   countryCode,
   profile,
   region,
+  onShopAddressSaved,
   onChange,
 }: ShippingRegionSectionProps) {
   const [wizardVisible, setWizardVisible] = useState(false);
@@ -142,6 +144,7 @@ export function ShippingRegionSection({
           afomaShipping={region.afoma_shipping}
           onClose={() => setWizardVisible(false)}
           onSave={saveSellerDelivery}
+          onShopAddressSaved={onShopAddressSaved}
         />
       ) : (
         <InternationalDeliverySheet

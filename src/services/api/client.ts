@@ -83,7 +83,7 @@ apiClient.interceptors.request.use(async (config) => {
 
 apiClient.interceptors.response.use(
   (response) => {
-    showCityWarning(response.data, response.config.url);
+    showCityWarning(response.data, response.config.url, response.config.cityWarningShown);
     return response;
   },
   (error) => {

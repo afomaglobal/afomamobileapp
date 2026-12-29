@@ -62,6 +62,7 @@ export function SellerShippingConfigScreen({ navigation }: Props) {
       contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xxl }}
       onUpdateForm={shipping.updateForm}
       onChangeCurrency={shipping.changeCurrency}
+      onShopAddressSaved={shipping.shopAddressSaved}
       onSave={async () => {
         const wasSetupCompleteBeforeSave = isSellerSetupFlowComplete(
           shipping.profile?.profileSetup,

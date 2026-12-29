@@ -30,6 +30,7 @@ export interface SellerShippingConfigEditorProps {
   contentContainerStyle?: StyleProp<ViewStyle>;
   onUpdateForm: (updater: (current: SellerShippingFormState) => SellerShippingFormState) => void;
   onChangeCurrency: (currency: string) => Promise<void>;
+  onShopAddressSaved: (address: Partial<SellerProfile>) => void;
   onSave: () => Promise<boolean | null>;
   onClearSaveError: () => void;
 }
@@ -44,6 +45,7 @@ export function SellerShippingConfigEditor({
   contentContainerStyle,
   onUpdateForm,
   onChangeCurrency,
+  onShopAddressSaved,
   onSave,
   onClearSaveError,
 }: SellerShippingConfigEditorProps) {
@@ -90,6 +92,7 @@ export function SellerShippingConfigEditor({
               countryCode={profile?.countryCode}
               profile={profile}
               region={form.domestic}
+              onShopAddressSaved={onShopAddressSaved}
               onChange={(domestic) => onUpdateForm((current) => ({ ...current, domestic }))}
             />
           </View>

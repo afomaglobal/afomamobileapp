@@ -10,22 +10,20 @@ import {
   domesticSteps,
   finalizeDomesticOptions,
   methodsFor,
-  pickupParts,
+  pickupFromProfile,
   sellerDeliverySummary,
   validateDomesticStep,
 } from './sellerDeliveryUtils';
 import type { SellerDeliveryOptions } from '../types/sellerShipping';
 
-describe('editing a saved pickup address', () => {
-  const shop = { streetAddress: '1 Marina Road', city: 'Lekki', latitude: 6.4, longitude: 3.4 } as Parameters<typeof pickupParts>[1];
-  it('uses its own fields, the shop fields for the shop point, or an older one split', () => {
-    assert.deepEqual(pickupParts({ streetAddress: '2 Allen', city: 'Ikeja', stateCode: 'LA' }, shop), { streetAddress: '2 Allen', city: 'Ikeja', stateCode: 'LA' });
-    assert.deepEqual(pickupParts({ address: 'x', latitude: 6.4, longitude: 3.4 }, shop), { streetAddress: '1 Marina Road', city: 'Lekki', stateCode: '' });
-    assert.deepEqual(pickupParts({ address: '5 Old Road, Epe', latitude: 6.5, longitude: 3.9 }, shop), { streetAddress: '5 Old Road', city: 'Epe', stateCode: '' });
-    const lagos = [{ value: 'LA', label: 'Lagos' }];
-    const old = (address: string) => pickupParts({ address, stateCode: 'LA', latitude: 6.5, longitude: 3.9 }, shop, lagos);
-    assert.deepEqual(old('15 Farmville Est, Eti-Osa, Lagos 106104, Lagos, Nigeria'), { streetAddress: '15 Farmville Est', city: 'Eti-Osa', stateCode: 'LA' });
-    assert.deepEqual(old('52a, Kofo Abayomi Street, Victoria Island, Lagos'), { streetAddress: '52a, Kofo Abayomi Street', city: 'Victoria Island', stateCode: 'LA' });
+describe('pickup at the shop address', () => {
+  const shop = { streetAddress: '1 Marina Road', city: 'Lekki', state: 'Lagos', stateCode: 'LA', countryCode: 'NG' };
+  it('starts from the shop point, or the middle of the city found for it', () => {
+    const exact = pickupFromProfile({ ...shop, latitude: 6.4, longitude: 3.4, googlePlaceId: 'p' });
+    assert.deepEqual(exact, { fromShop: true, address: '1 Marina Road, Lekki, Lagos', latitude: 6.4, longitude: 3.4, placeId: 'p', countryCode: 'NG', stateCode: 'LA' });
+    assert.equal(pickupFromProfile({ ...shop, latitude: null, longitude: null }), null);
+    const area = pickupFromProfile({ ...shop, latitude: null }, { latitude: 6.5, longitude: 3.5, locationAccuracy: 'approximate' });
+    assert.deepEqual([area?.latitude, area?.locationAccuracy, area?.fromShop], [6.5, 'approximate', true]);
   });
 });
 

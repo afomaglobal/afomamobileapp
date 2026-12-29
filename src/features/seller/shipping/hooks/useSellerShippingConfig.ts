@@ -119,6 +119,16 @@ export function useSellerShippingConfig(
     [applyCurrencyRate, updateForm],
   );
 
+  /** The shop's address was edited in the delivery setup: shown here and in My Account at once. */
+  const shopAddressSaved = useCallback(
+    (address: Partial<SellerProfile>) => {
+      setProfile((current) => ({ ...current, ...address }));
+      const cached = sellerId ? getSellerProfileCache(sellerId) : null;
+      if (sellerId && cached) setSellerProfileCache(sellerId, { ...cached, ...address });
+    },
+    [sellerId],
+  );
+
   const save = useCallback(async (): Promise<SellerProfile | null> => {
     if (!sellerId) {
       setSaveError('Seller ID unavailable.');
@@ -197,6 +207,7 @@ export function useSellerShippingConfig(
     saveSuccessMessage,
     updateForm,
     changeCurrency,
+    shopAddressSaved,
     save,
     reload: load,
     setSaveError,
