@@ -315,12 +315,18 @@ export function RangeEditor({
     onChange(bands.map((b, j) => (j === i ? { ...b, ...patch } : b)));
   const last = bands.length - 1;
   const noLimit = last >= 0 && bands[last][limitKey] == null;
+  // Every "10 to" is as wide as the longest one (about 9 a digit), so the boxes line up.
+  const fromWidth =
+    22 + 9 * Math.max(...bands.map((b, i) => (b[limitKey] == null ? 1 : String(rangeFrom(bands, i, limitKey)).length)));
+
+  // From 1,000 km the distance needs more of the line.
+  const limitColumn = { flex: fromWidth > 50 ? 1.35 : 1 };
 
   return (
     <View style={styles.group}>
       <View style={styles.ranges}>
         <View style={[styles.rangeRow, styles.rangeHead]}>
-          <AppText variant="bodySmall" color="textSecondary" style={styles.flex}>
+          <AppText variant="bodySmall" color="textSecondary" style={[styles.flex, limitColumn]}>
             {unit === 'km' ? 'Distance' : 'Weight'}
           </AppText>
           <AppText variant="bodySmall" color="textSecondary" style={styles.flex}>
@@ -331,12 +337,12 @@ export function RangeEditor({
         {bands.map((b, i) => (
           <View key={i} style={[styles.rangeRow, styles.rangeLine]}>
             {b[limitKey] == null ? (
-              <AppText variant="bodySmall" style={[styles.flex, styles.bold]}>
+              <AppText variant="bodySmall" style={[styles.flex, styles.bold, limitColumn]}>
                 {rangeLabel(bands, i, limitKey)}
               </AppText>
             ) : (
-              <View style={styles.rangeLimit}>
-                <AppText variant="bodySmall" style={styles.rangeFrom}>{`${rangeFrom(bands, i, limitKey)} to`}</AppText>
+              <View style={[styles.rangeLimit, limitColumn]}>
+                <AppText variant="bodySmall" style={{ minWidth: fromWidth }}>{`${rangeFrom(bands, i, limitKey)} to`}</AppText>
                 <View style={styles.flex}>
                   <NumberField
                     name={`Range ${i + 1} upper limit in ${unit}`}
@@ -608,7 +614,6 @@ const styles = StyleSheet.create({
   rangeHead: { paddingBottom: 0 },
   rangeLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   rangeLimit: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  rangeFrom: { minWidth: 40 },
   rangeAdd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, minHeight: 48 },
   remove: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
   noLimit: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
