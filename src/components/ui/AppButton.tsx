@@ -123,6 +123,7 @@ const styles = StyleSheet.create({
   },
   label: {
     ...typography.button,
+    textAlign: 'center',
   },
   label_disabled: {
     color: colors.disabledText,

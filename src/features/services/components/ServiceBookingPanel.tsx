@@ -16,6 +16,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import { QuantityStepper } from '../../../components/ecommerce/QuantityStepper';
 import { AppText } from '../../../components/ui/AppText';
@@ -60,9 +61,9 @@ import {
   isFixedDateService,
   isHourlyService,
   isOnlineService,
-  providerTimeNote,
   timezoneLabel,
 } from '../utils/serviceTypes';
+import { formatWeeklyTimeLabel } from '../utils/weeklyHoursTimeOptions';
 import { viewerDateTime, viewerTimezone } from '../utils/viewerTimezone';
 
 /** A start time as shown, plus the provider's own date and time for the order. */
@@ -83,12 +84,14 @@ function onBuyerClock<T extends ServiceSlot>(slot: T): T & ShownSlot {
   };
 }
 
-/** "Sat, May 4, 2027 · 10:00 to 13:00", or both days when it ends on another one. */
-function sessionLabel(session: ShownSession): string {
+const clock = formatWeeklyTimeLabel;
+
+/** { day: "Sat, May 4, 2027", time: "10:00 AM to 1:00 PM" }, or both days when it ends on another one. */
+function sessionLabel(session: ShownSession): { day: string; time: string } {
   const day = (key: string) => formatBookingDateLabel(key, true);
   return session.endDate && session.endDate !== session.date
-    ? `${day(session.date)} ${session.time} to ${day(session.endDate)} ${session.endTime}`
-    : `${day(session.date)} · ${session.time} to ${session.endTime}`;
+    ? { day: `${day(session.date)}, ${clock(session.time)}`, time: `to ${day(session.endDate)}, ${clock(session.endTime ?? '')}` }
+    : { day: day(session.date), time: `${clock(session.time)} to ${clock(session.endTime ?? '')}` };
 }
 
 export interface ServiceBookingPanelProps {
@@ -314,7 +317,8 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
   const slotAddOnKey = fixedDates ? '' : selectedAddOnIds.join(',');
 
   const loadSlots = useCallback(async () => {
-    if (!sellerId || !productId || loadingStaff || !locationReady) {
+    // The free times are the same wherever the service happens, so they show before a place is chosen.
+    if (!sellerId || !productId || loadingStaff) {
       return;
     }
     if (usesStaff && !selectedStaffId) {
@@ -356,7 +360,6 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     sellerId,
     productId,
     loadingStaff,
-    locationReady,
     usesStaff,
     selectedStaffId,
     slotAddOnKey,
@@ -380,18 +383,35 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
   const shownMonth =
     pickedMonth && availableMonths.includes(pickedMonth) ? pickedMonth : availableMonths[0];
 
+  // Nothing to think about when there is one date left; for appointments the first free day opens.
+  useEffect(() => {
+    const open = sessions.filter((session) => session.placesLeft > 0);
+    if (fixedDates && open.length === 1) {
+      setSelectedSession((picked) => picked ?? open[0]);
+    }
+  }, [fixedDates, sessions]);
+  useEffect(() => {
+    if (!fixedDates && availableDates.length) {
+      setSelectedDate((picked) => picked ?? availableDates[0]);
+    }
+  }, [fixedDates, availableDates]);
+  // What was missing has been chosen.
+  useEffect(() => {
+    setNotice(null);
+  }, [customerLocationChoice, selectedStaffId, selectedDate, selectedSlot, selectedSession]);
+
   const buildSelection = (): ServiceSlotSelectionHold | null => {
     if (!locationReady) {
-      setNotice('Choose where you need the service (in person or home).');
+      setNotice('Choose where you need the service.');
       return null;
     }
     if (usesStaff && !selectedStaffId) {
-      setNotice('Select a team member.');
+      setNotice('Choose a team member.');
       return null;
     }
     const chosen = fixedDates ? selectedSession : selectedSlot;
     if (!chosen) {
-      setNotice(fixedDates ? 'Choose a date.' : 'Select a time slot.');
+      setNotice(fixedDates ? 'Choose a date.' : 'Choose a time.');
       return null;
     }
     const staffMember = staffOptions.find((s) => String(s._id) === selectedStaffId);
@@ -453,8 +473,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     setNotice(null);
     try {
       await onAddToCart(selection);
-      setSelectedSlot(null);
-      setSelectedSession(null);
+      // Both stay chosen: the button then leads to the cart.
       setPlaces(1);
       setNotice(fixedDates ? 'Added to cart.' : 'Appointment added to cart.');
     } catch (err) {
@@ -464,42 +483,24 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     }
   };
 
-  const canSubmit = useMemo(() => {
-    if (priceType === 'custom_quote') {
-      return false;
-    }
-    if (!locationReady) {
-      return false;
-    }
-    if (usesStaff && !selectedStaffId) {
-      return false;
-    }
-    return Boolean(fixedDates ? selectedSession : selectedSlot);
-  }, [
-    fixedDates,
-    selectedSession,
-    locationReady,
-    priceType,
-    selectedSlot,
-    selectedStaffId,
-    usesStaff,
-  ]);
+  // Always pressable: with something missing it says what.
+  const canSubmit = priceType !== 'custom_quote';
 
   const addButtonLabel = useMemo(() => {
     if (!locationReady && customerMustPickServiceLocation(configuredLocation)) {
-      return 'Select location';
+      return 'Choose a Place';
     }
     if (usesStaff && !selectedStaffId) {
-      return 'Select provider';
+      return 'Choose a Team Member';
     }
     if (fixedDates) {
-      return selectedSession ? 'Add to Cart' : 'Select date';
+      return selectedSession ? 'Add to Cart' : 'Choose a Date';
     }
     if (!selectedDate) {
-      return 'Select date';
+      return 'Choose a Date';
     }
     if (!selectedSlot) {
-      return 'Select time';
+      return 'Choose a Time';
     }
     return 'Add to Cart';
   }, [
@@ -604,22 +605,18 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
     );
   }
 
-  const providerNote = (slot: ShownSlot): string => {
-    const theirs = online ? providerTimeNote(slot, slot.provider, timezone) : '';
-    return theirs ? `${theirs} for the provider` : '';
-  };
-  const providerZoneNote = (
-    <AppText variant="caption" color="textMuted">
+  const timesNote = (
+    <AppText variant="bodySmall" color="textMuted">
       {online
-        ? `Times are ${timezoneLabel(buyerTimezone)}, for your country.`
-        : `Times are ${timezoneLabel(timezone)}, where the provider is.`}
+        ? `Shown in your time (${timezoneLabel(buyerTimezone)}).`
+        : `Shown in ${timezoneLabel(timezone)}, where the provider is.`}
     </AppText>
   );
 
   return (
     <View style={styles.bookingRoot}>
       <AppText variant="h3" style={sectionLabelStyle}>
-        {fixedDates ? 'Book your seat' : 'Book appointment'}
+        {fixedDates ? 'Book Your Seat' : 'Book an Appointment'}
       </AppText>
       {showPriceSummary ? (
         <AppText variant="bodyMedium" style={styles.priceLine}>
@@ -629,12 +626,9 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
         </AppText>
       ) : null}
       {online ? (
-        <View style={[styles.noteBox, { borderColor: theme?.border ?? colors.border }]}>
-          <AppText variant="bodySmall">
-            This service is online. After you book, the provider sends you the link by email and on
-            your order page.
-          </AppText>
-        </View>
+        <AppText variant="bodySmall" color="textMuted">
+          Online. The provider emails you the link after you book.
+        </AppText>
       ) : null}
 
       {hourly ? (
@@ -657,7 +651,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
       {customerMustPickServiceLocation(configuredLocation) ? (
         <View style={styles.section}>
           <AppText variant="label" style={sectionLabelStyle}>
-            Service location
+            Where do you need it?
           </AppText>
           <View style={styles.chipRowWrap}>
             {(['at_salon', 'mobile'] as const).map((loc) =>
@@ -675,7 +669,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
       {availableAddOns.length ? (
         <View style={styles.section}>
           <AppText variant="label" style={sectionLabelStyle}>
-            {fixedDates ? 'Add-ons (added for each seat)' : 'Add-ons'}
+            {fixedDates ? 'Add anything else? (for each seat)' : 'Add anything else?'}
           </AppText>
           <View style={styles.chipRowWrap}>
             {availableAddOns.map((addon) => {
@@ -696,7 +690,7 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
       {usesStaff ? (
         <View style={styles.section}>
           <AppText variant="label" style={sectionLabelStyle}>
-            Service provider
+            Who would you like?
           </AppText>
           {loadingStaff ? (
             <ActivityIndicator color={colors.primary} />
@@ -723,9 +717,8 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
       {fixedDates ? (
         <View style={styles.section}>
           <AppText variant="label" style={sectionLabelStyle}>
-            Choose a date
+            {sessions.length === 1 ? 'Date' : 'Choose a date'}
           </AppText>
-          {providerZoneNote}
           {loadingSlots ? (
             <ActivityIndicator color={colors.primary} />
           ) : sessions.length === 0 ? (
@@ -737,11 +730,11 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
               const selected = selectedSession?.sessionId === session.sessionId;
               const full = session.placesLeft < 1;
               const offer = session.earlyBird;
-              const labelStyle = getSelectionChipLabelStyle(theme, selected);
+              const label = sessionLabel(session);
               return (
                 <Pressable
                   key={session.sessionId}
-                  accessibilityRole="button"
+                  accessibilityRole="radio"
                   accessibilityState={{ selected, disabled: full }}
                   disabled={full}
                   onPress={() => {
@@ -749,24 +742,24 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
                     setPlaces((n) => Math.min(n, session.placesLeft));
                   }}
                   style={[
-                    getSelectionChipStyles(theme, selected),
                     styles.sessionCard,
+                    { borderColor: selected ? colors.primary : theme?.pillBorder ?? colors.borderForm },
+                    selected ? styles.sessionChosen : null,
                     full ? styles.sessionFull : null,
                   ]}
                 >
-                  <AppText variant="bodySmall" style={labelStyle}>
-                    {sessionLabel(session)}
-                  </AppText>
-                  {providerNote(session) ? (
-                    <AppText variant="caption" style={{ color: labelStyle.color }}>
-                      {providerNote(session)}
+                  <Ionicons
+                    name={selected ? 'radio-button-on' : 'radio-button-off'}
+                    size={22}
+                    color={selected ? colors.primary : colors.borderForm}
+                  />
+                  <View style={styles.sessionText}>
+                    <AppText variant="bodyMedium" style={styles.sessionDay}>
+                      {label.day}
                     </AppText>
-                  ) : null}
-                  <AppText variant="caption" style={{ color: labelStyle.color }}>
-                    {full ? 'Fully booked' : `${formatSeats(session.placesLeft)} left`}
-                  </AppText>
+                    <AppText variant="bodySmall">{label.time}</AppText>
                   {offer && !full && earlyBirdSeats(offer) ? (
-                    <AppText variant="caption" style={[styles.earlyBird, { color: labelStyle.color }]}>
+                    <AppText variant="bodySmall" color="success" style={styles.earlyBird}>
                       {[
                         `Early bird ${formatServicePriceLabel(
                           displayPricing.currencyLabel,
@@ -786,10 +779,15 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
                         .join(' · ')}
                     </AppText>
                   ) : null}
+                  </View>
+                  <AppText variant="bodySmall" color="textMuted">
+                    {full ? 'Fully booked' : `${formatSeats(session.placesLeft)} left`}
+                  </AppText>
                 </Pressable>
               );
             })
           )}
+          {sessions.length ? timesNote : null}
         </View>
       ) : null}
 
@@ -835,6 +833,12 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
         ) : null}
         {loadingSlots ? (
           <ActivityIndicator color={colors.primary} />
+        ) : !availableDates.length ? (
+          <AppText variant="bodySmall" color="textMuted">
+            {usesStaff && !selectedStaffId
+              ? 'Choose a team member to see the free days.'
+              : 'No free days right now. Please check back later.'}
+          </AppText>
         ) : (
           <ScrollView
             key={shownMonth}
@@ -859,32 +863,43 @@ export const ServiceBookingPanel = forwardRef<ServiceBookingPanelRef, ServiceBoo
           <AppText variant="label" style={sectionLabelStyle}>
             Time
           </AppText>
-          {providerZoneNote}
           <View style={styles.chipRowWrap}>
             {(slotsByDate[selectedDate] ?? []).map((slot) =>
               renderChip(
                 `${slot.startsAt}-${slot.time}`,
-                slot.time,
+                clock(slot.time),
                 selectedSlot?.startsAt === slot.startsAt,
                 () => setSelectedSlot(slot),
               ),
             )}
           </View>
-          {selectedSlot && providerNote(selectedSlot) ? (
-            <AppText variant="bodySmall">
-              {`${selectedSlot.time} your time is ${providerNote(selectedSlot)}.`}
-            </AppText>
-          ) : null}
+          {timesNote}
         </View>
       ) : null}
 
-      {hourly || fixedDates ? (
-        <AppText variant="bodyMedium" style={styles.total}>
-          {`Total: ${formatServicePriceLabel(displayPricing.currencyLabel, displayTotal)} for ${
-            hourly ? formatHours(hours) : formatSeats(places)
-          }${earlySeats ? ` (early bird price on ${formatSeats(earlySeats)})` : ''}`}
+      <View style={[styles.totalRow, { borderTopColor: theme?.border ?? colors.border }]}>
+        <View style={styles.sessionText}>
+          <AppText variant="label" style={sectionLabelStyle}>
+            Total
+          </AppText>
+          <AppText variant="bodySmall" color="textMuted">
+            {[
+              hourly
+                ? formatHours(hours)
+                : fixedDates
+                  ? formatSeats(places)
+                  : `${computeEffectiveServiceDurationMinutes(service, pricing.addOnExtraMinutes, hours)} min`,
+              earlySeats ? `early bird price on ${formatSeats(earlySeats)}` : '',
+              pricing.addOnTotal > 0 ? 'with add-ons' : '',
+            ]
+              .filter(Boolean)
+              .join(', ')}
+          </AppText>
+        </View>
+        <AppText variant="h3" style={styles.total}>
+          {formatServicePriceLabel(displayPricing.currencyLabel, displayTotal)}
         </AppText>
-      ) : null}
+      </View>
     </View>
   );
 },
@@ -924,23 +939,26 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
   },
-  noteBox: {
+  sessionCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
     padding: spacing.md,
     borderRadius: radius.large,
     borderWidth: 1,
-    backgroundColor: colors.surfaceMuted,
   },
-  sessionCard: {
-    borderRadius: radius.large,
-    gap: 2,
+  sessionChosen: { backgroundColor: colors.primarySoft },
+  sessionText: { flex: 1, gap: 2 },
+  sessionDay: { fontWeight: '600' },
+  sessionFull: { opacity: 0.55 },
+  totalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingTop: spacing.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
   },
-  sessionFull: {
-    opacity: 0.55,
-  },
-  total: {
-    color: colors.textPrimary,
-    fontWeight: '700',
-  },
+  total: { color: colors.textPrimary },
   quoteBox: {
     padding: spacing.md,
     borderRadius: radius.large,

@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { AppButton } from '../../../../components/ui/AppButton';
+import { AppCard } from '../../../../components/ui/AppCard';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, spacing } from '../../../../design-system';
 import type { SellerProfile } from '../../types/sellerProfile';
@@ -9,17 +11,15 @@ import {
   type ShippingRegionFormState,
   type ShippingScope,
 } from '../types/sellerShipping';
+import { sellerDeliverySummary } from '../utils/sellerDeliveryUtils';
 import { applyInternationalAfomaToggle } from '../utils/sellerShippingMappers';
 import { InternationalDeliverySheet } from './InternationalDeliverySheet';
-import { Notice } from './SellerDeliveryParts';
 import { SellerDeliverySheet } from './SellerDeliverySheet';
 import { ShippingMethodRow } from './ShippingMethodRow';
 
-/** Method icon (40) + gap (spacing.md), so secondary text lines up with the labels. */
-const TEXT_INDENT = 40 + spacing.md;
-
 export interface ShippingRegionSectionProps {
   title: string;
+  note: string;
   scope: ShippingScope;
   currency: string;
   countryCode?: string;
@@ -35,6 +35,7 @@ export interface ShippingRegionSectionProps {
  */
 export function ShippingRegionSection({
   title,
+  note,
   scope,
   currency,
   countryCode,
@@ -61,27 +62,27 @@ export function ShippingRegionSection({
   };
 
   return (
-    <View style={styles.section}>
-      <AppText variant="bodyMedium" style={styles.sectionTitle}>
-        {title}
-      </AppText>
-      <View style={styles.divider} />
+    <AppCard variant="flat" style={styles.section}>
+      <View>
+        <AppText variant="h3">{title}</AppText>
+        <AppText variant="bodySmall" color="textSecondary">
+          {note}
+        </AppText>
+      </View>
 
       <ShippingMethodRow
         icon="car-outline"
         label="AFOMA Shipping"
-        subtitle="Shipping by AFOMA"
-        mode="toggle"
+        subtitle={afomaDomesticAllowed ? 'Couriers collect the order and deliver it' : 'Not available in your country yet'}
         enabled={region.afoma_shipping && afomaDomesticAllowed}
-        disabled={scope === 'domestic' ? !afomaDomesticAllowed : false}
-        onToggle={(enabled) => {
-          if (scope === 'international') {
-            onChange(applyInternationalAfomaToggle(region, enabled));
-            return;
-          }
-
-          onChange({ ...region, afoma_shipping: enabled });
-        }}
+        disabled={!afomaDomesticAllowed}
+        onToggle={(enabled) =>
+          onChange(
+            scope === 'international'
+              ? applyInternationalAfomaToggle(region, enabled)
+              : { ...region, afoma_shipping: enabled },
+          )
+        }
       />
 
       <ShippingMethodRow
@@ -89,50 +90,34 @@ export function ShippingRegionSection({
         label="Seller Delivery"
         subtitle={
           scope === 'domestic'
-            ? 'You deliver. Use AFOMA Standard rates, or set your own coverage and prices.'
-            : 'You ship by country. Price flat or by weight.'
+            ? 'You deliver, at AFOMA prices or your own'
+            : 'You ship to the countries you choose, at your own prices'
         }
-        mode="navigate"
-        onPress={() => setWizardVisible(true)}
-        showDivider={false}
-      />
-
-      {sellerDeliveryOn ? (
-        <>
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={8}
-            onPress={() => onChange({ ...region, seller_delivery: false })}
-            style={styles.turnOff}
-          >
-            <AppText variant="bodySmall" color="error" style={styles.turnOffLabel}>
-              Turn off Seller Delivery
+        enabled={sellerDeliveryOn}
+        onToggle={(enabled) =>
+          enabled ? setWizardVisible(true) : onChange({ ...region, seller_delivery: false })
+        }
+      >
+        {sellerDeliveryOn ? (
+          <>
+            <AppText variant="bodySmall" style={styles.summary}>
+              {sellerDeliverySummary(region.seller_delivery_options, scope, currency)}
             </AppText>
-          </Pressable>
-          <View style={styles.footerDivider} />
-        </>
-      ) : null}
+            <AppButton label="Edit" variant="outline" onPress={() => setWizardVisible(true)} />
+          </>
+        ) : null}
+      </ShippingMethodRow>
 
       {scope === 'domestic' && !sellerDeliveryOn ? (
-        <View style={styles.warning}>
-          <Notice tone="warning" title="We strongly recommend setting up Seller Delivery.">
-            <AppText variant="bodySmall">
-              If AFOMA Shipping is unavailable for a buyer&apos;s address, Seller Delivery is the only way they can still
-              order from you.
+        <>
+          <AppText variant="bodySmall">
+            <AppText variant="bodySmall" style={styles.bold}>
+              We recommend Seller Delivery too.
             </AppText>
-            <Pressable accessibilityRole="button" onPress={() => setWizardVisible(true)}>
-              <AppText variant="label" color="warningText" style={styles.link}>
-                Set up Seller Delivery
-              </AppText>
-            </Pressable>
-          </Notice>
-        </View>
-      ) : null}
-
-      {scope === 'international' ? (
-        <AppText variant="caption" color="textSecondary" style={styles.hint}>
-          You can turn on both. Buyers then choose at checkout.
-        </AppText>
+            {" Where AFOMA Shipping can't reach a buyer, it is the only way they can still order."}
+          </AppText>
+          <AppButton label="Set Up Seller Delivery" variant="outline" onPress={() => setWizardVisible(true)} />
+        </>
       ) : null}
 
       {scope === 'domestic' ? (
@@ -157,46 +142,12 @@ export function ShippingRegionSection({
           onSave={saveSellerDelivery}
         />
       )}
-    </View>
+    </AppCard>
   );
 }
 
 const styles = StyleSheet.create({
-  section: {
-    gap: spacing.xs,
-  },
-  sectionTitle: {
-    color: colors.textPrimary,
-    fontWeight: '700',
-  },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-    marginBottom: spacing.xs,
-  },
-  hint: {
-    marginTop: spacing.sm,
-    lineHeight: 18,
-  },
-  // Lines up under the method name (icon width + gap), clear of the row above.
-  turnOff: {
-    alignSelf: 'flex-start',
-    marginLeft: TEXT_INDENT,
-    marginBottom: spacing.sm,
-    paddingVertical: spacing.xs,
-  },
-  turnOffLabel: {
-    fontWeight: '600',
-  },
-  footerDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-  },
-  warning: {
-    marginTop: spacing.sm,
-  },
-  link: {
-    marginTop: spacing.xs,
-    textDecorationLine: 'underline',
-  },
+  section: { gap: spacing.md },
+  summary: { flex: 1, color: colors.textPrimary, fontWeight: '600' },
+  bold: { fontWeight: '700' },
 });

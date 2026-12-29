@@ -7,6 +7,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 import { SelectOptionsSheet } from '../../../../components/forms/SelectOptionsSheet';
 import { ErrorState } from '../../../../components/ecommerce/ErrorState';
@@ -62,55 +63,50 @@ export function SellerShippingConfigEditor({
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        <AppCard variant="flat">
-          <AppText variant="bodyMedium" style={styles.pageTitle}>
-            {title}
+        <View>
+          <AppText variant="h2">{title}</AppText>
+          <AppText variant="bodySmall" color="textSecondary">
+            Turn on at least one way for domestic and one for international orders. With both on, buyers choose at checkout.
           </AppText>
+        </View>
 
-          <View style={styles.block}>
-            <AppText variant="bodyMedium" style={styles.blockTitle}>
-              Currency
+        <ShippingRegionSection
+          title="Domestic Shipping"
+          note="Orders inside your country"
+          scope="domestic"
+          currency={form.currency}
+          countryCode={profile?.countryCode}
+          profile={profile}
+          region={form.domestic}
+          onShopAddressSaved={onShopAddressSaved}
+          onChange={(domestic) => onUpdateForm((current) => ({ ...current, domestic }))}
+        />
+
+        <ShippingRegionSection
+          title="International Shipping"
+          note="Orders to other countries"
+          scope="international"
+          currency={form.currency}
+          countryCode={profile?.countryCode}
+          region={form.international}
+          onChange={(international) => onUpdateForm((current) => ({ ...current, international }))}
+        />
+
+        <AppCard variant="flat" style={styles.currency}>
+          <View>
+            <AppText variant="h3">Currency</AppText>
+            <AppText variant="bodySmall" color="textSecondary">
+              Delivery prices are entered in this currency
             </AppText>
-            <View style={styles.blockDivider} />
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setCurrencyPickerVisible(true)}
-              style={({ pressed }) => [styles.currencyRow, pressed && styles.pressed]}
-            >
-              <AppText variant="bodyMedium">{selectedCurrencyLabel}</AppText>
-              <AppText variant="bodyMedium" color="textSecondary">
-                ›
-              </AppText>
-            </Pressable>
           </View>
-
-          <View style={styles.block}>
-            <ShippingRegionSection
-              title="Domestic"
-              scope="domestic"
-              currency={form.currency}
-              countryCode={profile?.countryCode}
-              profile={profile}
-              region={form.domestic}
-              onShopAddressSaved={onShopAddressSaved}
-              onChange={(domestic) => onUpdateForm((current) => ({ ...current, domestic }))}
-            />
-          </View>
-
-          <View style={styles.block}>
-            <ShippingRegionSection
-              title="International"
-              scope="international"
-              currency={form.currency}
-              countryCode={profile?.countryCode}
-              region={form.international}
-              onChange={(international) => onUpdateForm((current) => ({ ...current, international }))}
-            />
-          </View>
-
-          <AppText variant="caption" color="textSecondary" style={styles.requirementCopy}>
-            At least one shipping method is required for both domestic and international orders. Seller Delivery replaces flat rate and hand delivery.
-          </AppText>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setCurrencyPickerVisible(true)}
+            style={({ pressed }) => [styles.currencyRow, pressed && styles.pressed]}
+          >
+            <AppText variant="bodyMedium">{selectedCurrencyLabel}</AppText>
+            <Ionicons name="chevron-down" size={18} color={colors.primary} />
+          </Pressable>
         </AppCard>
 
         {saveError ? (
@@ -124,7 +120,7 @@ export function SellerShippingConfigEditor({
           </AppCard>
         ) : null}
 
-        <AppButton label={isSaving ? 'Saving...' : 'Save'} loading={isSaving} onPress={() => void onSave()} />
+        <AppButton label={isSaving ? 'Saving...' : 'Save Changes'} loading={isSaving} onPress={() => void onSave()} />
       </ScrollView>
 
       <SelectOptionsSheet
@@ -153,24 +149,7 @@ const styles = StyleSheet.create({
     padding: spacing.lg,
     gap: spacing.lg,
   },
-  pageTitle: {
-    color: colors.textPrimary,
-    fontWeight: '700',
-    marginBottom: spacing.lg,
-  },
-  block: {
-    marginBottom: spacing.xl,
-  },
-  blockTitle: {
-    color: colors.textPrimary,
-    fontWeight: '700',
-    marginBottom: spacing.sm,
-  },
-  blockDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-    marginBottom: spacing.xs,
-  },
+  currency: { gap: spacing.md },
   currencyRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -182,9 +161,6 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.fieldOutline,
     backgroundColor: colors.inputBackground,
-  },
-  requirementCopy: {
-    lineHeight: 18,
   },
   banner: {
     alignSelf: 'stretch',

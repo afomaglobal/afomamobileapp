@@ -3,15 +3,19 @@ import { describe, it } from 'node:test';
 
 import {
   DEFAULT_AFOMA_STANDARD,
+  addRange,
   afomaBandLabel,
   afomaFee,
   describeAfomaBands,
   describeAfomaWeight,
   domesticSteps,
   finalizeDomesticOptions,
+  groupThousands,
   methodsFor,
   pickupFromProfile,
+  rangeLabel,
   sellerDeliverySummary,
+  setNoLimit,
   validateDomesticStep,
 } from './sellerDeliveryUtils';
 import type { SellerDeliveryOptions } from '../types/sellerShipping';
@@ -91,4 +95,17 @@ describe('Seller delivery coverage', () => {
     assert.equal(sellerDeliverySummary({ ...own, selected_states: [] }, 'domestic', 'ngn'), 'My state only · flat rate');
     assert.equal(sellerDeliverySummary({ rate_plan: 'afoma_standard' }, 'domestic', 'ngn'), 'AFOMA prices · All of Nigeria');
   });
+});
+
+it('big prices show with commas', () => {
+  assert.deepEqual(['125000', '999', '1234567.5', '', '0.25'].map(groupThousands), ['125,000', '999', '1,234,567.5', '', '0.25']);
+});
+
+it('ranges: each starts where the one before ends, and a new one keeps the last without a limit', () => {
+  const ranges = [{ max_km: 10, currencyPrice: 2000 }, { max_km: '36', currencyPrice: 4000 }, { max_km: null, currencyPrice: 9000 }];
+  assert.deepEqual(ranges.map((_, i) => rangeLabel(ranges, i, 'max_km')), ['0–10 km', '10–36 km', 'Over 36 km']);
+  const added = addRange(ranges, 'max_km');
+  assert.deepEqual(added.slice(2), [{ max_km: 46, currencyPrice: 9000 }, { max_km: null, currencyPrice: '' }]);
+  assert.deepEqual(setNoLimit(ranges, 'max_km', false)[2], { max_km: 46, currencyPrice: 9000 });
+  assert.deepEqual(addRange([{ max_kg: 5, currencyPrice: 1 }], 'max_kg')[1], { max_kg: 10, currencyPrice: '' });
 });

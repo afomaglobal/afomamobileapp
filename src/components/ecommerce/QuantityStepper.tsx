@@ -116,15 +116,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     borderWidth: 1,
-    borderColor: colors.borderStrong,
+    borderColor: colors.borderForm,
     borderRadius: radius.medium,
-    backgroundColor: colors.surface,
+    backgroundColor: colors.inputBackground,
     overflow: 'hidden',
   },
   containerCompact: {
     borderRadius: radius.pill,
-    backgroundColor: colors.disabledBg,
-    borderColor: colors.border,
   },
   valueText: {
     minWidth: 120,
@@ -136,7 +134,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surfaceMuted,
   },
   buttonCompact: {
     minWidth: 28,

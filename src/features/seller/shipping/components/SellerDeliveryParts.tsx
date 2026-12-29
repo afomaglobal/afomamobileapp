@@ -6,6 +6,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -15,7 +16,17 @@ import { AppButton } from '../../../../components/ui/AppButton';
 import { AppText } from '../../../../components/ui/AppText';
 import { colors, fieldFocus, radius, spacing } from '../../../../design-system';
 import type { ChargeBasis, MoneyPair } from '../types/sellerShipping';
-import { cleanDecimal, moneyText } from '../utils/sellerDeliveryUtils';
+import {
+  addRange,
+  cleanDecimal,
+  groupThousands,
+  moneyText,
+  rangeFrom,
+  rangeLabel,
+  setNoLimit,
+  type PriceRange,
+  type RangeLimit,
+} from '../utils/sellerDeliveryUtils';
 import { TextInput } from '../../../../components/ui/nativeText';
 import { useFieldFocus } from '../../../../components/ui/useFieldFocus';
 
@@ -24,7 +35,10 @@ import { useFieldFocus } from '../../../../components/ui/useFieldFocus';
 export interface StepSheetProps {
   visible: boolean;
   title: string;
-  stepLabel: string;
+  /** "Domestic Seller Delivery" */
+  name: string;
+  step: number;
+  of: number;
   error: string | null;
   backLabel: string;
   nextLabel: string;
@@ -38,7 +52,9 @@ export interface StepSheetProps {
 export function StepSheet({
   visible,
   title,
-  stepLabel,
+  name,
+  step,
+  of,
   error,
   backLabel,
   nextLabel,
@@ -57,17 +73,24 @@ export function StepSheet({
       >
         <View style={styles.header}>
           <View style={styles.headerText}>
-            <AppText variant="caption" color="textSecondary">
-              {stepLabel}
-            </AppText>
             <AppText variant="h3">{title}</AppText>
+            <AppText variant="bodySmall" color="textSecondary">
+              {`${name}, step ${step} of ${of}`}
+            </AppText>
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={12}>
             <Ionicons name="close" size={24} color={colors.textPrimary} />
           </Pressable>
         </View>
 
+        <View style={styles.progress} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {Array.from({ length: of }, (_, i) => (
+            <View key={i} style={[styles.progressPart, i < step && styles.progressDone]} />
+          ))}
+        </View>
+
         <ScrollView
+          key={step}
           style={styles.body}
           contentContainerStyle={styles.bodyContent}
           keyboardShouldPersistTaps="handled"
@@ -121,23 +144,29 @@ export function ChoiceCard({
       onPress={onPress}
       style={({ pressed }) => [styles.cardInner, pressed && styles.pressed]}
     >
-      <View style={styles.cardTop}>
-        <AppText variant="bodyMedium" style={styles.bold}>
-          {title}
-        </AppText>
-        <Ionicons
-          name={selected ? 'radio-button-on' : 'radio-button-off'}
-          size={20}
-          color={selected ? colors.success : colors.textMuted}
-        />
+      <Ionicons
+        name={selected ? 'radio-button-on' : 'radio-button-off'}
+        size={22}
+        color={selected ? colors.primary : colors.borderForm}
+      />
+      <View style={styles.cardText}>
+        <View style={styles.cardTop}>
+          <AppText variant="bodyMedium" style={styles.bold}>
+            {title}
+          </AppText>
+          {badge ? (
+            <AppText variant="caption" style={styles.badge}>
+              {badge}
+            </AppText>
+          ) : null}
+        </View>
+        {body ? (
+          <AppText variant="bodySmall" color="textSecondary">
+            {body}
+          </AppText>
+        ) : null}
+        {selected && hint ? <AppText variant="bodySmall">{hint}</AppText> : null}
       </View>
-      {badge ? (
-        <AppText variant="caption" style={styles.badge}>
-          {badge}
-        </AppText>
-      ) : null}
-      {body ? <AppText variant="bodySmall">{body}</AppText> : null}
-      {hint ? <AppText variant="caption">{hint}</AppText> : null}
     </Pressable>
     {hasPanel ? <View style={styles.cardPanel}>{children}</View> : null}
     </View>
@@ -201,12 +230,17 @@ export function ChargeBasisChoice({
 
 export function NumberField({
   label,
+  name = label,
+  compact = false,
   value,
   suffix,
   placeholder,
   onChange,
 }: {
   label?: string;
+  /** For screen readers, where no label shows. */
+  name?: string;
+  compact?: boolean;
   value: string;
   suffix?: string;
   placeholder?: string;
@@ -216,9 +250,10 @@ export function NumberField({
   return (
     <View style={styles.fieldWrap}>
       {label ? <AppText variant="label">{label}</AppText> : null}
-      <View style={[styles.field, focused && styles.fieldFocused]}>
+      <View style={[styles.field, compact && styles.fieldCompact, focused && styles.fieldFocused]}>
         <TextInput
-          value={value}
+          accessibilityLabel={name}
+          value={focused ? value : groupThousands(value)}
           onChangeText={(text) => onChange(cleanDecimal(text))}
           keyboardType="decimal-pad"
           placeholder={placeholder ?? '0'}
@@ -259,11 +294,9 @@ export function MoneyField({
 
 /* ------------------------------ Range editor ------------------------------ */
 
-type Band = MoneyPair & Record<string, unknown>;
-
 /**
- * Edit distance (km) or weight (kg) ranges. Each row: "up to N unit" + fee.
- * The last row may be open-ended ("and above").
+ * Prices by distance (km) or weight (kg), one line each. A range starts where the one before it ends;
+ * only the last can be without a limit.
  */
 export function RangeEditor({
   bands,
@@ -272,92 +305,98 @@ export function RangeEditor({
   currency,
   onChange,
 }: {
-  bands: Band[];
-  limitKey: 'max_km' | 'max_kg';
+  bands: PriceRange[];
+  limitKey: RangeLimit;
   unit: 'km' | 'kg';
   currency: string;
-  onChange: (bands: Band[]) => void;
+  onChange: (bands: PriceRange[]) => void;
 }) {
-  const limitText = (b: Band) => (b[limitKey] == null ? '' : String(b[limitKey]));
-  const update = (i: number, patch: Partial<Band>) =>
+  const update = (i: number, patch: Partial<PriceRange>) =>
     onChange(bands.map((b, j) => (j === i ? { ...b, ...patch } : b)));
-  const lastOpen = bands.length > 0 && bands[bands.length - 1][limitKey] == null;
+  const last = bands.length - 1;
+  const noLimit = last >= 0 && bands[last][limitKey] == null;
 
   return (
     <View style={styles.group}>
-      {bands.map((b, i) => {
-        const from = i === 0 ? 0 : limitText(bands[i - 1]) || '…';
-        const isLast = i === bands.length - 1;
-        const open = b[limitKey] == null;
-        return (
-          <View key={i} style={styles.band}>
-            <View style={styles.bandHead}>
-              <AppText variant="label">
-                {open ? `${from} ${unit} and above` : `${from} – ${limitText(b) || '…'} ${unit}`}
+      <View style={styles.ranges}>
+        <View style={[styles.rangeRow, styles.rangeHead]}>
+          <AppText variant="bodySmall" color="textSecondary" style={styles.flex}>
+            {unit === 'km' ? 'Distance' : 'Weight'}
+          </AppText>
+          <AppText variant="bodySmall" color="textSecondary" style={styles.flex}>
+            {`Price (${currency.toUpperCase()})`}
+          </AppText>
+          {bands.length > 1 ? <View style={styles.remove} /> : null}
+        </View>
+        {bands.map((b, i) => (
+          <View key={i} style={[styles.rangeRow, styles.rangeLine]}>
+            {b[limitKey] == null ? (
+              <AppText variant="bodySmall" style={[styles.flex, styles.bold]}>
+                {rangeLabel(bands, i, limitKey)}
               </AppText>
-              {bands.length > 1 ? (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Remove range ${i + 1}`}
-                  hitSlop={10}
-                  onPress={() => onChange(bands.filter((_, j) => j !== i))}
-                >
-                  <Ionicons name="trash-outline" size={18} color={colors.error} />
-                </Pressable>
-              ) : null}
-            </View>
-            <View style={styles.bandRow}>
-              {open ? (
-                <View style={styles.bandCol}>
-                  <AppText variant="caption">Up to</AppText>
-                  <AppText variant="bodySmall" style={styles.openLabel}>
-                    No limit
-                  </AppText>
-                </View>
-              ) : (
-                <View style={styles.bandCol}>
+            ) : (
+              <View style={styles.rangeLimit}>
+                <AppText variant="bodySmall" style={styles.rangeFrom}>{`${rangeFrom(bands, i, limitKey)} to`}</AppText>
+                <View style={styles.flex}>
                   <NumberField
-                    label="Up to"
-                    value={limitText(b)}
+                    name={`Range ${i + 1} upper limit in ${unit}`}
+                    compact
+                    value={String(b[limitKey])}
                     suffix={unit}
-                    onChange={(text) => update(i, { [limitKey]: text } as Partial<Band>)}
+                    onChange={(text) => update(i, { [limitKey]: text })}
                   />
                 </View>
-              )}
-              <View style={styles.bandCol}>
-                <MoneyField
-                  label="Fee"
-                  currency={currency}
-                  value={b}
-                  onChange={(pair) => update(i, { currencyPrice: pair.currencyPrice })}
-                />
               </View>
+            )}
+            <View style={styles.flex}>
+              <NumberField
+                name={`Range ${i + 1} price`}
+                compact
+                value={moneyText(b)}
+                onChange={(text) => update(i, { currencyPrice: text })}
+              />
             </View>
-            {isLast ? (
+            {bands.length > 1 ? (
               <Pressable
                 accessibilityRole="button"
-                onPress={() =>
-                  update(i, { [limitKey]: open ? Number(limitText(bands[i - 1] ?? b)) + 10 || 10 : null } as Partial<Band>)
-                }
+                accessibilityLabel={`Remove range ${i + 1}`}
+                hitSlop={4}
+                onPress={() => onChange(bands.filter((_, j) => j !== i))}
+                style={styles.remove}
               >
-                <AppText variant="caption" color="textLink">
-                  {open ? 'Set an upper limit' : `Make this "and above" (no upper limit)`}
-                </AppText>
+                <Ionicons name="trash-outline" size={20} color={colors.textMuted} />
               </Pressable>
             ) : null}
           </View>
-        );
-      })}
-      <AppButton
-        label="Add range"
-        variant="outline"
-        onPress={() => {
-          const lastLimit = Number(limitText(bands[bands.length - 1] ?? ({} as Band))) || 0;
-          const added: Band = { [limitKey]: lastLimit + 10, currencyPrice: '' } as Band;
-          // Keep the open-ended range last.
-          onChange(lastOpen ? [...bands.slice(0, -1), added, bands[bands.length - 1]] : [...bands, added]);
-        }}
-      />
+        ))}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => onChange(addRange(bands, limitKey))}
+          style={({ pressed }) => [styles.rangeAdd, pressed && styles.pressed]}
+        >
+          <Ionicons name="add" size={18} color={colors.primary} />
+          <AppText variant="label" color="textLink">
+            Add Range
+          </AppText>
+        </Pressable>
+      </View>
+      {last >= 0 ? (
+        <View style={styles.noLimit}>
+          <View style={styles.flex}>
+            <AppText variant="label">No upper limit</AppText>
+            <AppText variant="bodySmall" color="textSecondary">
+              {`The last price is for everything over ${rangeFrom(bands, last, limitKey)} ${unit}`}
+            </AppText>
+          </View>
+          <Switch
+            accessibilityLabel="No upper limit"
+            value={noLimit}
+            onValueChange={(on) => onChange(setNoLimit(bands, limitKey, on))}
+            trackColor={{ false: colors.borderForm, true: colors.primary }}
+            thumbColor={colors.surfaceWhite}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -488,11 +527,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.md,
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-    backgroundColor: colors.surface,
+    paddingTop: spacing.md,
   },
+  progress: { flexDirection: 'row', gap: 6, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
+  progressPart: { flex: 1, height: 5, borderRadius: radius.pill, backgroundColor: colors.border },
+  progressDone: { backgroundColor: colors.primary },
   headerText: { flex: 1, gap: 2 },
   body: { flex: 1 },
   bodyContent: { padding: spacing.lg, gap: spacing.md },
@@ -514,20 +553,20 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     overflow: 'hidden',
   },
-  cardInner: { gap: spacing.xs, padding: spacing.md },
+  cardInner: { flexDirection: 'row', gap: spacing.md, padding: spacing.lg },
+  cardText: { flex: 1, gap: spacing.xs },
   cardPanel: {
     gap: spacing.sm,
     padding: spacing.md,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors.success,
+    borderTopColor: colors.border,
   },
-  cardSelected: { borderColor: colors.success, backgroundColor: colors.successBg },
-  cardTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  cardSelected: { borderColor: colors.primary },
+  cardTop: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   bold: { fontWeight: '700' },
   badge: {
-    alignSelf: 'flex-start',
-    color: colors.success,
-    backgroundColor: colors.successBg,
+    color: colors.primary,
+    backgroundColor: colors.primarySoft,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.sm,
     paddingVertical: 2,
@@ -556,19 +595,23 @@ const styles = StyleSheet.create({
     backgroundColor: colors.inputBackground,
   },
   fieldFocused: fieldFocus,
-  fieldInput: { flex: 1, paddingVertical: spacing.sm, fontSize: 15, color: colors.textPrimary },
-  band: {
-    gap: spacing.sm,
-    padding: spacing.md,
+  fieldInput: { flex: 1, minWidth: 0, paddingVertical: spacing.sm, fontSize: 15, color: colors.textPrimary },
+  fieldCompact: { paddingHorizontal: spacing.sm, gap: spacing.xs },
+  ranges: {
     borderRadius: radius.medium,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: colors.borderForm,
+    backgroundColor: colors.surfaceMuted,
+    overflow: 'hidden',
   },
-  bandHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  bandRow: { flexDirection: 'row', gap: spacing.md },
-  bandCol: { flex: 1, gap: spacing.xs },
-  openLabel: { paddingVertical: spacing.md },
+  rangeRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  rangeHead: { paddingBottom: 0 },
+  rangeLine: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  rangeLimit: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  rangeFrom: { minWidth: 40 },
+  rangeAdd: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, minHeight: 48 },
+  remove: { width: 32, height: 44, alignItems: 'center', justifyContent: 'center' },
+  noLimit: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.sm },
   checkBox: {
     borderRadius: radius.medium,
     borderWidth: 1,
@@ -583,7 +626,13 @@ const styles = StyleSheet.create({
   noticeWarning: { borderColor: colors.warning, backgroundColor: colors.warningBg },
   noticeError: { borderColor: colors.errorBorder, backgroundColor: colors.errorBg },
   noticeInfo: { borderColor: colors.border, backgroundColor: colors.primarySoft },
-  reviewRow: { flexDirection: 'row', gap: spacing.md, paddingVertical: spacing.xs },
+  reviewRow: {
+    flexDirection: 'row',
+    gap: spacing.md,
+    paddingVertical: spacing.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+  },
   reviewValue: { flex: 1, textAlign: 'right', fontWeight: '600' },
   pressed: { opacity: 0.85 },
 });

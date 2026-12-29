@@ -32,6 +32,7 @@ import {
   naira,
   needsDistance,
   pickupFromProfile,
+  rangeLabel,
   validateDomesticStep,
   type DomesticStep,
   type AfomaStandardRates,
@@ -81,7 +82,7 @@ const COVERAGE: { value: CoverageType; title: string; body: string; hint: string
 const METHODS: { value: DomesticPricingMethod; title: string; body: string; badge?: string }[] = [
   {
     value: 'distance_bands',
-    title: 'Band rates',
+    title: 'Price by distance',
     badge: 'Best for most sellers',
     body: 'A different price for each distance range. The last range has no limit, so long trips stay affordable.',
   },
@@ -108,7 +109,7 @@ const ratePlans = (
     value: 'own',
     title: 'Set my own prices',
     badge: 'Recommended',
-    body: 'Choose where you deliver and your prices: band rates, a flat rate, or a price per km for delivery in your area.',
+    body: 'Choose where you deliver and your prices: by distance, a flat rate, or a price per km for delivery in your area.',
   },
   {
     value: 'afoma_standard',
@@ -134,7 +135,7 @@ const STEP_TITLE: Record<DomesticStep, string> = {
   coverage: 'Where do you deliver?',
   pickup: 'Where do orders leave from?',
   method: 'How do you calculate delivery prices?',
-  rates: 'Set your delivery rates',
+  rates: 'Enter your delivery prices',
   review: 'Review Seller Delivery',
 };
 
@@ -241,7 +242,7 @@ export function SellerDeliverySheet({
   const chooseCoverage = (coverage: CoverageType) =>
     set({
       coverage_type: coverage,
-      // Price per km is only for "Only in my state": switch to band rates elsewhere.
+      // Price per km is only for "Only in my state": switch to distance ranges elsewhere.
       ...(!o.pricing_method || methodsFor(coverage).includes(o.pricing_method as DomesticPricingMethod)
         ? {}
         : { pricing_method: 'distance_bands' as const }),
@@ -290,10 +291,12 @@ export function SellerDeliverySheet({
     <StepSheet
       visible={visible}
       title={editing ? 'Your shop address' : STEP_TITLE[step]}
-      stepLabel={`Domestic Seller Delivery · Step ${stepIdx + 1} of ${steps.length}`}
+      name="Domestic Seller Delivery"
+      step={stepIdx + 1}
+      of={steps.length}
       error={editing ? addressForm.error : error}
       backLabel={stepIdx === 0 || editing ? 'Cancel' : 'Back'}
-      nextLabel={editing ? (addressForm.busy ? 'Saving...' : 'Save Address') : step === 'review' ? 'Save Seller Delivery' : 'Continue'}
+      nextLabel={editing ? (addressForm.busy ? 'Saving...' : 'Save Address') : step === 'review' ? 'Use Settings' : 'Continue'}
       onBack={back}
       onNext={editing ? () => void addressForm.save() : next}
       onClose={onClose}
@@ -492,7 +495,7 @@ export function SellerDeliverySheet({
             <>
               <AppText variant="bodySmall">Set a fee for each distance range, measured by road.</AppText>
               <RangeEditor
-                bands={(o.bands ?? []) as never}
+                bands={o.bands ?? []}
                 limitKey="max_km"
                 unit="km"
                 currency={currency}
@@ -500,7 +503,7 @@ export function SellerDeliverySheet({
               />
               {bandsNoOpenEnd ? (
                 <Notice tone="warning">
-                  Buyers further than your last range won't be able to order. Make the last range "and above" to cover
+                  Buyers further than your last range won't be able to order. Turn on "No upper limit" to reach
                   everyone.
                 </Notice>
               ) : null}
@@ -583,9 +586,7 @@ export function SellerDeliverySheet({
           <ReviewRow label="Pricing" value={METHODS.find((m) => m.value === o.pricing_method)?.title ?? ''} />
           {o.pricing_method === 'distance_bands'
             ? (o.bands ?? []).map((b, i) => {
-                const from = i === 0 ? 0 : o.bands![i - 1].max_km;
-                const range = b.max_km == null ? `${from} km and above` : `${from} – ${b.max_km} km`;
-                return <ReviewRow key={i} label={range} value={formatAmount(b.currencyPrice, currency)} />;
+                return <ReviewRow key={i} label={rangeLabel(o.bands ?? [], i, 'max_km')} value={formatAmount(b.currencyPrice, currency)} />;
               })
             : null}
           {o.pricing_method === 'per_km' ? (

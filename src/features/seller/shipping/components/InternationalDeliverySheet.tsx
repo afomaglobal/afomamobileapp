@@ -24,6 +24,7 @@ import {
   finalizeInternationalOptions,
   findOverlaps,
   formatAmount,
+  rangeLabel,
   validateDestinationList,
   validateDestinationPricing,
 } from '../utils/sellerDeliveryUtils';
@@ -169,10 +170,12 @@ export function InternationalDeliverySheet({
     <StepSheet
       visible={visible}
       title={STEP_TITLE[step]}
-      stepLabel={`International Seller Delivery · Step ${stepIdx + 1} of ${STEPS.length}`}
+      name="International Seller Delivery"
+      step={stepIdx + 1}
+      of={STEPS.length}
       error={error}
       backLabel={stepIdx === 0 ? 'Cancel' : 'Back'}
-      nextLabel={step === 'review' ? 'Save Seller Delivery' : 'Continue'}
+      nextLabel={step === 'review' ? 'Use Settings' : 'Continue'}
       onBack={back}
       onNext={next}
       onClose={onClose}
@@ -279,11 +282,17 @@ export function InternationalDeliverySheet({
           ))}
 
           <AppText variant="label">{destinations.length ? 'Add another country' : 'Add a country'}</AppText>
-          <AppButton
-            label={picker === 'country' ? 'Close country list' : 'Choose a country'}
-            variant="outline"
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: picker === 'country' }}
             onPress={() => setPicker(picker === 'country' ? null : 'country')}
-          />
+            style={({ pressed }) => [styles.select, pressed && styles.pressed]}
+          >
+            <AppText variant="bodyMedium" color="textSecondary">
+              Choose a country
+            </AppText>
+            <Ionicons name={picker === 'country' ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
+          </Pressable>
           {picker === 'country' ? (
             <CheckList
               options={countryOptions}
@@ -299,38 +308,67 @@ export function InternationalDeliverySheet({
             />
           ) : null}
 
-          <View style={styles.zoneButtons}>
-            {quickAdds.map((z) => (
-              <AppButton
-                key={z.key}
-                label={`+ ${z.name}`}
-                variant="outline"
-                disabled={usedZoneKeys.has(z.key) || (z.countries.length === 1 && countryEntries.has(z.countries[0]))}
-                onPress={() =>
-                  z.countries.length === 1
-                    ? addCountry(z.countries[0])
-                    : add({ type: 'zone', name: z.name, zone_key: z.key, countries: z.countries })
-                }
-              />
+          <View style={styles.quickAdds}>
+            {quickAdds.map((z) => {
+              const added = usedZoneKeys.has(z.key) || (z.countries.length === 1 && countryEntries.has(z.countries[0]));
+              return (
+                <Pressable
+                  key={z.key}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: added }}
+                  disabled={added}
+                  onPress={() =>
+                    z.countries.length === 1
+                      ? addCountry(z.countries[0])
+                      : add({ type: 'zone', name: z.name, zone_key: z.key, countries: z.countries })
+                  }
+                  style={({ pressed }) => [styles.quickAdd, added && styles.added, pressed && styles.pressed]}
+                >
+                  <Ionicons name={added ? 'checkmark' : 'add'} size={16} color={colors.primary} />
+                  <AppText variant="label">{z.name}</AppText>
+                </Pressable>
+              );
+            })}
+          </View>
+
+          <AppText variant="label">Or one price for many countries</AppText>
+          <View style={styles.manyList}>
+            {[
+              {
+                title: 'Group of Countries',
+                body: 'You choose them, for example Ghana, Kenya and Togo.',
+                disabled: false,
+                onPress: () => {
+                  add({ type: 'zone', name: '', zone_key: null, countries: [] });
+                  setPicker(destinations.filter((d) => d.type !== 'rest').length);
+                },
+              },
+              {
+                title: REST_OF_WORLD_NAME,
+                body: "Every country you haven't added yourself.",
+                disabled: hasRest,
+                onPress: () =>
+                  change([...destinations, { ...emptyDestinationPricing(), type: 'rest', name: REST_OF_WORLD_NAME, countries: [], zone_key: null }]),
+              },
+            ].map((row, i) => (
+              <Pressable
+                key={row.title}
+                accessibilityRole="button"
+                accessibilityState={{ disabled: row.disabled }}
+                disabled={row.disabled}
+                onPress={row.onPress}
+                style={({ pressed }) => [styles.manyRow, i > 0 && styles.manyLine, row.disabled && styles.added, pressed && styles.pressed]}
+              >
+                <Ionicons name={row.disabled ? 'checkmark' : 'add'} size={20} color={colors.primary} />
+                <View style={styles.flex}>
+                  <AppText variant="label">{row.title}</AppText>
+                  <AppText variant="bodySmall" color="textSecondary">
+                    {row.body}
+                  </AppText>
+                </View>
+              </Pressable>
             ))}
           </View>
-          <AppText variant="label">Or use one price for many countries</AppText>
-          <AppButton
-            label="Make a group of countries"
-            variant="outline"
-            onPress={() => {
-              add({ type: 'zone', name: '', zone_key: null, countries: [] });
-              setPicker(destinations.filter((d) => d.type !== 'rest').length);
-            }}
-          />
-          <AppText variant="caption">You choose the countries, e.g. Ghana, Kenya and Togo.</AppText>
-          <AppButton
-            label={REST_OF_WORLD_NAME}
-            variant="outline"
-            disabled={hasRest}
-            onPress={() => change([...destinations, { ...emptyDestinationPricing(), type: 'rest', name: REST_OF_WORLD_NAME, countries: [], zone_key: null }])}
-          />
-          <AppText variant="caption">Every country you haven't added yourself.</AppText>
           <AppText variant="bodySmall">
             {hasRest
               ? `Buyers in countries you haven't added will pay your "${REST_OF_WORLD_NAME}" price.`
@@ -368,7 +406,7 @@ export function InternationalDeliverySheet({
                 {d.pricing_method === 'weight_bands' ? (
                   <>
                     <RangeEditor
-                      bands={bands as never}
+                      bands={bands}
                       limitKey="max_kg"
                       unit="kg"
                       currency={currency}
@@ -376,7 +414,7 @@ export function InternationalDeliverySheet({
                     />
                     {capped ? (
                       <Notice tone="warning">
-                        Orders heavier than your last range can't ship here. Make the last range "and above" to accept
+                        Orders heavier than your last range can't ship here. Turn on "No upper limit" to accept
                         any weight.
                       </Notice>
                     ) : null}
@@ -412,16 +450,13 @@ export function InternationalDeliverySheet({
                 />
               ) : null}
               {d.pricing_method === 'weight_bands'
-                ? (d.weight_bands ?? []).map((b, j, all) => {
-                    const from = j === 0 ? 0 : all[j - 1].max_kg;
-                    return (
-                      <ReviewRow
-                        key={j}
-                        label={b.max_kg == null ? `${from} kg and above` : `${from} – ${b.max_kg} kg`}
-                        value={formatAmount(b.currencyPrice, currency)}
-                      />
-                    );
-                  })
+                ? (d.weight_bands ?? []).map((b, j, all) => (
+                    <ReviewRow
+                      key={j}
+                      label={rangeLabel(all, j, 'max_kg')}
+                      value={formatAmount(b.currencyPrice, currency)}
+                    />
+                  ))
                 : null}
               {d.pricing_method === 'base_plus_kg' ? (
                 <>
@@ -481,5 +516,38 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surfaceMuted,
   },
   chipBad: { borderColor: colors.error, backgroundColor: colors.errorBg },
-  zoneButtons: { gap: spacing.sm },
+  select: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 48,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.medium,
+    borderWidth: 1,
+    borderColor: colors.fieldOutline,
+    backgroundColor: colors.inputBackground,
+  },
+  quickAdds: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  quickAdd: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    minHeight: 44,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.medium,
+    borderWidth: 1,
+    borderColor: colors.borderForm,
+    backgroundColor: colors.surfaceMuted,
+  },
+  added: { opacity: 0.5 },
+  pressed: { opacity: 0.85 },
+  manyList: {
+    borderRadius: radius.medium,
+    borderWidth: 1,
+    borderColor: colors.borderForm,
+    backgroundColor: colors.surfaceMuted,
+    overflow: 'hidden',
+  },
+  manyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md },
+  manyLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
 });

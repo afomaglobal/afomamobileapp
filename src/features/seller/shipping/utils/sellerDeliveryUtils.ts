@@ -46,6 +46,9 @@ export function formatAmount(value: unknown, currency: string): string {
   return `${currency.toUpperCase()} ${n.toLocaleString('en', { maximumFractionDigits: 2 })}`;
 }
 
+/** "125000" as "125,000", for a box that isn't being typed in: while typing, a comma is a decimal point. */
+export const groupThousands = (text: string): string => text.replace(/^\d+/, (whole) => whole.replace(/\B(?=(\d{3})+$)/g, ','));
+
 /** Keep digits and one decimal point while typing. */
 export function cleanDecimal(text: string): string {
   const cleaned = text.replace(/,/g, '.').replace(/[^0-9.]/g, '');
@@ -139,7 +142,7 @@ export const COVERAGE_NAMES: Record<CoverageType, string> = {
 
 /**
  * Prices offered for each coverage (same as the backend): price per km only for "Only in my
- * state", because across the country it grows too large. Band rates and flat rate everywhere.
+ * state", because across the country it grows too large. Price by distance and flat rate everywhere.
  */
 export const COVERAGE_METHODS: Record<CoverageType, DomesticPricingMethod[]> = {
   local: ['distance_bands', 'per_km', 'base_plus_km', 'flat'],
@@ -467,7 +470,7 @@ export const INTERNATIONAL_METHOD_LABEL: Record<InternationalPricingMethod, stri
 /* ----------------------------- Summary ---------------------------- */
 
 const DOMESTIC_METHOD_LABEL: Record<string, string> = {
-  distance_bands: 'band rates',
+  distance_bands: 'price by distance',
   per_km: 'price per km',
   base_plus_km: 'base fee + per km',
   flat: 'flat rate',
@@ -503,4 +506,41 @@ export function sellerDeliverySummary(
   const fee = Number(o.extra_weight_fee?.currencyPrice) || 0;
   const weight = fee > 0 ? ` · up to ${includedWeightKg(o)} kg, then ${formatAmount(fee, currency)} per 0.1 kg` : '';
   return `${coverage} · ${method}${weight}`;
+}
+
+/* ------------------------------ Ranges ------------------------------ */
+
+export type RangeLimit = 'max_km' | 'max_kg';
+export type PriceRange = MoneyPair & Partial<Record<RangeLimit, string | number | null>>;
+
+/** Where a range starts: the end of the one before it. */
+export const rangeFrom = (ranges: PriceRange[], i: number, key: RangeLimit): number =>
+  i > 0 ? Number(ranges[i - 1]?.[key]) || 0 : 0;
+
+/** "0–10 km", or "Over 10 km" for the last range without a limit. */
+export function rangeLabel(ranges: PriceRange[], i: number, key: RangeLimit): string {
+  const unit = key === 'max_km' ? 'km' : 'kg';
+  const from = rangeFrom(ranges, i, key);
+  const to = ranges[i][key];
+  return to == null ? `Over ${from} ${unit}` : `${from}–${to} ${unit}`;
+}
+
+/** How far a new range reaches. */
+const RANGE_STEP: Record<RangeLimit, number> = { max_km: 10, max_kg: 5 };
+
+/** A new last range. One without a limit gets one, and the new range takes its place. */
+export function addRange(ranges: PriceRange[], key: RangeLimit): PriceRange[] {
+  const last = ranges.length - 1;
+  const open = last >= 0 && ranges[last][key] == null;
+  const added: PriceRange = { currencyPrice: '' };
+  return open
+    ? [...setNoLimit(ranges, key, false), { ...added, [key]: null }]
+    : [...ranges, { ...added, [key]: rangeFrom(ranges, last + 1, key) + RANGE_STEP[key] }];
+}
+
+/** The last range without a limit, or with one again. */
+export function setNoLimit(ranges: PriceRange[], key: RangeLimit, noLimit: boolean): PriceRange[] {
+  const last = ranges.length - 1;
+  const limit = noLimit ? null : rangeFrom(ranges, last, key) + RANGE_STEP[key];
+  return ranges.map((range, i) => (i === last ? { ...range, [key]: limit } : range));
 }
