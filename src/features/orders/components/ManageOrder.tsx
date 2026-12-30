@@ -8,7 +8,7 @@ import type { CartLineItem } from '../../../services/types/cart';
 import { formatCodeMoney, formatLocalMoney } from '../../../utils/currencyFormat';
 import { completePhone } from '../../../utils/phoneNumber';
 import { getAdminCustomerPhone } from '../../admin/order-management/utils/adminOrderDetailDisplay';
-import { adminOrderCadTotals, adminOrderLineCad, adminOrderLineSeller, adminOrderSellerItemsText } from '../../admin/utils/adminMoney';
+import { adminOrderCadTotals, adminOrderLineCad, adminOrderLineSeller, adminOrderSellerItemsText, adminOrderSplit, type OrderSplit } from '../../admin/utils/adminMoney';
 import {
   calculateSellerOrderItemsSubTotal,
   calculateSellerOrderLineTotal,
@@ -27,6 +27,7 @@ import {
 import { addressLines, buyerName, isParcel, itemState, paymentText, shopNameOf, shopsOf, type PageOrder, type ShopShipping } from '../utils/orderProgress';
 import { DeliveryStateSection } from './DeliveryCheckSection';
 import { AddressCard, ButtonRow, ContactLine, InfoCard, ItemsCard, MoneyRows, OrderButton, OrderTitle, ProgressCard, type ItemView } from './OrderCards';
+import { PaymentSplit, ShopDot, shopColor } from './PaymentSplit';
 import { OrderStatusSheet, type StatusChange } from './OrderStatusSheet';
 import { ShipmentButtons } from './ShipmentButtons';
 
@@ -48,34 +49,35 @@ function BuyerCard({ order, onContact }: { order: PageOrder; onContact: () => vo
   );
 }
 
-/** What the buyer paid, in their currency, next to CAD. */
-function PaymentCard({ order }: { order: PageOrder }) {
+/** What the buyer paid, in their currency; CAD for the total. With several shops, whose part is what. */
+function PaymentCard({ order, split }: { order: PageOrder; split: OrderSplit | null }) {
   const currency = getOrderCurrency(order).toUpperCase();
-  const both = currency !== 'CAD';
-  const totals = adminOrderCadTotals(order);
-  const cells = (paid: number, cad: number) => [...(both ? [formatCodeMoney(paid, currency)] : []), formatCodeMoney(cad)];
-  const itemsPaid = calculateOrderItemsSubTotal(order);
-  const sellerItems = adminOrderSellerItemsText(order);
-  // Each shop sends its own parcel. With one shop, the shipping row says it all.
-  const shipping = order.shopShipping ?? [];
-  const sellers = new Map(shopsOf(order).map((shop) => [shop.id, shop.seller]));
-  const nameOf = ({ sellerId, carrier }: ShopShipping) => [shopNameOf(sellers.get(sellerId)) || 'Shop', carrier].filter(Boolean).join(' · ');
+  const paid = (amount: number) => formatCodeMoney(amount, currency);
+  const total = paid(calculateOrderGrandTotal(order));
+  const inCad = currency === 'CAD' ? '' : formatCodeMoney(adminOrderCadTotals(order).total);
+  if (split) {
+    return (
+      <InfoCard icon="card-outline" title="Payment">
+        <PaymentSplit split={split} total={total} inCad={inCad} />
+      </InfoCard>
+    );
+  }
+  const items = paid(calculateOrderItemsSubTotal(order));
+  const listed = adminOrderSellerItemsText(order);
   return (
     <InfoCard icon="card-outline" title="Payment">
       <MoneyRows
-        heads={both ? ['Buyer paid', 'In CAD'] : undefined}
         rows={[
-          ['Items', ...cells(itemsPaid, totals.items)],
-          ['Service fee', ...cells(calculateOrderServiceFees(order), totals.fees)],
-          ['Shipping', ...cells(calculateOrderShippingTotal(order), totals.shipping)],
+          ['Items', items],
+          ['Shipping', paid(calculateOrderShippingTotal(order))],
+          ['Service fee', paid(calculateOrderServiceFees(order))],
         ]}
-        parts={shipping.length > 1 ? shipping.map((shop) => [nameOf(shop), ...cells(shop.amount, shop.cad)]) : []}
-        total={cells(calculateOrderGrandTotal(order), totals.total)}
+        total={[total]}
+        totalLabel="Buyer paid"
       />
+      {inCad ? <AppText variant="bodySmall">{inCad} in total</AppText> : null}
       {/* Only when it isn't already the items row above. */}
-      {sellerItems && sellerItems !== formatCodeMoney(itemsPaid, currency) ? (
-        <AppText variant="bodySmall">Seller's price: {sellerItems}</AppText>
-      ) : null}
+      {listed && listed !== items ? <AppText variant="bodySmall">Seller's price: {listed}</AppText> : null}
     </InfoCard>
   );
 }
@@ -140,6 +142,7 @@ export function ManageOrder({ order, admin = false, onChanged, onContactBuyer, n
   const lines = order.cart ?? [];
   const parcels = lines.filter(isParcel);
   const shops = shopsOf(order);
+  const split = admin ? adminOrderSplit(order) : null;
   const next = nextStep(order, admin);
   const address = parcels.length ? addressLines(order.userInfo) : [];
 
@@ -202,9 +205,10 @@ export function ManageOrder({ order, admin = false, onChanged, onContactBuyer, n
       {notice}
       <ProgressCard order={order} progress={manageProgress(order, admin)} />
       <DeliveryStateSection order={order} orderId={order._id ?? ''} onSettled={admin ? onChanged : undefined} />
-      {shops.map((shop) => (
+      {shops.map((shop, i) => (
         <ItemsCard
           key={shop.id}
+          mark={split ? <ShopDot color={shopColor(i)} /> : null}
           title={admin ? shopNameOf(shop.seller) || 'Shop' : 'Items'}
           icon={admin ? 'storefront-outline' : 'cube-outline'}
           lines={shop.lines}
@@ -217,7 +221,7 @@ export function ManageOrder({ order, admin = false, onChanged, onContactBuyer, n
       ))}
       <BuyerCard order={order} onContact={onContactBuyer} />
       {address.length ? <AddressCard lines={address} approximate={order.userInfo?.locationAccuracy === 'approximate'} /> : null}
-      {admin ? <PaymentCard order={order} /> : <SaleCard order={order} live={liveLines(order)} />}
+      {admin ? <PaymentCard order={order} split={split} /> : <SaleCard order={order} live={liveLines(order)} />}
       <OrderStatusSheet change={change} order={order} admin={admin} onClose={() => setChange(null)} onChanged={onChanged} />
     </>
   );

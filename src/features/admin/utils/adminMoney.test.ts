@@ -2,13 +2,16 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 
 import { mapAdminCommissionRecordsToDisplayRows } from '../commission/utils/adminCommissionDisplayMapper';
+import { calculateOrderGrandTotal } from '../../orders/utils/orderPricing';
 import {
   adminOrderCadTotals,
   adminOrderLineCad,
   adminOrderSellerItemsText,
+  adminOrderSplit,
+  moneyFigures,
   sumCommissionLocal,
 } from './adminMoney';
-import { commission, commissionCases, orderCases } from './adminMoney.fixtures';
+import { commission, commissionCases, orderCases, splitCases } from './adminMoney.fixtures';
 
 const cents = (n: number) => Math.round(n * 100);
 
@@ -32,6 +35,23 @@ describe('admin order money', () => {
       );
     });
   }
+});
+
+describe('admin order payment split by shop', () => {
+  for (const c of splitCases) {
+    it(c.name, () => {
+      const split = adminOrderSplit(c.order);
+      assert.deepEqual(split && split.shops.map((s) => [s.name, s.items, s.shipping, s.total, s.listed]), c.shops);
+      if (!split) return;
+      assert.equal(split.fee, c.fee);
+      assert.equal(split.shops.reduce((sum, s) => sum + cents(s.total), cents(split.fee)), cents(calculateOrderGrandTotal(c.order)));
+    });
+  }
+
+  it('writes cents on every amount or on none', () => {
+    assert.deepEqual([49, 17.5].map(moneyFigures([49, 17.5])), ['49.00', '17.50']);
+    assert.deepEqual([50500, 0].map(moneyFigures([50500, 0])), ['50,500', '0']);
+  });
 });
 
 describe("admin commission in the seller's currency", () => {

@@ -64,6 +64,66 @@ const sizes = {
   ],
 };
 
+const titled = (seller: any, storeTitle: string) => ({ ...seller, storeTitle });
+const afro = { seller: titled(product().seller, "Afrocentric Nigerian Ltd") };
+const bandit = { ...canada, price: "80", finalPrice: "80", seller: titled(canada.seller, "Bandit Accessories") };
+
+const sent = (order: any, ...parcels: [string, number][]) => ({
+  ...order,
+  shopShipping: parcels.map(([sellerId, amount]) => ({ sellerId, amount, carrier: "Fez Delivery", currency: order.currency })),
+});
+
+/** Orders from several shops and how the payment is split: [name, items, shipping, total, seller's price], and the fee. */
+export const splitCases = [
+  {
+    name: "buyer paid in naira, one shop lists in naira and one in CAD (the reported order)",
+    order: sent(
+      order("NGN", 965.15, [{ unit: 50000, product: afro }, { unit: 77212, product: bandit }], { shipping: 24676, serviceFee: 4557 }),
+      ["s-ng", 1763],
+      ["s-ca", 22913],
+    ),
+    shops: [["Afrocentric Nigerian Ltd", 50000, 1763, 51763, ""], ["Bandit Accessories", 77212, 22913, 100125, ""]],
+    fee: 4557,
+  },
+  {
+    name: "buyer paid in USD: each shop's own price is with that shop, one ships for free and one sends nothing",
+    order: sent(
+      order("USD", 0.7, [{ unit: 24.5, qty: 2, product: afro }, { unit: 17.5, product: ghana }, { unit: 56, product: bandit }], { shipping: 5 }),
+      ["s-ng", 5],
+      ["s-gh", 0],
+    ),
+    shops: [["Afrocentric Nigerian Ltd", 49, 5, 54, "NGN 70,000"], ["Shop", 17.5, 0, 17.5, "GHS 250"], ["Bandit Accessories", 56, null, 56, ""]],
+    fee: 0,
+  },
+  {
+    name: "buyer paid in CAD",
+    order: order("CAD", 1, [{ unit: 35, product: afro }, { unit: 80, product: bandit }]),
+    shops: [["Afrocentric Nigerian Ltd", 35, null, 35, "NGN 35,000"], ["Bandit Accessories", 80, null, 80, ""]],
+    fee: 0,
+  },
+  {
+    name: "a coupon on one shop's item, two products from the other",
+    order: order("NGN", 1000, [{ unit: 35000, discount: 5000, product: afro }, { unit: 80000, product: bandit }, { unit: 20000, qty: 3, product: bandit }]),
+    shops: [["Afrocentric Nigerian Ltd", 30000, null, 30000, ""], ["Bandit Accessories", 140000, null, 140000, ""]],
+    fee: 0,
+  },
+  {
+    name: "older order",
+    order: olderOrder([
+      { orderQuantiy: 1, basePrice: 35, totalAmount: 35, productData: product(afro) },
+      { orderQuantiy: 2, basePrice: 80, totalAmount: 160, productData: product(bandit) },
+    ]),
+    shops: [["Afrocentric Nigerian Ltd", 35000, null, 35000, ""], ["Bandit Accessories", 160000, null, 160000, ""]],
+    fee: 0,
+  },
+  { name: "one shop", order: order("NGN", 1000, [{ unit: 35000 }, { unit: 20000 }]), shops: null },
+  {
+    name: "shipping that no shop accounts for: no split that doesn't add up",
+    order: order("NGN", 1000, [{ unit: 35000, product: afro }, { unit: 80000, product: bandit }], { shipping: 5000 }),
+    shops: null,
+  },
+];
+
 /** lines: CAD [price, total]; seller: each line's total; sellerItems: text in the summary. */
 export const orderCases = [
   {
@@ -131,7 +191,7 @@ export const orderCases = [
     order: order("USD", 0.7, [{ unit: 24.5 }, { unit: 17.5, product: ghana }, { unit: 14, product: canada }]),
     lines: [[35, 35], [25, 25], [20, 20]],
     items: 80,
-    sellerItems: "NGN 35,000 + GHS 250",
+    sellerItems: "", // one lists in CAD: the other two alone would look like the whole order
   },
   {
     name: "product with options uses the chosen option's price",

@@ -4,9 +4,11 @@ import { formatCodeMoney } from '../../../utils/currencyFormat';
 import {
   calculateOrderItemLineTotal,
   calculateOrderItemUnitPrice,
+  calculateOrderGrandTotal,
   calculateOrderServiceFees,
   calculateOrderShippingTotal,
 } from '../../orders/utils/orderPricing';
+import { shopNameOf, shopsOf, type PageOrder } from '../../orders/utils/orderProgress';
 import type { SellerOrderDetail } from '../../seller/orders/types/sellerOrder';
 import {
   calculateSellerOrderLineTotal,
@@ -90,18 +92,61 @@ export function adminOrderLineSeller(line: CartLineItem, order: OrderDetail) {
   return total > 0 ? { unit: roundFor(unit, currency), total: roundFor(total, currency), currency } : null;
 }
 
-/** Items of the order in the sellers' currencies, e.g. "NGN 70,000"; "" when all list in CAD. */
+/**
+ * Items of the order in the sellers' currencies, e.g. "NGN 70,000". "" when an item has no such
+ * price (its seller lists in CAD): the rest alone would look like the price of the whole order.
+ */
 export function adminOrderSellerItemsText(order: OrderDetail): string {
   const byCurrency: Record<string, number> = {};
-  (order.cart ?? []).forEach((line) => {
+  for (const line of order.cart ?? []) {
     const local = adminOrderLineSeller(line, order);
-    if (local) {
-      byCurrency[local.currency] = (byCurrency[local.currency] ?? 0) + local.total;
+    if (!local) {
+      return '';
     }
-  });
+    byCurrency[local.currency] = (byCurrency[local.currency] ?? 0) + local.total;
+  }
   return Object.entries(byCurrency)
     .map(([currency, amount]) => formatCodeMoney(amount, currency))
     .join(' + ');
+}
+
+/**
+ * What the buyer paid, split by shop, in the buyer's currency. `shipping` is null when the shop sends
+ * nothing. `listed` is the shop's own price as text, or "" when it is what the buyer paid. null for
+ * one shop, or when the parts don't make the total.
+ */
+export function adminOrderSplit(order: PageOrder) {
+  const shops = shopsOf(order).map(({ id, seller, lines }) => {
+    const items = lines.reduce((sum, line) => sum + calculateOrderItemLineTotal(line, order), 0);
+    const sent = order.shopShipping?.find((shop) => shop.sellerId === id);
+    const shipping = sent ? Math.max(0, Number(sent.amount) || 0) : null;
+    const listed = adminOrderSellerItemsText({ ...order, cart: lines });
+    return {
+      id,
+      name: shopNameOf(seller) || 'Shop',
+      listed: listed === formatCodeMoney(items, code(order.currency)) ? '' : listed,
+      items,
+      shipping,
+      total: items + (shipping ?? 0),
+    };
+  });
+  if (shops.length < 2) {
+    return null;
+  }
+  const fee = calculateOrderServiceFees(order);
+  const total = calculateOrderGrandTotal(order);
+  const parts = shops.reduce((sum, shop) => sum + shop.total, fee);
+  // Older orders are converted from CAD, so a rounding step is fine.
+  return Math.abs(parts - total) <= 0.05 + total * 0.001 ? { shops, fee } : null;
+}
+
+export type OrderSplit = NonNullable<ReturnType<typeof adminOrderSplit>>;
+
+/** Amounts of one table without their currency: cents on all of them or on none, so they line up. */
+export function moneyFigures(amounts: number[]) {
+  const digits = amounts.some((amount) => cents(amount) % 100) ? 2 : 0;
+  return (amount: number) =>
+    (cents(amount) / 100).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
 interface PayoutStateRecord {
