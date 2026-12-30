@@ -130,6 +130,7 @@ export interface ServiceListingsPagination {
   hasMore?: boolean;
   page?: number;
   totalPages?: number;
+  totalServices?: number;
 }
 
 export interface ServiceListingsResponse {

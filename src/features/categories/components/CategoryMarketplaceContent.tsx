@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { CompositeNavigationProp } from '@react-navigation/native';
 import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -8,8 +8,12 @@ import type { Category } from '../../../services/types/category';
 import type { Product } from '../../../services/types/product';
 import { navigateToCatalogListing } from '../../services/utils/serviceDetailNavigation';
 import { useCategories } from '../hooks/useCategories';
-import { getNavigableCategories } from '../utils/categoryNavigation';
-import { navigateToParentCategory } from '../utils/subCategoryNavigation';
+import {
+  getCategoryDisplayName,
+  getCategoryRouteId,
+  getNavigableCategories,
+} from '../utils/categoryNavigation';
+import { navigateFromSubCategorySection, navigateToParentCategory } from '../utils/subCategoryNavigation';
 import { CategoryDiscoverList } from './CategoryDiscoverList';
 
 export type CategoryMarketplaceNavigationProp = CompositeNavigationProp<
@@ -23,12 +27,26 @@ export interface CategoryMarketplaceContentProps {
 
 export function CategoryMarketplaceContent({ navigation }: CategoryMarketplaceContentProps) {
   const { categories, isLoading, error, retry } = useCategories();
-  const navigableCategories = getNavigableCategories(categories);
+  const navigableCategories = useMemo(() => getNavigableCategories(categories), [categories]);
   const stackNavigation = navigation as unknown as NativeStackNavigationProp<ShoppingStackParamList>;
 
   const handleCategoryPress = useCallback(
     (category: Category) => {
       navigateToParentCategory(stackNavigation, category);
+    },
+    [stackNavigation],
+  );
+
+  const handleSubCategoryPress = useCallback(
+    (category: Category, subCategory: Category) => {
+      const categoryId = getCategoryRouteId(category);
+      if (categoryId) {
+        navigateFromSubCategorySection(stackNavigation, {
+          categoryId,
+          categoryName: getCategoryDisplayName(category),
+          subCategory,
+        });
+      }
     },
     [stackNavigation],
   );
@@ -47,6 +65,7 @@ export function CategoryMarketplaceContent({ navigation }: CategoryMarketplaceCo
       error={error}
       onRetry={retry}
       onCategoryPress={handleCategoryPress}
+      onSubCategoryPress={handleSubCategoryPress}
       onProductPress={handleProductPress}
     />
   );

@@ -38,6 +38,8 @@ export function useServiceSubcategoryListings(
 
   const [hasMore, setHasMore] = useState(false);
 
+  const [total, setTotal] = useState<number>();
+
   const [isLoadingMore, setIsLoadingMore] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
@@ -77,6 +79,8 @@ export function useServiceSubcategoryListings(
       setRawServices(listings.services ?? []);
 
       setPage(1);
+
+      setTotal(listings.pagination?.totalServices);
 
       setHasMore(listings.pagination?.hasMore ?? false);
 
@@ -143,6 +147,8 @@ export function useServiceSubcategoryListings(
     services,
 
     hasMore,
+
+    total,
 
     isLoadingMore,
 

@@ -8,7 +8,7 @@ import { colors, spacing } from '../../../design-system';
 import type { ShoppingStackParamList } from '../../../app/navigation/types';
 import { CategoryBrowseScreenLayout } from '../components/CategoryBrowseScreenLayout';
 import { CategoryProductsWithHeader } from '../components/CategoryProductsWithHeader';
-import type { CategoryTabOption } from '../components/CategoryTabBar';
+import type { CategoryChildChipOption } from '../components/CategoryChildChipBar';
 import { useSubCategoryBrowserSections } from '../hooks/useSubCategoryBrowserSections';
 import { getCategoryDisplayName, getCategoryRouteId } from '../utils/categoryNavigation';
 import { navigateFromSubCategorySection } from '../utils/subCategoryNavigation';
@@ -46,7 +46,7 @@ export function SubCategoriesScreen({ route, navigation }: Props) {
   );
 
   // "All" is this screen; the other tabs open their sub-category.
-  const tabs = useMemo<CategoryTabOption[]>(() => {
+  const tabs = useMemo<CategoryChildChipOption[]>(() => {
     const subTabs = sections.flatMap(({ subCategory }) => {
       const id = getCategoryRouteId(subCategory);
       return id ? [{ id, label: getCategoryDisplayName(subCategory) }] : [];

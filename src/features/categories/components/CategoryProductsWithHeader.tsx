@@ -22,7 +22,8 @@ import {
   type CategoryListingKind,
 } from '../hooks/useCategoryListing';
 import type { CategoryProductFilters } from '../hooks/usePaginatedCategoryProducts';
-import { CategoryTabBar, type CategoryTabOption } from './CategoryTabBar';
+import { listingCount } from '../utils/categoryShelves';
+import { CategoryChildChipBar, type CategoryChildChipOption } from './CategoryChildChipBar';
 
 export interface CategoryProductsWithHeaderProps {
   filters: CategoryProductFilters;
@@ -32,7 +33,7 @@ export interface CategoryProductsWithHeaderProps {
   pageTitle?: string;
   /** Omit to show products without an extra section heading (e.g. when the parent title is already above). */
   productsSectionTitle?: string;
-  tabs?: CategoryTabOption[];
+  tabs?: CategoryChildChipOption[];
   activeTabId?: string;
   onTabChange?: (tabId: string) => void;
   emptyMessage?: string;
@@ -65,6 +66,7 @@ export function CategoryProductsWithHeader({
     isRefreshing,
     isLoadingMore,
     hasMore,
+    total,
     error,
     retry,
     loadMore,
@@ -84,6 +86,9 @@ export function CategoryProductsWithHeader({
     [navigation],
   );
 
+  const count = isLoading
+    ? null
+    : listingCount(products.length, total, hasMore, listingKind === 'services' ? 'service' : 'product');
   const showTabs = tabs.length > 1 && activeTabId && onTabChange;
 
   const listHeader = useMemo(
@@ -105,16 +110,23 @@ export function CategoryProductsWithHeader({
         ) : null}
 
         {showTabs ? (
-          <CategoryTabBar tabs={tabs} activeTabId={activeTabId} onTabChange={onTabChange} />
+          <CategoryChildChipBar options={tabs} activeOptionId={activeTabId} onOptionChange={onTabChange} />
         ) : null}
 
         {productsSectionTitle ? (
           <SectionHeader title={productsSectionTitle} style={styles.productsHeader} />
         ) : null}
+
+        {count ? (
+          <AppText variant="bodySmall" color="textSecondary" style={styles.count}>
+            {count}
+          </AppText>
+        ) : null}
       </View>
     ),
     [
       activeTabId,
+      count,
       error,
       headerContent,
       onTabChange,
@@ -202,6 +214,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: screenPaddingHorizontal,
     marginTop: spacing.sm,
     marginBottom: spacing.lg,
+  },
+  count: {
+    paddingHorizontal: screenPaddingHorizontal,
+    marginTop: spacing.xs,
+    marginBottom: spacing.md,
+    textAlign: 'right',
   },
   refreshBanner: {
     flexDirection: 'row',

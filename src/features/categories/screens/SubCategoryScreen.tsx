@@ -4,7 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { ShoppingStackParamList } from '../../../app/navigation/types';
 import { CategoryBrowseScreenLayout } from '../components/CategoryBrowseScreenLayout';
 import { CategoryProductsWithHeader } from '../components/CategoryProductsWithHeader';
-import type { CategoryTabOption } from '../components/CategoryTabBar';
+import type { CategoryChildChipOption } from '../components/CategoryChildChipBar';
 import { useSubCategoryBrowserSections } from '../hooks/useSubCategoryBrowserSections';
 import {
   getCategoryDisplayName,
@@ -29,13 +29,13 @@ export function SubCategoryScreen({ route, navigation }: Props) {
     [sections, subCategoryId],
   );
 
-  const childTabs = useMemo<CategoryTabOption[]>(() => {
+  const childTabs = useMemo<CategoryChildChipOption[]>(() => {
     const children = activeSection?.childCategories ?? [];
     if (children.length === 0) {
       return [];
     }
 
-    const tabs: CategoryTabOption[] = [{ id: 'all', label: 'All' }];
+    const tabs: CategoryChildChipOption[] = [{ id: 'all', label: 'All' }];
     for (const childCategory of children) {
       const childCategoryId = getCategoryRouteId(childCategory);
       if (!childCategoryId) {

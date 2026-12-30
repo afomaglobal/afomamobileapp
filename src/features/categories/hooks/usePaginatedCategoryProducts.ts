@@ -49,6 +49,7 @@ export function usePaginatedCategoryProducts(
   const [rawProducts, setRawProducts] = useState<Product[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
+  const [total, setTotal] = useState<number>();
   const [isRefreshing, setIsRefreshing] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +109,7 @@ export function usePaginatedCategoryProducts(
           return areSameProducts(current, next) ? current : next;
         });
         setHasMore(Boolean(result.pagination?.hasNextPage));
+        setTotal(result.pagination?.totalProducts);
         setPage(pageNum);
       } catch (err) {
         if (activeFilterKeyRef.current !== requestKey) {
@@ -154,6 +156,7 @@ export function usePaginatedCategoryProducts(
     isLoading: isRefreshing && products.length === 0,
     isLoadingMore,
     hasMore,
+    total,
     error,
     retry,
     loadMore,
