@@ -21,6 +21,14 @@ describe('order lists', () => {
     assert.deepEqual([label('OnHold', 'processing'), label('Returned', 'closed'), label('Shipped')], ['Processing', 'Returned', 'Shipped']);
     assert.deepEqual([label('Cancelled', 'pending'), label('Processing', 'closed'), label('Odd', null), label('')], ['Pending', 'Cancelled', 'Odd', '—']);
   });
+  it('says when only some items were sent', () => {
+    const label = (status: string, stage: OrderGroup, ...words: string[]) =>
+      orderStatus({ status, stage, cart: words.map((shippingStatus) => line('Pot', 1, { shippingStatus })) }).label;
+    assert.equal(label('Processing', 'processing', 'Dispatch', 'Pending', 'Pending'), 'Partly Shipped');
+    assert.equal(label('Shipped', 'processing', 'Dispatch', 'Processing'), 'Partly Shipped');
+    assert.equal(label('Shipped', 'shipped', 'Dispatch', 'Cancelled'), 'Shipped');
+    assert.equal(label('Delivered', 'delivered', 'Delivered', 'Pending'), 'Delivered');
+  });
   it('says what was bought and from whom', () => {
     const cart = [
       line('Woven basket', 2),

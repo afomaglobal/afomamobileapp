@@ -305,6 +305,7 @@ export function ItemsCard({
   lines,
   order,
   viewOf,
+  shipping,
   children,
 }: {
   title: string;
@@ -312,6 +313,8 @@ export function ItemsCard({
   lines: CartLineItem[];
   order: PageOrder;
   viewOf: (line: CartLineItem) => ItemView;
+  /** What the buyer paid for this parcel. */
+  shipping?: string;
   children?: ReactNode;
 }) {
   const { carrier, numbers } = deliveryOf(lines);
@@ -319,7 +322,7 @@ export function ItemsCard({
     <InfoCard icon={icon} title={title}>
       {carrier || numbers.length ? (
         <View>
-          {carrier ? <AppText variant="bodySmall">Delivery: {carrier}</AppText> : null}
+          {carrier ? <AppText variant="bodySmall">Delivery: {[carrier, shipping].filter(Boolean).join(' · ')}</AppText> : null}
           {numbers.map((number) => (
             <Pressable
               key={number}
@@ -347,18 +350,18 @@ export function ItemsCard({
   );
 }
 
-/** rows: a label and its amounts, in one or two columns named by `heads`. The total stands under a line. */
-export function MoneyRows({ rows, total, heads }: { rows: string[][]; total: string[]; heads?: string[] }) {
-  const row = ([label, ...amounts]: string[], look: 'head' | 'row' | 'total') => (
-    <View key={label || look} style={[styles.moneyRow, look === 'total' && styles.moneyTotal]}>
-      <AppText variant={look === 'total' ? 'bodyMedium' : 'bodySmall'} color="textPrimary" style={[styles.grow, look === 'total' && styles.strong]}>
+/** rows: a label and its amounts, in one or two columns named by `heads`. parts: what the last row is made of. The total stands under a line. */
+export function MoneyRows({ rows, parts = [], total, heads }: { rows: string[][]; parts?: string[][]; total: string[]; heads?: string[] }) {
+  const row = ([label, ...amounts]: string[], look: 'head' | 'row' | 'part' | 'total') => (
+    <View key={label || look} style={[styles.moneyRow, look === 'part' && styles.moneyPart, look === 'total' && styles.moneyTotal]}>
+      <AppText variant={look === 'total' ? 'bodyMedium' : look === 'part' ? 'caption' : 'bodySmall'} color={look === 'part' ? 'textSecondary' : 'textPrimary'} style={[styles.grow, look === 'total' && styles.strong]}>
         {label}
       </AppText>
       {amounts.map((amount, i) => (
         <AppText
           key={i}
-          variant={look === 'head' ? 'caption' : look === 'total' && amounts.length === 1 ? 'bodyMedium' : 'bodySmall'}
-          color={look === 'head' ? 'textSecondary' : 'textPrimary'}
+          variant={look === 'head' || look === 'part' ? 'caption' : look === 'total' && amounts.length === 1 ? 'bodyMedium' : 'bodySmall'}
+          color={look === 'head' || look === 'part' ? 'textSecondary' : 'textPrimary'}
           style={[styles.right, amounts.length > 1 && styles.column, look === 'total' && styles.strong]}
         >
           {amount}
@@ -370,6 +373,7 @@ export function MoneyRows({ rows, total, heads }: { rows: string[][]; total: str
     <View style={styles.money}>
       {heads ? row(['', ...heads], 'head') : null}
       {rows.map((cells) => row(cells, 'row'))}
+      {parts.map((cells) => row(cells, 'part'))}
       {row(['Total', ...total], 'total')}
     </View>
   );
@@ -462,6 +466,7 @@ const styles = StyleSheet.create({
   amounts: { alignItems: 'flex-end' },
   money: { gap: spacing.sm },
   moneyRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  moneyPart: { paddingLeft: spacing.sm, borderLeftWidth: 2, borderLeftColor: colors.border },
   moneyTotal: { marginTop: spacing.xs, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
   right: { textAlign: 'right' },
   // Fixed, so both currencies line up in every row.

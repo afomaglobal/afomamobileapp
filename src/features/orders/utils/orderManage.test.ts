@@ -102,8 +102,11 @@ describe("the buyer's own order", () => {
   it('shows how far it is, item by item', () => {
     const order = orderOf('Shipped', [item('a', 'Dispatch'), item('b', 'Processing', {}, { seller: { _id: 's2', firstName: 'Bola' } })]);
     const { title, note, steps } = orderProgress(order);
-    assert.deepEqual([title, note], ['Shipped', 'Part of your order is on its way.']);
-    assert.deepEqual(steps?.map((step) => step.done), [true, true, true, false]);
+    assert.deepEqual([title, note], ['Partly Shipped', 'Part of your order is on its way. 1 of 2 shops has sent its items.']);
+    assert.deepEqual(steps?.map((step) => step.done), [true, true, false, false], 'not shipped while a shop still has to send something');
+    assert.equal(manageProgress(order, true).note, 'Part of the order is on its way. 1 of 2 shops has sent its items.');
+    const rest = orderProgress(orderOf('Shipped', [item('a', 'Delivered'), item('b', 'Dispatch')]));
+    assert.deepEqual([rest.title, rest.note], ['Shipped', 'Part of your order has arrived.']);
     assert.equal(steps?.[0].date, 'Dec 22');
     assert.deepEqual(shopsOf(order).map((shop) => shop.lines.length), [1, 1]);
     assert.equal(orderProgress(orderOf('Cancelled', [item('a')])).steps, null);

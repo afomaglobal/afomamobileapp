@@ -1,9 +1,11 @@
 import { useState, type ReactNode } from 'react';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { AppText } from '../../../components/ui/AppText';
+import { colors } from '../../../design-system/colors';
+import { spacing } from '../../../design-system/spacing';
 import type { CartLineItem } from '../../../services/types/cart';
-import { formatCodeMoney } from '../../../utils/currencyFormat';
+import { formatCodeMoney, formatLocalMoney } from '../../../utils/currencyFormat';
 import { completePhone } from '../../../utils/phoneNumber';
 import { getAdminCustomerPhone } from '../../admin/order-management/utils/adminOrderDetailDisplay';
 import { adminOrderCadTotals, adminOrderLineCad, adminOrderLineSeller, adminOrderSellerItemsText } from '../../admin/utils/adminMoney';
@@ -22,7 +24,7 @@ import {
   calculateOrderShippingTotal,
   getOrderCurrency,
 } from '../utils/orderPricing';
-import { addressLines, buyerName, isParcel, itemState, paymentText, shopNameOf, shopsOf, type PageOrder } from '../utils/orderProgress';
+import { addressLines, buyerName, isParcel, itemState, paymentText, shopNameOf, shopsOf, type PageOrder, type ShopShipping } from '../utils/orderProgress';
 import { DeliveryStateSection } from './DeliveryCheckSection';
 import { AddressCard, ButtonRow, ContactLine, InfoCard, ItemsCard, MoneyRows, OrderButton, OrderTitle, ProgressCard, type ItemView } from './OrderCards';
 import { OrderStatusSheet, type StatusChange } from './OrderStatusSheet';
@@ -54,6 +56,10 @@ function PaymentCard({ order }: { order: PageOrder }) {
   const cells = (paid: number, cad: number) => [...(both ? [formatCodeMoney(paid, currency)] : []), formatCodeMoney(cad)];
   const itemsPaid = calculateOrderItemsSubTotal(order);
   const sellerItems = adminOrderSellerItemsText(order);
+  // Each shop sends its own parcel. With one shop, the shipping row says it all.
+  const shipping = order.shopShipping ?? [];
+  const sellers = new Map(shopsOf(order).map((shop) => [shop.id, shop.seller]));
+  const nameOf = ({ sellerId, carrier }: ShopShipping) => [shopNameOf(sellers.get(sellerId)) || 'Shop', carrier].filter(Boolean).join(' · ');
   return (
     <InfoCard icon="card-outline" title="Payment">
       <MoneyRows
@@ -63,6 +69,7 @@ function PaymentCard({ order }: { order: PageOrder }) {
           ['Service fee', ...cells(calculateOrderServiceFees(order), totals.fees)],
           ['Shipping', ...cells(calculateOrderShippingTotal(order), totals.shipping)],
         ]}
+        parts={shipping.length > 1 ? shipping.map((shop) => [nameOf(shop), ...cells(shop.amount, shop.cad)]) : []}
         total={cells(calculateOrderGrandTotal(order), totals.total)}
       />
       {/* Only when it isn't already the items row above. */}
@@ -70,6 +77,30 @@ function PaymentCard({ order }: { order: PageOrder }) {
         <AppText variant="bodySmall">Seller's price: {sellerItems}</AppText>
       ) : null}
     </InfoCard>
+  );
+}
+
+/** What the buyer paid for this shop's delivery, and whether the shop gets it. */
+function SaleShipping({ shipping: { carrier, inPayout, local } }: { shipping: ShopShipping }) {
+  const free = !(local.amount > 0);
+  return (
+    <View style={styles.shipping}>
+      <View style={styles.shippingRow}>
+        <AppText variant="bodySmall" color="textPrimary" style={styles.shippingLabel}>
+          Shipping{carrier ? ` (${carrier})` : ''}
+        </AppText>
+        <AppText variant="bodySmall" color="textPrimary">
+          {free ? 'Free' : formatLocalMoney(local.amount, local.currency)}
+        </AppText>
+      </View>
+      <AppText variant="bodySmall">
+        {free
+          ? 'The buyer paid no shipping.'
+          : inPayout
+            ? 'Paid by the buyer, included in your payout.'
+            : 'Paid by the buyer for the delivery, not part of your payout.'}
+      </AppText>
+    </View>
   );
 }
 
@@ -87,6 +118,7 @@ function SaleCard({ order, live }: { order: PageOrder; live: CartLineItem[] }) {
         total={[live.length ? formatSellerOrderMoney(sold, calculateSellerOrderItemsSubTotal(sold)) : '—']}
       />
       <AppText variant="bodySmall">Your prices, before coupons, shipping and AFOMA's commission.</AppText>
+      {order.shopShipping?.[0] ? <SaleShipping shipping={order.shopShipping[0]} /> : null}
     </InfoCard>
   );
 }
@@ -111,6 +143,12 @@ export function ManageOrder({ order, admin = false, onChanged, onContactBuyer, n
   const next = nextStep(order, admin);
   const address = parcels.length ? addressLines(order.userInfo) : [];
 
+  const shippingText = (id: string) => {
+    const paid = admin ? order.shopShipping?.find((shop) => shop.sellerId === id) : undefined;
+    if (!paid) return undefined;
+    if (paid.amount > 0) return formatCodeMoney(paid.amount, paid.currency);
+    return /free/i.test(paid.carrier) ? undefined : 'Free'; // "Free Delivery" says it already
+  };
   const moneyOf = (line: CartLineItem): Pick<ItemView, 'unit' | 'total' | 'subTotal'> => {
     if (!admin) {
       return {
@@ -172,6 +210,7 @@ export function ManageOrder({ order, admin = false, onChanged, onContactBuyer, n
           lines={shop.lines}
           order={order}
           viewOf={viewOf}
+          shipping={shippingText(shop.id)}
         >
           <ShipmentButtons order={order} lines={shop.lines} admin={admin} onChanged={onChanged} />
         </ItemsCard>
@@ -183,3 +222,9 @@ export function ManageOrder({ order, admin = false, onChanged, onContactBuyer, n
     </>
   );
 }
+
+const styles = StyleSheet.create({
+  shipping: { gap: spacing.xs, paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
+  shippingRow: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  shippingLabel: { flex: 1 },
+});

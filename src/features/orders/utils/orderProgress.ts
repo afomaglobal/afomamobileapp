@@ -8,10 +8,26 @@ import type { ProductSellerRef } from '../../../services/types/product';
  * Same rules and words as the website (lib/buyerOrder.js).
  */
 
+/** What the buyer paid for one shop's delivery. */
+export interface ShopShipping {
+  sellerId: string;
+  carrier: string;
+  /** In the order's currency. */
+  amount: number;
+  currency: string;
+  cad: number;
+  /** The shop delivers itself, and gets the money with its payout. */
+  inPayout?: boolean;
+  /** In the shop's own currency, or CAD without a rate to it. */
+  local: { amount: number; currency: string };
+}
+
 /** What the order screens read of an order. */
 export type PageOrder = OrderDetail & {
   /** Seller only: something in another shop's part of the order has moved. */
   otherShopsMoved?: boolean;
+  /** Admins: every shop's. Sellers: their own. */
+  shopShipping?: ShopShipping[];
   customerPaymentChannel?: string;
 };
 
@@ -119,6 +135,30 @@ const NOTES: Record<ItemStateKey, string> = {
   returned: 'This order was returned.',
 };
 
+export const PARTLY_SHIPPED = 'Partly Shipped';
+/** Items still coming, of those that are sent to the buyer: how far each is. */
+const parcelSteps = (order: PageOrder, lines = order.cart ?? []) =>
+  lines
+    .filter(isParcel)
+    .map((line) => itemState(line, order).step)
+    .filter((step): step is number => step !== undefined);
+
+/** Some items are on their way or arrived, others still have to be sent. */
+export function partlyShipped(order: PageOrder): boolean {
+  const steps = parcelSteps(order);
+  return steps.some((step) => step >= 2) && steps.some((step) => step < 2);
+}
+
+/** "1 of 3 shops has sent its items.", or "" when that says nothing. */
+function shopsSentText(order: PageOrder): string {
+  const shops = shopsOf(order)
+    .map((shop) => parcelSteps(order, shop.lines))
+    .filter((steps) => steps.length);
+  const sent = shops.filter((steps) => steps.every((step) => step >= 2)).length;
+  if (shops.length < 2 || !sent) return '';
+  return `${sent} of ${shops.length} shops ${sent === 1 ? 'has sent its' : 'have sent their'} items.`;
+}
+
 export interface OrderProgress {
   title: string;
   note: string;
@@ -128,6 +168,8 @@ export interface OrderProgress {
   /** Only some items got that far. */
   part?: boolean;
   partArrived?: boolean;
+  /** How many shops sent their items, when some still have to. */
+  shopsSent?: string;
   /** Some items were cancelled or returned. */
   someGone?: boolean;
 }
@@ -147,13 +189,16 @@ export function orderProgress(order: PageOrder): OrderProgress {
   const least = Math.min(...reached);
   const most = Math.max(...reached);
   const part = least !== most;
-  // Delivered only once everything arrived.
-  const step = parcels.length && part ? Math.min(most, 2) : most;
-  const key = live.find((state) => state.step === step)?.key ?? 'shipped';
+  // Shipped only once every shop has sent its items, delivered only once everything arrived.
+  const partly = partlyShipped(order);
+  const step = partly ? 1 : parcels.length && part ? Math.min(most, 2) : most;
+  const key = partly ? 'processing' : live.find((state) => state.step === step)?.key ?? 'shipped';
   let note = NOTES[key];
   if (key === 'pending' && services.length === all.length) note = "We've passed your booking to the provider.";
   if (part && most === 3) note = 'Part of your order has arrived.';
   else if (part && most === 2) note = 'Part of your order is on its way.';
+  const shopsSent = partly ? shopsSentText(order) : '';
+  if (shopsSent) note += ` ${shopsSent}`;
   if (live.length < states.length) note += ' Some items were cancelled or returned.';
 
   const names = parcels.length
@@ -171,8 +216,9 @@ export function orderProgress(order: PageOrder): OrderProgress {
     key,
     part: part && most > 1,
     partArrived: part && most === 3,
+    shopsSent,
     someGone: live.length < states.length,
-    title: STATES[key].label,
+    title: partly ? PARTLY_SHIPPED : STATES[key].label,
     note,
     steps: names && names.map((label, i) => ({ label, done: i <= step, date: dateOf(label, i) })),
   };

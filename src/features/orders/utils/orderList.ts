@@ -4,6 +4,7 @@ import type { OrderDelivery, OrderUserInfo } from '../../../services/types/order
 import { placedText } from '../../dashboard/dashboardFigures';
 import { getProductDisplayName, getProductImageUrl } from '../../products/utils/productDisplay';
 import { DELIVERY_CLOSED_LABEL, closedWithoutAnswer } from './deliveryCheck';
+import { PARTLY_SHIPPED, partlyShipped } from './orderProgress';
 import { formatOrderStatus } from './orderStatus';
 
 /**
@@ -44,10 +45,14 @@ export const orderFilters = (counts?: OrderCounts): Array<{ value: OrderFilter; 
   ...GROUPS.map(({ value, label, alert, need }) => ({ value, label, alert, need, count: counts?.[value] })),
 ];
 
-export function orderStatus({ status = '', stage, deliveries }: ListedOrder): { label: string; tone: ListCardTone } {
+/** When only some items were sent, it says so. */
+export function orderStatus({ status = '', stage, deliveries, cart }: ListedOrder): { label: string; tone: ListCardTone } {
   const group = GROUPS.find((g) => (stage ? g.value === stage : g.statuses.includes(status)));
   if (!group) {
     return { label: formatOrderStatus(status), tone: 'neutral' };
+  }
+  if (!['delivered', 'closed'].includes(group.value) && partlyShipped({ status, cart })) {
+    return { label: PARTLY_SHIPPED, tone: group.tone };
   }
   if (!group.statuses.includes(status)) {
     return { label: group.value === 'closed' ? 'Cancelled' : group.label, tone: group.tone };

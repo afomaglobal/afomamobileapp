@@ -44,6 +44,7 @@ export function manageProgress(order: PageOrder, admin = false): OrderProgress {
       : "New booking. Confirm it so the buyer knows it's on.";
   }
   if (progress.part) note = progress.partArrived ? 'Part of the order has arrived.' : 'Part of the order is on its way.';
+  if (progress.shopsSent) note += ` ${progress.shopsSent}`;
   if (progress.someGone) note += ' Some items were cancelled or returned.';
   return { ...progress, note };
 }
