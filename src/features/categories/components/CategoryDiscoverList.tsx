@@ -22,6 +22,7 @@ import { getCategoryDisplayName, getCategoryRouteId } from '../utils/categoryNav
 import {
   CATEGORY_GRID_COLUMN_GAP,
   CATEGORY_GRID_HORIZONTAL_PADDING,
+  CATEGORY_GRID_ROW_GAP,
   getCategoryCompactTileWidth,
 } from '../utils/categoryGridLayout';
 import { CategoryCompactTile } from './CategoryCompactTile';
@@ -101,7 +102,7 @@ export function CategoryDiscoverList({
 
       <View style={styles.headerSection}>
 
-        <SectionHeader title="Shop by category" style={styles.sectionHeader} />
+        <SectionHeader title="Shop by Category" subtitle="Find something you'll love from small businesses in Nigeria." style={styles.sectionHeader} />
 
 
 
@@ -177,7 +178,7 @@ export function CategoryDiscoverList({
 
 
 
-        <SectionHeader title="New arrivals" style={styles.productsSectionHeader} />
+        <SectionHeader title="New Arrivals" style={styles.productsSectionHeader} />
 
 
 
@@ -317,7 +318,7 @@ const styles = StyleSheet.create({
 
     paddingHorizontal: 0,
 
-    marginBottom: spacing.sm,
+    marginBottom: spacing.lg,
 
   },
 
@@ -334,7 +335,8 @@ const styles = StyleSheet.create({
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: CATEGORY_GRID_COLUMN_GAP,
+    columnGap: CATEGORY_GRID_COLUMN_GAP,
+    rowGap: CATEGORY_GRID_ROW_GAP,
   },
 
   emptyText: {

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
@@ -8,8 +8,9 @@ import { colors, spacing } from '../../../design-system';
 import type { ShoppingStackParamList } from '../../../app/navigation/types';
 import { CategoryBrowseScreenLayout } from '../components/CategoryBrowseScreenLayout';
 import { CategoryProductsWithHeader } from '../components/CategoryProductsWithHeader';
-import { SubCategoryGrid } from '../components/SubCategoryGrid';
+import type { CategoryTabOption } from '../components/CategoryTabBar';
 import { useSubCategoryBrowserSections } from '../hooks/useSubCategoryBrowserSections';
+import { getCategoryDisplayName, getCategoryRouteId } from '../utils/categoryNavigation';
 import { navigateFromSubCategorySection } from '../utils/subCategoryNavigation';
 import { isServiceVerticalCategoryId } from '../utils/serviceCategoryLookup';
 
@@ -39,21 +40,32 @@ export function SubCategoriesScreen({ route, navigation }: Props) {
             </AppText>
           </Pressable>
         ) : null}
-
-        <SubCategoryGrid
-          categoryName={categoryName ?? 'Category'}
-          sections={sections}
-          onSubCategoryPress={(subCategory) => {
-            navigateFromSubCategorySection(navigation, {
-              categoryId,
-              categoryName,
-              subCategory,
-            });
-          }}
-        />
       </View>
     ),
-    [categoryId, categoryName, error, isRefreshing, navigation, retry, sections],
+    [error, isRefreshing, retry, sections.length],
+  );
+
+  // "All" is this screen; the other tabs open their sub-category.
+  const tabs = useMemo<CategoryTabOption[]>(() => {
+    const subTabs = sections.flatMap(({ subCategory }) => {
+      const id = getCategoryRouteId(subCategory);
+      return id ? [{ id, label: getCategoryDisplayName(subCategory) }] : [];
+    });
+    return subTabs.length > 0 ? [{ id: 'all', label: 'All' }, ...subTabs] : [];
+  }, [sections]);
+
+  const handleTabPress = useCallback(
+    (tabId: string) => {
+      const section = sections.find(({ subCategory }) => getCategoryRouteId(subCategory) === tabId);
+      if (section) {
+        navigateFromSubCategorySection(navigation, {
+          categoryId,
+          categoryName,
+          subCategory: section.subCategory,
+        });
+      }
+    },
+    [categoryId, categoryName, navigation, sections],
   );
 
   return (
@@ -63,6 +75,10 @@ export function SubCategoriesScreen({ route, navigation }: Props) {
         filters={{ categoryId }}
         listingKind={listingKind}
         headerContent={headerContent}
+        pageTitle={categoryName ?? 'Category'}
+        tabs={tabs}
+        activeTabId="all"
+        onTabChange={handleTabPress}
         emptyMessage={
           listingKind === 'services'
             ? 'No services found in this category yet.'

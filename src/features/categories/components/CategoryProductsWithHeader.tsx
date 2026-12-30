@@ -146,7 +146,7 @@ export function CategoryProductsWithHeader({
           emptyMessage={resolvedEmptyMessage}
           ListHeaderComponent={listHeader}
           edgeToEdgeHeader
-          cardLayout="marketplace"
+          cardLayout="plain"
           showSeller
           onScroll={onMarketplaceScroll}
           scrollEventThrottle={marketplaceScrollProps.scrollEventThrottle}
@@ -160,8 +160,8 @@ export function CategoryProductsWithHeader({
                     isLoadingMore
                       ? 'Loading...'
                       : listingKind === 'services'
-                        ? 'Load more services'
-                        : 'Load more products'
+                        ? 'Load More Services'
+                        : 'Load More Products'
                   }
                   size="md"
                   shape="pill"

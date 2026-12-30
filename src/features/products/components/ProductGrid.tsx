@@ -17,7 +17,7 @@ import type { Product } from '../../../services/types/product';
 import { ProductGridSkeleton } from './ProductGridSkeleton';
 import { getProductRouteId } from '../utils/productDisplay';
 
-type ProductCardLayout = 'default' | 'marketplace' | 'shop';
+type ProductCardLayout = 'default' | 'marketplace' | 'plain' | 'shop';
 
 interface ProductGridProps {
   products: Product[];
@@ -83,7 +83,7 @@ export function ProductGrid({
       numColumns={2}
       scrollEnabled={scrollEnabled}
       nestedScrollEnabled={nestedInList}
-      columnWrapperStyle={[styles.row, edgeToEdgeHeader && styles.rowEdgeToEdge]}
+      columnWrapperStyle={[styles.row, edgeToEdgeHeader && styles.rowEdgeToEdge, cardLayout === 'plain' && styles.rowPlain]}
       contentContainerStyle={[
         nestedInList ? styles.listContentNested : styles.listContent,
         edgeToEdgeHeader && styles.listContentEdgeToEdge,
@@ -139,6 +139,9 @@ const styles = StyleSheet.create({
     alignItems: 'stretch',
     gap: spacing.md,
     marginBottom: spacing.md,
+  },
+  rowPlain: {
+    marginBottom: spacing.lg,
   },
   rowEdgeToEdge: {
     paddingHorizontal: spacing.lg,

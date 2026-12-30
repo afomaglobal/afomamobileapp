@@ -96,13 +96,13 @@ export function CategoryProductsPage({
           emptyMessage={emptyMessage}
           ListHeaderComponent={listHeader as ReactElement}
           edgeToEdgeHeader
-          cardLayout="marketplace"
+          cardLayout="plain"
           showSeller
           ListFooterComponent={
             hasMore ? (
               <View style={styles.loadMoreWrap}>
                 <AppButton
-                  label={isLoadingMore ? 'Loading...' : 'Load more products'}
+                  label={isLoadingMore ? 'Loading...' : 'Load More Products'}
                   size="md"
                   shape="pill"
                   fullWidth

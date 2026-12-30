@@ -25,7 +25,8 @@ import { Rating } from './Rating';
 import { Text } from '../ui/nativeText';
 
 type ProductCardVariant = 'default' | 'elevated';
-type ProductCardLayout = 'default' | 'marketplace' | 'shop';
+/** 'plain' is 'marketplace' without the box: the photo straight on the page (category screens). */
+type ProductCardLayout = 'default' | 'marketplace' | 'plain' | 'shop';
 
 const MARKETPLACE_NAME_LINE_HEIGHT = 18;
 const MARKETPLACE_NAME_LINES = 2;
@@ -62,7 +63,8 @@ export function ProductCard({
   const imageUrl = getProductImageUrl(product);
   const showImage = Boolean(imageUrl) && !imageFailed;
   const isElevated = variant === 'elevated';
-  const isMarketplace = layout === 'marketplace';
+  const isPlain = layout === 'plain';
+  const isMarketplace = layout === 'marketplace' || isPlain;
   const isShop = layout === 'shop';
   const outOfStock = isProductOutOfStockForListing(product);
   const sellerName = getSellerDisplayName(product);
@@ -78,6 +80,7 @@ export function ProductCard({
           styles.imageWrap,
           isElevated && styles.imageWrapElevated,
           isMarketplace && styles.imageWrapMarketplace,
+          isPlain && styles.imageWrapPlain,
           isShop && styles.imageWrapShop,
         ]}
       >
@@ -115,7 +118,7 @@ export function ProductCard({
         ) : null}
       </View>
 
-      <View style={[styles.content, isMarketplace && styles.contentMarketplace, isShop && styles.contentShop]}>
+      <View style={[styles.content, isMarketplace && styles.contentMarketplace, isPlain && styles.contentPlain, isShop && styles.contentShop]}>
         <AppText
           variant="label"
           numberOfLines={MARKETPLACE_NAME_LINES}
@@ -198,11 +201,11 @@ export function ProductCard({
           accessibilityRole="button"
           accessibilityLabel={`View ${getProductDisplayName(product)}`}
           onPress={() => onPress(product)}
-          style={[
-            styles.card,
-            isElevated && styles.cardElevated,
-            styles.cardMarketplace,
-          ]}
+          style={
+            isPlain
+              ? styles.cardPlain
+              : [styles.card, isElevated && styles.cardElevated, styles.cardMarketplace]
+          }
         >
           {cardBody}
         </PressableScale>
@@ -252,6 +255,11 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     ...shadows.card,
   },
+  cardPlain: {
+    flex: 1,
+    alignSelf: 'stretch',
+    width: '100%',
+  },
   cardShop: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -274,6 +282,10 @@ const styles = StyleSheet.create({
     aspectRatio: 1,
     borderRadius: radius.xl,
     backgroundColor: colors.surfaceSecondary,
+  },
+  imageWrapPlain: {
+    borderRadius: radius.medium,
+    overflow: 'hidden',
   },
   imageWrapShop: {
     aspectRatio: 1,
@@ -314,6 +326,10 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.md,
     gap: spacing.xs,
     alignItems: 'stretch',
+  },
+  contentPlain: {
+    paddingHorizontal: 0,
+    paddingBottom: 0,
   },
   contentShop: {
     paddingHorizontal: spacing.md,

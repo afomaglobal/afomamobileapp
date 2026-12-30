@@ -12,6 +12,7 @@ import {
   CATEGORY_GRID_COLUMN_GAP,
   CATEGORY_GRID_COLUMNS,
   CATEGORY_GRID_HORIZONTAL_PADDING,
+  CATEGORY_GRID_ROW_GAP,
   getCategoryCompactTileWidth,
 } from '../utils/categoryGridLayout';
 import { CategoryCompactTile } from './CategoryCompactTile';
@@ -66,7 +67,7 @@ const styles = StyleSheet.create({
   },
   row: {
     gap: CATEGORY_GRID_COLUMN_GAP,
-    marginBottom: CATEGORY_GRID_COLUMN_GAP,
+    marginBottom: CATEGORY_GRID_ROW_GAP,
   },
   emptyBox: {
     padding: spacing.xl,

@@ -1,9 +1,11 @@
 import { spacing } from '../../../design-system';
 
-/** Slightly tighter than screen padding so 2-up category tiles get a bit more width. */
 export const CATEGORY_GRID_HORIZONTAL_PADDING = spacing.lg;
 
-export const CATEGORY_GRID_COLUMN_GAP = spacing.xs;
+export const CATEGORY_GRID_COLUMN_GAP = spacing.md;
+
+/** Between one row's names and the next row's photos. */
+export const CATEGORY_GRID_ROW_GAP = spacing.xl;
 
 export const CATEGORY_GRID_COLUMNS = 2;
 

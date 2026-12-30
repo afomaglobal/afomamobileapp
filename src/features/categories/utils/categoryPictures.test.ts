@@ -22,3 +22,9 @@ test('a category: its own image first, the old collage last', () => {
   assert.deepEqual(categoryPictures({ image: COLLAGE }, [watches], photos), [PHOTO, COLLAGE]);
   assert.deepEqual(categoryPictures({}, [], photos), []);
 });
+
+test('an old small picture on a subcategory loses to the sharp ones', () => {
+  const small = '/assets/categoriesoverview/Elegant_Bands.png';
+  assert.deepEqual(categoryPictures({}, [{ ...earrings, image: small }], photos), [SITE, small]);
+  assert.deepEqual(categoryPictures({}, [{ ...watches, image: small }], photos), [PHOTO, small]);
+});

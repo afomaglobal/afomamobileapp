@@ -1,6 +1,6 @@
 import type { Category } from '../../../services/types/category';
 
-/** Old four-photo collages that came with the website; anything else in `image` was set by an admin. */
+/** Old, small pictures that came with the website; anything else in `image` was set by an admin. */
 const OLD_COLLAGES = '/assets/categoriesoverview/';
 
 /**
@@ -42,17 +42,18 @@ export function subCategoryPictures(sub: Category, photos: ProductPhotos): strin
 
 /**
  * Pictures for a category, in the website's order (lib/categoryDirectory.js): its own admin image, a
- * subcategory's admin image, the website's subcategory picture, a product photo, then the old collage.
+ * subcategory's admin image, the website's subcategory picture, a product photo, then an old small picture.
  */
 export function categoryPictures(category: Category, subs: Category[], photos: ProductPhotos): string[] {
   const own = adminPicture(category);
-  const isCollage = own?.startsWith(OLD_COLLAGES);
+  const isOld = (picture?: string) => Boolean(picture?.startsWith(OLD_COLLAGES));
   const first = (pick: (sub: Category) => string | undefined) => subs.map(pick).find(Boolean);
   return present([
-    isCollage ? undefined : own,
-    first(adminPicture),
+    isOld(own) ? undefined : own,
+    first((sub) => (isOld(adminPicture(sub)) ? undefined : adminPicture(sub))),
     first(sitePicture),
     first((sub) => productPhoto(sub, photos)),
-    isCollage ? own : undefined,
+    isOld(own) ? own : undefined,
+    first((sub) => (isOld(adminPicture(sub)) ? adminPicture(sub) : undefined)),
   ]);
 }
