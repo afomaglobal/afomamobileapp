@@ -1,7 +1,6 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 import { Platform } from 'react-native';
 
-import { rememberPasskey } from '../../../services/storage/passkeyStorage';
 import { askToAdd, askToSignIn, saveAnswer, type Passkey } from '../api/passkeyApi';
 import { PASSKEY_KNOWN_TEXT, passkeyProblem } from './passkeyProblem';
 
@@ -43,11 +42,7 @@ export async function pickPasskey(): Promise<{ response: AuthenticationResponseJ
     return response ? { response, token } : null;
   } catch (error) {
     const problem = passkeyProblem(error);
-    if (problem === 'closed') {
-      return null;
-    }
-    if (problem === 'none') {
-      await rememberPasskey(false);
+    if (problem === 'closed' || problem === 'none') {
       return null;
     }
     warn(error);
@@ -73,7 +68,6 @@ export async function addPasskey(otp: string, otpToken: string): Promise<Passkey
       return null;
     }
     if (problem === 'known') {
-      await rememberPasskey(true);
       throw new Error(PASSKEY_KNOWN_TEXT);
     }
     warn(error);
@@ -82,16 +76,9 @@ export async function addPasskey(otp: string, otpToken: string): Promise<Passkey
   if (!response) {
     return null;
   }
-  let saved: Passkey[];
   try {
-    saved = await saveAnswer(response, token, deviceName());
+    return await saveAnswer(response, token, deviceName());
   } catch (error) {
-    if (passkeyProblem(error) !== 'known') {
-      throw error;
-    }
-    await rememberPasskey(true);
-    throw new Error(PASSKEY_KNOWN_TEXT);
+    throw passkeyProblem(error) === 'known' ? new Error(PASSKEY_KNOWN_TEXT) : error;
   }
-  await rememberPasskey(true);
-  return saved;
 }

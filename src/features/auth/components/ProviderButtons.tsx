@@ -1,12 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { PressableScale } from '../../../components/motion';
 import { AppText } from '../../../components/ui/AppText';
 import { colors, radius, spacing } from '../../../design-system';
 import { getErrorMessage } from '../../../services/api/errors';
-import { wasPasskeyUsed } from '../../../services/storage/passkeyStorage';
 import type { ProviderAccount } from '../types';
 import { isAppleSignInAvailable, pickAppleAccount } from '../utils/appleSignIn';
 import { isGoogleSignInAvailable, pickGoogleAccount } from '../utils/googleSignIn';
@@ -35,16 +34,11 @@ const LABEL: Partial<Record<Way, string>> = { Passkey: 'Sign in with a passkey: 
 
 /** "Continue with" and a square for each way, with `or` below. Nothing where all are off. */
 export function ProviderButtons({ onAccount, onPasskey, or = 'or', disabled = false }: ProviderButtonsProps) {
-  const [providers] = useState(() => ({ Apple: isAppleSignInAvailable(), Google: isGoogleSignInAvailable() }));
-  // Only where one was added or used: to anyone else the button can only say there is none.
-  const [hasPasskey, setHasPasskey] = useState(false);
-  const wanted = Boolean(onPasskey);
-  useEffect(() => {
-    if (wanted && arePasskeysAvailable()) {
-      void wasPasskeyUsed().then(setHasPasskey);
-    }
-  }, [wanted]);
-  const available = { ...providers, Passkey: hasPasskey };
+  const [available] = useState(() => ({
+    Apple: isAppleSignInAvailable(),
+    Google: isGoogleSignInAvailable(),
+    Passkey: Boolean(onPasskey) && arePasskeysAvailable(),
+  }));
   const [busy, setBusy] = useState<Way | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [hint, setHint] = useState<string | null>(null);

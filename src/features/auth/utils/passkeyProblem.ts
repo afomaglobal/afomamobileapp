@@ -29,4 +29,4 @@ export function passkeyProblem(error: unknown): 'closed' | 'none' | 'known' | 'o
 export const PASSKEY_KNOWN_TEXT = 'This device already has a passkey for your account.';
 
 /** Said under the passkey button when nothing was picked: the sheet was closed, or there is none (web: PasskeyButton.jsx). */
-export const NO_PASSKEY_HINT = 'No passkey yet? Sign in another way, then add one in My Account.';
+export const NO_PASSKEY_HINT = "No passkey was used. If you don't have one yet, sign in another way, then add one in My Account.";

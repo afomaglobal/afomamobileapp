@@ -43,7 +43,6 @@ import { getLastLoginEmail, setLastLoginEmail } from '../../../services/storage/
 
 import { AuthErrorText } from '../components/AuthForm';
 
-import { PasskeyLink } from '../components/PasskeyLink';
 import { ProviderButtons } from '../components/ProviderButtons';
 
 import { WaitingBag } from '../components/SignInMotion';
@@ -401,8 +400,6 @@ export function LoginScreen({ navigation, route }: Props) {
               </AppText>
 
             </Pressable>
-
-            {connecting ? null : <PasskeyLink onPasskey={openWithPasskey} disabled={loading || signingIn} />}
 
             <LoginHeroArt />
 
