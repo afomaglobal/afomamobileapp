@@ -36,7 +36,7 @@ import { useClearCartOnSuccessfulCheckout } from '../../cart/hooks/useClearCartO
 import { useAppliedCoupon } from '../../cart/hooks/useAppliedCoupon';
 import { getCartSubtotalCad } from '../../cart/utils/cartPricing';
 import { calculateCartTotals } from '../../cart/utils/cartTotals';
-import { couponDiscountCad } from '../../cart/utils/couponDiscount';
+import { couponDiscountCad, couponDiscountLabel } from '../../cart/utils/couponDiscount';
 import {
   isCartShippingPending,
   resolveCartShippingCad,
@@ -45,7 +45,8 @@ import {
 import { resolveWebParityShippingTotal } from '../utils/buildCheckoutOrderPayload';
 import { CheckoutStepIndicator } from '../components/CheckoutStepIndicator';
 import { CheckoutProcessingLoader } from '../components/CheckoutProcessingLoader';
-import { PaymentEditCartLink } from '../components/PaymentEditCartLink';
+import { DeliverToRow } from '../components/DeliverToRow';
+import { PaymentOrderSummary } from '../components/PaymentOrderSummary';
 import { KorapayCheckoutWebView } from '../components/KorapayCheckoutWebView';
 import { OrderSuccessSheet } from '../components/OrderSuccessSheet';
 import { formatOrderDisplayId } from '../../orders/utils/orderDisplay';
@@ -86,8 +87,6 @@ import {
 } from '../utils/validateShippingAddress';
 import {
   buildCheckoutPaymentFooterButtonLabel,
-  buildCheckoutPaymentPickerHint,
-  buildCheckoutPaymentProceedHint,
   resolveSelectedPaymentMethodOption,
 } from '../utils/checkoutPaymentDisplay';
 
@@ -155,7 +154,8 @@ function PaymentScreenBody({ route }: Props) {
     isPrePaymentProcessing,
   } = checkoutPayment;
 
-  const [selectedPayment, setSelectedPayment] = useState<PaymentMethodId>('paypal');
+  /** What the buyer tapped. Until then, or when it isn't offered any more, `defaultPaymentMethod` counts. */
+  const [selectedPayment, setSelectedPayment] = useState<PaymentMethodId | null>(null);
   const [formNotice, setFormNotice] = useState<string | null>(null);
 
   const hasPayPalReturnParams = isPayPalReturnRouteParams(route.params);
@@ -216,17 +216,6 @@ function PaymentScreenBody({ route }: Props) {
   const showKorapay = usesKorapayCheckout(currency);
   /** PayPal can't charge in Naira — Nigerian (NGN) shoppers pay with Korapay only. */
   const hidePayPal = currency.toUpperCase() === 'NGN';
-
-  useEffect(() => {
-    if (showKorapay && selectedPayment === 'stripe') {
-      setSelectedPayment('korapay');
-      return;
-    }
-
-    if (!showKorapay && (selectedPayment === 'korapay' || selectedPayment === 'bank_transfer')) {
-      setSelectedPayment('stripe');
-    }
-  }, [selectedPayment, showKorapay]);
 
   const subtotalCad = useMemo(() => getCartSubtotalCad(cart, userInfo), [cart, userInfo]);
   const selectedShippingOptions = useMemo(() => resolveCartShippingOptions(cart), [cart]);
@@ -291,15 +280,6 @@ function PaymentScreenBody({ route }: Props) {
         });
       }
 
-      if (!hidePayPal) {
-        methods.push({
-          id: 'paypal',
-          label: 'PayPal',
-          subtitle: maskedPayerEmail ?? 'Pay with your PayPal account',
-          external: true,
-        });
-      }
-
       // Card payments need Stripe; without it the option is left out rather than shown broken.
       if (stripeEnabled) {
         methods.push({
@@ -329,6 +309,15 @@ function PaymentScreenBody({ route }: Props) {
           external: true,
         });
       }
+
+      if (!hidePayPal) {
+        methods.push({
+          id: 'paypal',
+          label: 'PayPal',
+          subtitle: maskedPayerEmail ?? 'Pay with your PayPal account',
+          external: true,
+        });
+      }
     }
 
     return methods;
@@ -353,24 +342,18 @@ function PaymentScreenBody({ route }: Props) {
       return 'applepay';
     }
 
+    const cardOption = paymentMethods.find((method) => method.id === 'stripe' || method.id === 'korapay');
+    if (cardOption && !cardOption.disabled) {
+      return cardOption.id;
+    }
+
     return hidePayPal ? 'korapay' : 'paypal';
   }, [hidePayPal, isAuthenticated, payAtVenueEligible, paymentMethods]);
-
-  useEffect(() => {
-    setSelectedPayment((current) => {
-      const currentOption = paymentMethods.find((method) => method.id === current);
-      if (currentOption && !currentOption.disabled) {
-        return current;
-      }
-
-      return defaultPaymentMethod;
-    });
-  }, [defaultPaymentMethod, paymentMethods]);
 
   const effectivePaymentMethod = useMemo((): PaymentMethodId => {
     const currentOption = paymentMethods.find((method) => method.id === selectedPayment);
     if (currentOption && !currentOption.disabled) {
-      return selectedPayment;
+      return currentOption.id;
     }
     return defaultPaymentMethod;
   }, [defaultPaymentMethod, paymentMethods, selectedPayment]);
@@ -378,16 +361,6 @@ function PaymentScreenBody({ route }: Props) {
   const selectedPaymentMethodOption = useMemo(
     () => resolveSelectedPaymentMethodOption(paymentMethods, effectivePaymentMethod),
     [effectivePaymentMethod, paymentMethods],
-  );
-
-  const paymentPickerIntroHint = useMemo(
-    () => buildCheckoutPaymentPickerHint(paymentMethods),
-    [paymentMethods],
-  );
-
-  const paymentPickerProceedHint = useMemo(
-    () => buildCheckoutPaymentProceedHint(selectedPaymentMethodOption),
-    [selectedPaymentMethodOption],
   );
 
   // Server-priced checkout: the server prices the cart in the buyer's currency; payments
@@ -710,15 +683,15 @@ function PaymentScreenBody({ route }: Props) {
         onScroll={onMarketplaceScroll}
         {...marketplaceScrollProps}
       >
-        <PaymentEditCartLink onPress={() => navigateToCartTab(navigation)} />
+        {requiresPhysicalShipping ? (
+          <DeliverToRow address={shippingAddress} isLoading={isLoadingAuthAddress} />
+        ) : null}
 
         {showPaymentMethodPicker && paymentMethods.length > 0 ? (
           <PaymentMethodPicker
             methods={paymentMethods}
             selectedMethod={effectivePaymentMethod}
             onSelectMethod={setSelectedPayment}
-            introHint={paymentPickerIntroHint}
-            proceedHint={paymentPickerProceedHint}
           />
         ) : showPaymentMethodPicker ? (
           <AppCard variant="flat">
@@ -765,6 +738,20 @@ function PaymentScreenBody({ route }: Props) {
             {formNotice}
           </AppText>
         ) : null}
+
+        <PaymentOrderSummary
+          entries={entries}
+          onEditCart={() => navigateToCartTab(navigation)}
+          currency={currency}
+          subTotal={totals.displaySubtotal}
+          discountAmount={totals.displayDiscount}
+          discountLabel={couponDiscountLabel(appliedCoupon)}
+          shippingAmount={totals.displayShipping}
+          serviceChargeAmount={totals.displayServiceCharge}
+          total={totals.displayTotal}
+          shippingPending={shippingPending}
+          ships={requiresPhysicalShipping}
+        />
       </ScrollView>
       )}
 

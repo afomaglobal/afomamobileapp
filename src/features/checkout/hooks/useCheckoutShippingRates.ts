@@ -28,6 +28,7 @@ import { isCartLineShippable } from '../utils/buildCheckoutOrderPayload';
 import {
   buildSelectedOptionsBySeller,
   getCachedShippingRates,
+  shippingRatesAreFresh,
   mergeShippingRateGroup,
   setCachedShippingRates,
 } from '../utils/shippingRatesCache';
@@ -71,11 +72,12 @@ function mapRateOptions(
   currency: string,
   pricedFor: string,
 ): CheckoutShippingOption[] {
+  const pricedAt = Date.now();
   return sortShippingOptionsByRate(
     (rateObj ?? [])
       .filter((option) => option?.service_id != null)
       .map((option) => {
-        const pricedOption = { ...applyShippingRateCurrency(option, currencyRate, currency), pricedFor };
+        const pricedOption = { ...applyShippingRateCurrency(option, currencyRate, currency), pricedFor, pricedAt };
 
         return {
           id: getShippingOptionId(sellerGroup.sellerId, pricedOption),
@@ -352,6 +354,7 @@ export function useCheckoutShippingRates(
     if (
       hydrated.groups.length === 0 ||
       !stillValid ||
+      !shippingRatesAreFresh(hydrated.groups) ||
       isCartShippingPending(currentCart, selectedFromCart, hydrated.groups)
     ) {
       return false;

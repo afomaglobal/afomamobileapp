@@ -11,7 +11,7 @@ import { Ionicons } from '@expo/vector-icons';
 
 import { QuantityStepper } from '../../../components/ecommerce/QuantityStepper';
 import { AppText } from '../../../components/ui/AppText';
-import { colors, radius, shadows, spacing } from '../../../design-system';
+import { colors, radius, spacing } from '../../../design-system';
 import { motion } from '../../../design-system/motion';
 import type { CartLineItem } from '../../../services/types/cart';
 import { getCartLineAttributes } from '../utils/cartUtils';
@@ -107,12 +107,7 @@ export function CartLineItemRow({
 
   const emphasisBackground = highlightProgress.interpolate({
     inputRange: [0, 1],
-    outputRange: [colors.surfaceWhite, colors.primarySoft],
-  });
-
-  const emphasisBorder = highlightProgress.interpolate({
-    inputRange: [0, 1],
-    outputRange: [colors.borderStrong, colors.primary],
+    outputRange: [colors.background, colors.primarySoft],
   });
 
   return (
@@ -122,7 +117,6 @@ export function CartLineItemRow({
         emphasized
           ? {
               backgroundColor: emphasisBackground,
-              borderColor: emphasisBorder,
             }
           : undefined,
       ]}
@@ -162,6 +156,10 @@ export function CartLineItemRow({
             {product ? getProductDisplayName(product) : 'Product'}
           </AppText>
         </View>
+
+        <AppText variant="bodyMedium" style={styles.price}>
+          {formatProductPrice(lineTotal, currency)}
+        </AppText>
 
         {attributes ? (
           <AppText variant="bodySmall" color="textMuted" numberOfLines={4} style={styles.attributes}>
@@ -229,10 +227,6 @@ export function CartLineItemRow({
             ) : null}
           </View>
         </View>
-
-        <AppText variant="bodyMedium" style={styles.price}>
-          {formatProductPrice(lineTotal, currency)}
-        </AppText>
       </View>
     </Animated.View>
   );
@@ -243,12 +237,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.md,
-    padding: spacing.md,
-    backgroundColor: colors.surface,
-    borderRadius: radius.large,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors.borderStrong,
-    ...shadows.card,
+    paddingVertical: spacing.lg,
+    borderRadius: radius.medium,
   },
   checkbox: {
     width: 20,
@@ -309,11 +299,8 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   price: {
-    alignSelf: 'flex-end',
     color: colors.textPrimary,
     fontWeight: '700',
-    textAlign: 'right',
-    flexShrink: 0,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -325,8 +312,9 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   stepper: {
-    borderWidth: 0,
-    backgroundColor: colors.primarySoft,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surfaceWhite,
     paddingHorizontal: spacing.xs,
     paddingVertical: 2,
     gap: spacing.xs,

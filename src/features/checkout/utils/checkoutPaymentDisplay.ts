@@ -17,28 +17,6 @@ export function resolveSelectedPaymentMethodOption(
   return methods.find((method) => !method.disabled);
 }
 
-export function buildCheckoutPaymentPickerHint(
-  methods: PaymentMethodPickerItem[],
-): string | undefined {
-  const selectable = countSelectablePaymentMethods(methods);
-  if (selectable === 0) {
-    return undefined;
-  }
-  if (selectable === 1) {
-    return 'Only one payment option applies to this order. Confirm it below before you continue.';
-  }
-  return 'Choose how you want to pay. You will confirm the total with the option selected below.';
-}
-
-export function buildCheckoutPaymentProceedHint(
-  selected?: PaymentMethodPickerItem,
-): string | undefined {
-  if (!selected) {
-    return undefined;
-  }
-  return `You will proceed with ${selected.label}.`;
-}
-
 export function buildCheckoutPaymentFooterButtonLabel(options: {
   selected?: PaymentMethodPickerItem;
   currency: string;
@@ -62,7 +40,7 @@ export function buildCheckoutPaymentFooterButtonLabel(options: {
   }
 
   if (payAtVenueBooking) {
-    return 'Confirm booking';
+    return 'Confirm Booking';
   }
 
   const totalReady = total != null && !shippingPending;
@@ -71,5 +49,5 @@ export function buildCheckoutPaymentFooterButtonLabel(options: {
     return `Pay ${formatProductPrice(total, currency)}`;
   }
 
-  return 'Pay now';
+  return 'Pay Now';
 }

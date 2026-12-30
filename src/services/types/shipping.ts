@@ -46,6 +46,8 @@ export interface ShippingRateOption {
   quoteToken?: string;
   /** App only: the address this price is for (shippingAddressKey). */
   pricedFor?: string;
+  /** App only: when we got this price (Date.now()). */
+  pricedAt?: number;
 }
 
 export interface SellerDeliveryError {

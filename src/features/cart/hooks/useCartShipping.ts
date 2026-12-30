@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useFocusEffect } from '@react-navigation/native';
 
 import { usePricing } from '../../../app/providers/PricingProvider';
 import { saveGuestCart } from '../../../services/storage/cartStorage';
@@ -35,6 +36,7 @@ import {
   resolveCartShippingContext,
 } from '../utils/cartShippingIdentity';
 import { persistCart } from '../utils/cartUtils';
+import { shippingRatesAreFresh } from '../../checkout/utils/shippingRatesCache';
 import { buildShippingRatesRequestKey } from '../../checkout/utils/shippingRatesRequestKey';
 
 interface UseCartShippingParams {
@@ -162,6 +164,15 @@ export function useCartShipping({
     userInfo.currencyRate ?? 1,
     userInfo.currency ?? 'CAD',
   );
+
+  // The cart stays open behind other screens: back on it with prices older than 30 minutes, get new ones.
+  const refreshOldRates = useRef(() => {});
+  refreshOldRates.current = () => {
+    if (!isLoading && groups.length > 0 && !shippingRatesAreFresh(groups)) {
+      void retry();
+    }
+  };
+  useFocusEffect(useCallback(() => refreshOldRates.current(), []));
 
   const persistCartShipping = useCallback(
     async (nextCart: CartMap, displayShippingTotal: number) => {

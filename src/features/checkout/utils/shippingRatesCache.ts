@@ -9,6 +9,19 @@ interface CachedShippingRates {
   selectedOptionBySeller: Record<string, string>;
 }
 
+/** Delivery prices are kept this long, as on the website. The server refuses one older than 2 hours. */
+export const SHIPPING_RATES_MS = 30 * 60 * 1000;
+
+/** Every price was got less than 30 minutes ago. One without a time (an older app, the website) doesn't count. */
+export function shippingRatesAreFresh(groups: SellerShippingOptionsGroup[], now = Date.now()): boolean {
+  return groups.every((group) =>
+    group.options.every(({ option }) => {
+      const age = now - (option.pricedAt ?? 0);
+      return age >= 0 && age < SHIPPING_RATES_MS;
+    }),
+  );
+}
+
 const shippingRatesMemoryCache = new Map<string, CachedShippingRates>();
 
 export function getCachedShippingRates(requestKey: string): CachedShippingRates | null {
@@ -16,7 +29,8 @@ export function getCachedShippingRates(requestKey: string): CachedShippingRates 
     return null;
   }
 
-  return shippingRatesMemoryCache.get(requestKey) ?? null;
+  const cached = shippingRatesMemoryCache.get(requestKey);
+  return cached && shippingRatesAreFresh(cached.groups) ? cached : null;
 }
 
 export function setCachedShippingRates(

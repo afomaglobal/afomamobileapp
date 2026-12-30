@@ -52,7 +52,7 @@ export function PaymentMethodPickerFooter({
       ? continueLoadingLabel ?? 'One moment…'
       : total != null && !shippingPending
         ? `Pay ${formatProductPrice(total, currency)} now`
-        : 'Pay now');
+        : 'Pay Now');
 
   const showApplePayCheckoutButton =
     Platform.OS === 'ios' && selectedMethodId === 'applepay' && !continueLoading;

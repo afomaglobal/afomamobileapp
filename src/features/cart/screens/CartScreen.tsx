@@ -38,7 +38,8 @@ import { ShippingOptionsSheet } from '../components/ShippingOptionsSheet';
 import { CartLineItemRow } from '../components/CartLineItemRow';
 import { CartRecommendationsSection } from '../components/CartRecommendationsSection';
 import { CartScreenHeader } from '../components/CartScreenHeader';
-import { CartShippingDetailsCard } from '../components/CartShippingDetailsCard';
+import { CartShippingRows } from '../components/CartShippingRows';
+import { DeliverToRow } from '../../checkout/components/DeliverToRow';
 import { CartPhoneModal } from '../components/CartPhoneModal';
 import { CartOrderSummaryCard } from '../components/CartOrderSummaryCard';
 import { CartSummarySheet } from '../components/CartSummarySheet';
@@ -461,14 +462,21 @@ export function CartScreen({ route, navigation }: Props) {
             showRemove
           />
         )}
+        ListHeaderComponent={
+          selectedRequiresShipping ? (
+            <DeliverToRow
+              address={cartShipping.shippingAddress}
+              isLoading={cartShipping.isLoadingAuthAddress}
+              missing={cartShipping.shippingContext.needsDeliveryDetails}
+              guest={!isAuthenticated}
+              onChange={cartShipping.openDeliveryDetails}
+            />
+          ) : null
+        }
         ListFooterComponent={
           <View style={styles.footerContent}>
-            {selectedRequiresShipping ? (
-              <CartShippingDetailsCard
-                isAuthenticated={isAuthenticated}
-                isLoadingAuthAddress={cartShipping.isLoadingAuthAddress}
-                needsDeliveryDetails={cartShipping.shippingContext.needsDeliveryDetails}
-                canFetchRates={cartShipping.shippingContext.canFetchRates}
+            {selectedRequiresShipping && !cartShipping.shippingContext.needsDeliveryDetails ? (
+              <CartShippingRows
                 isLoading={cartShipping.isLoading}
                 isRefreshingRates={cartShipping.isRefreshingRates}
                 error={cartShipping.error}
@@ -476,7 +484,6 @@ export function CartScreen({ route, navigation }: Props) {
                 groups={cartShipping.groups}
                 selectedOptions={cartShipping.selectedOptions}
                 currency={currency}
-                onOpenDeliveryDetails={cartShipping.openDeliveryDetails}
                 onOpenShippingOptions={cartShipping.openShippingOptions}
                 onRetry={() => void cartShipping.retry()}
               />
@@ -488,6 +495,7 @@ export function CartScreen({ route, navigation }: Props) {
               subTotal={displaySubTotal}
               discountAmount={totals.displayDiscount}
               discountLabel={couponDiscountLabel(appliedCoupon)}
+              ships={selectedRequiresShipping}
               shippingAmount={totals.displayShipping}
               serviceChargeAmount={totals.displayServiceCharge}
               total={totals.displayTotal}
@@ -623,11 +631,11 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.xl,
   },
   itemSpacer: {
-    height: spacing.md,
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: colors.borderStrong,
   },
   footerContent: {
     gap: spacing.lg,
-    paddingTop: spacing.lg,
     paddingBottom: spacing.sm,
   },
   centeredState: {

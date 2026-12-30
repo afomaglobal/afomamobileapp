@@ -27,6 +27,7 @@ export function CartPromoCodeSection({
 }: CartPromoCodeSectionProps) {
   const { focused, focusProps } = useFieldFocus();
   const [promoCode, setPromoCode] = useState(appliedCode ?? '');
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     setPromoCode(appliedCode ?? '');
@@ -41,6 +42,21 @@ export function CartPromoCodeSection({
       void onRemove();
     }
   };
+
+  if (!open && !appliedCode && !error && !message) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: false }}
+        onPress={() => setOpen(true)}
+        style={({ pressed }) => [styles.openButton, pressed && styles.pressed]}
+      >
+        <AppText variant="bodyMedium" color="textLink">
+          Have a discount code?
+        </AppText>
+      </Pressable>
+    );
+  }
 
   return (
     <View style={styles.section}>
@@ -116,6 +132,11 @@ const styles = StyleSheet.create({
   section: {
     gap: spacing.sm,
     paddingVertical: spacing.sm,
+  },
+  openButton: {
+    alignSelf: 'center',
+    justifyContent: 'center',
+    minHeight: layout.minTouchTarget,
   },
   inputRow: {
     flexDirection: 'row',

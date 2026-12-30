@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
 import { AppText } from '../../../components/ui/AppText';
-import { colors, radius, shadows, spacing } from '../../../design-system';
+import { colors, radius, spacing } from '../../../design-system';
 import { ApplePayMark } from './ApplePayMark';
 import { PayPalMark } from './PayPalMark';
 import type { PaymentMethodId } from './PaymentMethodOption';
@@ -22,8 +22,6 @@ interface PaymentMethodPickerProps {
   methods: PaymentMethodPickerItem[];
   selectedMethod: PaymentMethodId;
   onSelectMethod: (id: PaymentMethodId) => void;
-  introHint?: string;
-  proceedHint?: string;
 }
 
 function PaymentMethodLeadingIcon({ method }: { method: PaymentMethodPickerItem }) {
@@ -131,21 +129,12 @@ export function PaymentMethodPicker({
   methods,
   selectedMethod,
   onSelectMethod,
-  introHint,
-  proceedHint,
 }: PaymentMethodPickerProps) {
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
-        <AppText variant="bodyMedium" style={styles.title}>
-          How would you like to pay?
-        </AppText>
-        {introHint ? (
-          <AppText variant="bodySmall" color="textSecondary">
-            {introHint}
-          </AppText>
-        ) : null}
-      </View>
+      <AppText variant="h3" accessibilityRole="header">
+        Payment Method
+      </AppText>
 
       <View style={styles.methodList}>
         {methods.map((method) => (
@@ -157,14 +146,6 @@ export function PaymentMethodPicker({
           />
         ))}
       </View>
-
-      {proceedHint ? (
-        <View style={styles.proceedHint}>
-          <AppText variant="bodySmall" color="textSecondary">
-            {proceedHint}
-          </AppText>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -173,26 +154,14 @@ const styles = StyleSheet.create({
   container: {
     gap: spacing.md,
   },
-  header: {
-    gap: spacing.xs,
-  },
-  title: {
-    color: colors.textPrimary,
-    fontWeight: '700',
-  },
-  proceedHint: {
-    paddingTop: spacing.xs,
-  },
   methodList: {
     gap: spacing.sm,
   },
   methodCard: {
-    backgroundColor: colors.surface,
     borderRadius: radius.large,
     borderWidth: 1.5,
     borderColor: colors.borderStrong,
     padding: spacing.md,
-    ...shadows.card,
   },
   methodCardSelected: {
     borderColor: colors.primary,

@@ -18,6 +18,8 @@ export interface CartOrderSummaryProps {
   shippingPending?: boolean;
   /** Carrier rates are being fetched for the current cart. */
   shippingCalculating?: boolean;
+  /** False for downloads and bookings: no shipping line. */
+  ships?: boolean;
 }
 
 function SummaryRow({
@@ -33,18 +35,7 @@ function SummaryRow({
 }) {
   const variant = emphasized ? 'h3' : 'bodyMedium';
   const textStyle = valueColor ? { color: valueColor } : emphasized ? styles.totalValue : styles.value;
-  // "NGN 5,000.00" or "-NGN 500.00": code on the left, figure on the right, in line down the rows.
-  const money = typeof value === 'string' ? /^(-?)([A-Z]{3}) (.+)$/.exec(value) : null;
-  const valueContent = money ? (
-    <View style={styles.money}>
-      <AppText variant={variant} style={textStyle}>
-        {money[2]}
-      </AppText>
-      <AppText variant={variant} style={textStyle}>
-        {`${money[1]}${money[3]}`}
-      </AppText>
-    </View>
-  ) : typeof value === 'string' ? (
+  const valueContent = typeof value === 'string' ? (
     <AppText variant={variant} style={textStyle}>
       {value}
     </AppText>
@@ -55,7 +46,7 @@ function SummaryRow({
   return (
     <View style={styles.row}>
       <AppText
-        variant={emphasized ? 'bodyMedium' : 'body'}
+        variant={emphasized ? 'h3' : 'body'}
         color={emphasized ? 'textPrimary' : 'textSecondary'}
         style={styles.label}
       >
@@ -89,11 +80,9 @@ export function CartOrderSummary({
   total = null,
   shippingPending = false,
   shippingCalculating = false,
+  ships = true,
 }: CartOrderSummaryProps) {
-  const subtotalLabel =
-    typeof itemCount === 'number'
-      ? `Subtotal (${itemCount} ${itemCount === 1 ? 'item' : 'items'})`
-      : 'Subtotal';
+  const subtotalLabel = typeof itemCount === 'number' ? `Items (${itemCount})` : 'Items';
 
   const calculatingValue = (
     <AppText variant="bodyMedium" color="textMuted" style={styles.calculating}>
@@ -113,12 +102,9 @@ export function CartOrderSummary({
           valueColor={colors.success}
         />
       ) : null}
+      {ships ? <SummaryRow label="Shipping" value={pendingValue(shippingAmount)} /> : null}
       <SummaryRow
-        label="Shipping"
-        value={pendingValue(shippingAmount)}
-      />
-      <SummaryRow
-        label="Estimated tax & fees"
+        label="Service charge"
         value={pendingValue(serviceChargeAmount)}
       />
       <View style={styles.divider} />
@@ -144,12 +130,6 @@ const styles = StyleSheet.create({
   },
   label: {
     flexShrink: 1,
-  },
-  money: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    minWidth: 140,
   },
   value: {
     color: colors.textPrimary,
