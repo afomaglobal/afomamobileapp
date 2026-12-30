@@ -5,6 +5,7 @@ import { getAccessToken, getAccessTokenSync } from '../storage/secureStorage';
 import { apiClient, getSessionAccessTokenSync, resolveRequestAccessToken } from './client';
 import { ApiError, toApiError } from './errors';
 import { isPublicApiRequest } from './publicCatalogPaths';
+import { rateLimitRetryDelayMs } from './rateLimitRetry';
 import { resolveRequestPath } from './resolveRequestPath';
 
 const GATEWAY_RETRY_STATUSES = new Set([502, 503, 504]);
@@ -63,6 +64,12 @@ export async function apiRequest<T>(
     } catch (error) {
       lastError = error;
       const apiError = toApiError(error, fallbackMessage);
+      // "Too many tries" on a page load: wait the few seconds the server asks for and load again.
+      const rateLimitWait = attempt + 1 < maxAttempts ? rateLimitRetryDelayMs(error, requestConfig.method) : null;
+      if (rateLimitWait != null) {
+        await sleep(rateLimitWait);
+        continue;
+      }
       const shouldRetry =
         attempt + 1 < maxAttempts &&
         apiError.statusCode != null &&
