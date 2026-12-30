@@ -303,7 +303,7 @@ function PaymentScreenBody({ route }: Props) {
         methods.push({
           id: 'bank_transfer',
           label: 'Bank Transfer',
-          subtitle: 'Pay straight from your bank account',
+          subtitle: 'Pay from your bank account',
           disabled: !korapayEnabled,
           icon: 'business-outline',
           external: true,

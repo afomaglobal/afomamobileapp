@@ -38,15 +38,16 @@ export function CartOrderSummaryCard({
         shippingPending={shippingPending}
         shippingCalculating={shippingCalculating}
         {...summaryProps}
-      />
-
-      <CartPromoCodeSection
-        onApply={onApplyPromo}
-        onRemove={onRemovePromo}
-        isApplying={isApplyingCoupon}
-        appliedCode={appliedCode}
-        error={couponError}
-        message={couponMessage}
+        beforeTotal={
+          <CartPromoCodeSection
+            onApply={onApplyPromo}
+            onRemove={onRemovePromo}
+            isApplying={isApplyingCoupon}
+            appliedCode={appliedCode}
+            error={couponError}
+            message={couponMessage}
+          />
+        }
       />
     </CheckoutSurfaceCard>
   );

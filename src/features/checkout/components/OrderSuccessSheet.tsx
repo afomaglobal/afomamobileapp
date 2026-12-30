@@ -40,7 +40,11 @@ export function OrderSuccessSheet({
         <OrderSuccessHeroArt />
 
         <AppText variant="h2" style={styles.title}>
-          Order Successfully
+          Thank You!
+        </AppText>
+
+        <AppText variant="bodyMedium" style={styles.message}>
+          For supporting a small business owner.
         </AppText>
 
         <AppText variant="body" color="textSecondary" style={styles.message}>
@@ -60,7 +64,7 @@ export function OrderSuccessSheet({
                 : "We've emailed your order confirmation. We'll email you tracking details as soon as your order ships."}
             </AppText>
             <AppButton
-              label="Continue shopping"
+              label="Continue Shopping"
               fullWidth
               size="lg"
               shape="pill"
@@ -81,7 +85,7 @@ export function OrderSuccessSheet({
 
         {onContinueShopping && !guest ? (
           <AppButton
-            label="Continue shopping"
+            label="Continue Shopping"
             variant="ghost"
             fullWidth
             onPress={onContinueShopping}

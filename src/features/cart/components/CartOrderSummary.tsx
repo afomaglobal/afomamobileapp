@@ -20,6 +20,14 @@ export interface CartOrderSummaryProps {
   shippingCalculating?: boolean;
   /** False for downloads and bookings: no shipping line. */
   ships?: boolean;
+  /** Shown between the amounts and the total, e.g. the discount code. */
+  beforeTotal?: ReactNode;
+}
+
+/** "NGN 1,763" as currency and figure: rows share a width, so both line up like table columns. */
+function splitAmount(value: string): [string, string] | null {
+  const parts = /^(-?)([A-Z]{3})\s+(.+)$/.exec(value);
+  return parts ? [parts[2]!, `${parts[1]}${parts[3]}`] : null;
 }
 
 function SummaryRow({
@@ -35,7 +43,16 @@ function SummaryRow({
 }) {
   const variant = emphasized ? 'h3' : 'bodyMedium';
   const textStyle = valueColor ? { color: valueColor } : emphasized ? styles.totalValue : styles.value;
-  const valueContent = typeof value === 'string' ? (
+  const amount = typeof value === 'string' ? splitAmount(value) : null;
+  const valueContent = amount ? (
+    <View style={styles.amount} accessible accessibilityLabel={value as string}>
+      {amount.map((part) => (
+        <AppText key={part} variant={variant} style={[textStyle, styles.figures]}>
+          {part}
+        </AppText>
+      ))}
+    </View>
+  ) : typeof value === 'string' ? (
     <AppText variant={variant} style={textStyle}>
       {value}
     </AppText>
@@ -81,6 +98,7 @@ export function CartOrderSummary({
   shippingPending = false,
   shippingCalculating = false,
   ships = true,
+  beforeTotal,
 }: CartOrderSummaryProps) {
   const subtotalLabel = typeof itemCount === 'number' ? `Items (${itemCount})` : 'Items';
 
@@ -107,6 +125,7 @@ export function CartOrderSummary({
         label="Service charge"
         value={pendingValue(serviceChargeAmount)}
       />
+      {beforeTotal}
       <View style={styles.divider} />
       <SummaryRow
         label="Total"
@@ -134,6 +153,15 @@ const styles = StyleSheet.create({
   value: {
     color: colors.textPrimary,
     fontWeight: '600',
+  },
+  amount: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    minWidth: 168,
+  },
+  figures: {
+    fontVariant: ['tabular-nums'],
   },
   totalValue: {
     color: colors.textPrimary,

@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText } from '../../../components/ui/AppText';
-import { ChevronForwardIcon } from '../../../components/ui/ChevronForwardIcon';
 import { colors, fieldFocus, layout, radius, spacing } from '../../../design-system';
 import { COUPON_CODE_MAX_LEN } from '../../../utils/couponCodeRules';
 import { TextInput } from '../../../components/ui/nativeText';
@@ -27,14 +26,13 @@ export function CartPromoCodeSection({
 }: CartPromoCodeSectionProps) {
   const { focused, focusProps } = useFieldFocus();
   const [promoCode, setPromoCode] = useState(appliedCode ?? '');
-  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     setPromoCode(appliedCode ?? '');
   }, [appliedCode]);
 
   const handleApply = () => {
-    void onApply(promoCode);
+    if (promoCode.trim()) void onApply(promoCode);
   };
 
   const handleRemove = () => {
@@ -43,37 +41,18 @@ export function CartPromoCodeSection({
     }
   };
 
-  if (!open && !appliedCode && !error && !message) {
-    return (
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: false }}
-        onPress={() => setOpen(true)}
-        style={({ pressed }) => [styles.openButton, pressed && styles.pressed]}
-      >
-        <AppText variant="bodyMedium" color="textLink">
-          Have a discount code?
-        </AppText>
-      </Pressable>
-    );
-  }
+  const canApply = !isApplying && !appliedCode && Boolean(promoCode.trim());
 
   return (
     <View style={styles.section}>
-      <Pressable
-        style={styles.inputRow}
-        onPress={() => {
-          if (!appliedCode && !isApplying) {
-            handleApply();
-          }
-        }}
-        disabled={isApplying || Boolean(appliedCode) || !promoCode.trim()}
-      >
+      <AppText variant="bodyMedium">Discount Code</AppText>
+      <View style={styles.inputRow}>
         <View style={[styles.inputWrap, focused && styles.inputWrapFocused]}>
           <TextInput
             value={promoCode}
             onChangeText={setPromoCode}
-            placeholder="Enter your promo code"
+            placeholder="Enter code"
+            accessibilityLabel="Discount code"
             placeholderTextColor={colors.textSubtle}
             autoCapitalize="characters"
             autoCorrect={false}
@@ -85,24 +64,32 @@ export function CartPromoCodeSection({
             onSubmitEditing={handleApply}
           />
         </View>
-        <View style={styles.applyButton}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !canApply }}
+          disabled={!canApply}
+          onPress={handleApply}
+          style={({ pressed }) => [styles.applyButton, !canApply && styles.applyDisabled, pressed && styles.pressed]}
+        >
           {isApplying ? (
             <ActivityIndicator size="small" color={colors.primary} />
           ) : (
-            <ChevronForwardIcon color={colors.primary} size={24} />
+            <AppText variant="bodyMedium" color="textLink" style={styles.applyText}>
+              Apply
+            </AppText>
           )}
-        </View>
-      </Pressable>
+        </Pressable>
+      </View>
 
       {appliedCode ? (
         <View style={styles.appliedRow}>
           <AppText variant="bodySmall" color="success" style={styles.appliedText}>
-            Promo code applied: {appliedCode}
+            Discount code applied: {appliedCode}
           </AppText>
           {onRemove ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Remove promo code"
+              accessibilityLabel="Remove discount code"
               onPress={handleRemove}
               disabled={isApplying}
               style={({ pressed }) => [styles.removeButton, pressed && styles.pressed]}
@@ -133,11 +120,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     paddingVertical: spacing.sm,
   },
-  openButton: {
-    alignSelf: 'center',
-    justifyContent: 'center',
-    minHeight: layout.minTouchTarget,
-  },
   inputRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -148,7 +130,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     minHeight: layout.minTouchTarget,
-    borderRadius: radius.pill,
+    borderRadius: radius.medium,
     backgroundColor: colors.inputBackground,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.borderStrong,
@@ -162,10 +144,19 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
   },
   applyButton: {
-    minWidth: layout.minTouchTarget,
     minHeight: layout.minTouchTarget,
+    paddingHorizontal: spacing.lg,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: radius.medium,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  applyDisabled: {
+    opacity: 0.5,
+  },
+  applyText: {
+    fontWeight: '600',
   },
   appliedRow: {
     flexDirection: 'row',
