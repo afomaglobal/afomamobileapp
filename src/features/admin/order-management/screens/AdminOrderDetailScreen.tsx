@@ -9,9 +9,10 @@ import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { ManageOrder } from '../../../orders/components/ManageOrder';
 import { OrderButton, OrderPage } from '../../../orders/components/OrderCards';
 import { cancelRule } from '../../../orders/utils/orderProgress';
-import { cancelAdminOrderShipment } from '../api/adminOrderManagementApi';
+import { cancelAdminOrderShipment, deleteAdminOrder } from '../api/adminOrderManagementApi';
 import { AdminShipmentProblem } from '../components/AdminShipmentProblem';
 import { useAdminOrderDetail } from '../hooks/useAdminOrderDetail';
+import { setAdminOrderSessionPatch } from '../state/adminOrderSessionPatch';
 
 type Props = NativeStackScreenProps<AdminStackParamList, 'AdminOrderDetail'>;
 
@@ -23,6 +24,7 @@ export function AdminOrderDetailScreen({ route, navigation }: Props) {
     initialOrder,
   );
   const [cancelling, setCancelling] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const cancel = async () => {
     setCancelling(true);
@@ -33,6 +35,19 @@ export function AdminOrderDetailScreen({ route, navigation }: Props) {
       Alert.alert('Order Not Cancelled', getErrorMessage(problem, "We couldn't cancel this order. Please try again."));
     } finally {
       setCancelling(false);
+    }
+  };
+
+  const remove = async () => {
+    setDeleting(true);
+    try {
+      await deleteAdminOrder(orderId);
+      setAdminOrderSessionPatch(orderId, {}); // the list reads itself again
+      if (navigation.canGoBack()) navigation.goBack();
+      else navigation.replace('AdminOrderManagement');
+    } catch (problem) {
+      setDeleting(false);
+      Alert.alert('Order Not Deleted', getErrorMessage(problem, "We couldn't delete this order. Please try again."));
     }
   };
 
@@ -68,6 +83,22 @@ export function AdminOrderDetailScreen({ route, navigation }: Props) {
               }
             />
           ) : null}
+          <OrderButton
+            label="Delete Order"
+            kind="danger"
+            loading={deleting}
+            disabled={cancelling}
+            onPress={() =>
+              Alert.alert(
+                'Delete Order',
+                "This deletes the order for good, also for the buyer and the seller, with its commission, seller and affiliate pay, and bookings. Nobody is paid for it anymore, and the buyer is not refunded automatically. This can't be undone.",
+                [
+                  { text: 'Keep Order', style: 'cancel' },
+                  { text: 'Yes, Delete', style: 'destructive', onPress: () => void remove() },
+                ],
+              )
+            }
+          />
         </>
       ) : null}
     </OrderPage>

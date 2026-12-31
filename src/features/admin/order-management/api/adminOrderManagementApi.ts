@@ -60,6 +60,11 @@ export async function getAdminOrderById(orderId: string): Promise<AdminOrderDeta
   );
 }
 
+/** DELETE /orders/{orderId} - for good, with its commissions and bookings. The server says why it can't. */
+export async function deleteAdminOrder(orderId: string): Promise<void> {
+  await apiDelete<void>(`/orders/${encodeURIComponent(orderId)}`, undefined, 'Failed to delete order');
+}
+
 /** DELETE /shipping/cancel-shipment/{orderId} */
 export async function cancelAdminOrderShipment(orderId: string): Promise<void> {
   await apiDelete<void>(
