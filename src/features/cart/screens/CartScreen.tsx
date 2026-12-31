@@ -34,7 +34,6 @@ import type { MainTabParamList, RootStackParamList, ShoppingStackParamList } fro
 import { CheckoutStepIndicator } from '../../checkout/components/CheckoutStepIndicator';
 import { CartGuestAddressModal } from '../components/CartGuestAddressModal';
 import { DeliveryAddressSheet } from '../../checkout/components/DeliveryAddressSheet';
-import { ShippingOptionsSheet } from '../components/ShippingOptionsSheet';
 import { CartLineItemRow } from '../components/CartLineItemRow';
 import { CartRecommendationsSection } from '../components/CartRecommendationsSection';
 import { CartScreenHeader } from '../components/CartScreenHeader';
@@ -484,7 +483,7 @@ export function CartScreen({ route, navigation }: Props) {
                 groups={cartShipping.groups}
                 selectedOptions={cartShipping.selectedOptions}
                 currency={currency}
-                onOpenShippingOptions={cartShipping.openShippingOptions}
+                onChoose={cartShipping.chooseShipping}
                 onRetry={() => void cartShipping.retry()}
               />
             ) : null}
@@ -566,18 +565,6 @@ export function CartScreen({ route, navigation }: Props) {
           }}
         />
       ) : null}
-
-      <ShippingOptionsSheet
-        visible={cartShipping.shippingOptionsSheetVisible}
-        groups={cartShipping.groups}
-        selectedOptionBySeller={cartShipping.selectedOptionBySeller}
-        hasMultipleSellers={cartShipping.hasMultipleSellers}
-        isLoading={cartShipping.isLoading}
-        error={cartShipping.error}
-        onClose={() => cartShipping.setShippingOptionsSheetVisible(false)}
-        onRetry={() => void cartShipping.retry()}
-        onConfirm={cartShipping.confirmShippingOptions}
-      />
 
       <CartGuestAddressModal
         visible={cartShipping.addressModalVisible}

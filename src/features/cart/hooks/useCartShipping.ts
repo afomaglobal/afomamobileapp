@@ -77,7 +77,6 @@ export function useCartShipping({
   const setShippingAddress = authUserId ? authShipping.setShippingAddress : setGuestShippingAddress;
   const [addressModalVisible, setAddressModalVisible] = useState(false);
   const [deliveryAddressSheetVisible, setDeliveryAddressSheetVisible] = useState(false);
-  const [shippingOptionsSheetVisible, setShippingOptionsSheetVisible] = useState(false);
   const [isSavingAddress, setIsSavingAddress] = useState(false);
   const [addressError, setAddressError] = useState<string | null>(null);
   const lastAppliedSignature = useRef('');
@@ -338,21 +337,10 @@ export function useCartShipping({
     setAddressModalVisible(true);
   }, [user?.accessToken]);
 
-  const openShippingOptions = useCallback(() => {
-    if (!shippingContext.canFetchRates || isLoading || groups.length === 0) {
-      return;
-    }
-
-    setShippingOptionsSheetVisible(true);
-  }, [groups.length, isLoading, shippingContext.canFetchRates]);
-
-  const confirmShippingOptions = useCallback(
-    (selections: Record<string, string>) => {
-      Object.entries(selections).forEach(([sellerId, optionId]) => {
-        selectOption(sellerId, optionId);
-      });
+  const chooseShipping = useCallback(
+    (sellerId: string, optionId: string) => {
+      selectOption(sellerId, optionId);
       lastAppliedSignature.current = '';
-      setShippingOptionsSheetVisible(false);
     },
     [selectOption],
   );
@@ -427,11 +415,8 @@ export function useCartShipping({
     setAddressModalVisible,
     deliveryAddressSheetVisible,
     setDeliveryAddressSheetVisible,
-    shippingOptionsSheetVisible,
-    setShippingOptionsSheetVisible,
     openDeliveryDetails,
-    openShippingOptions,
-    confirmShippingOptions,
+    chooseShipping,
     selectSavedAddress,
     submitDeliveryDetails,
     applyPhone,
