@@ -644,7 +644,7 @@ export function ServiceDetailScreen({ navigation, route }: Props) {
 
       url: shareUrl,
 
-      isAffiliate: user?.userRole === 'affiliate',
+      role: user?.userRole,
 
     });
 

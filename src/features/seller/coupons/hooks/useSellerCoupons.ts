@@ -3,7 +3,7 @@ import type { NavigationProp, ParamListBase } from '@react-navigation/native';
 import { Alert } from 'react-native';
 
 import { getErrorMessage } from '../../../../services/api/errors';
-import type { CouponListQuery } from '../../../coupons/couponList';
+import { couponState, type CouponListQuery } from '../../../coupons/couponList';
 import { useCouponList } from '../../../coupons/useCouponList';
 import type { AdminProductCardActionId } from '../../../admin/product-management/components/AdminProductCardActionsMenu';
 import type { SellerStackParamList } from '../../../../app/navigation/sellerTypes';
@@ -30,7 +30,13 @@ export function useSellerCouponCardActions(
 ) {
   const [menuCoupon, setMenuCoupon] = useState<SellerCoupon | null>(null);
 
-  const menuActions = useMemo(() => buildSellerCouponCardActions(), []);
+  /** The coupon they are making a link for. */
+  const [sharing, setSharing] = useState<SellerCoupon | null>(null);
+
+  const menuActions = useMemo(
+    () => buildSellerCouponCardActions(Boolean(menuCoupon) && couponState(menuCoupon!) === 'active'),
+    [menuCoupon],
+  );
 
   const openMenu = useCallback((coupon: SellerCoupon) => {
     setMenuCoupon(coupon);
@@ -100,6 +106,10 @@ export function useSellerCouponCardActions(
       }
 
       switch (actionId) {
+        case 'share':
+          // iOS opens the sheet only after the menu is gone.
+          setTimeout(() => setSharing(coupon), 350);
+          break;
         case 'view':
           handleView(coupon);
           break;
@@ -124,6 +134,8 @@ export function useSellerCouponCardActions(
     closeMenu,
     handleView,
     handleMenuAction,
+    sharing,
+    stopSharing: () => setSharing(null),
   };
 }
 

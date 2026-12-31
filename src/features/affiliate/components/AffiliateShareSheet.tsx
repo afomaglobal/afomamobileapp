@@ -9,11 +9,13 @@ import { colors, layout, radius, spacing } from '../../../design-system';
 import { getErrorMessage } from '../../../services/api/errors';
 import { couponDiscountText } from '../../coupons/couponList';
 import { copyProductLink, shareProductLink } from '../../products/utils/shareProduct';
+import { getShopLinkCoupons } from '../../seller/coupons/api/sellerCouponsApi';
 import { fetchShortLink, withCoupon, type ShortLink } from '../api/affiliateApi';
-import { offerText } from '../utils/affiliateLink';
+import { offerText, shopCouponUrl } from '../utils/affiliateLink';
 import { onAffiliateShare, type AffiliateShare } from '../utils/affiliateShare';
 
-function Discount({ label, note, chosen, onPress }: { label: string; note?: string; chosen: boolean; onPress: () => void }) {
+/** One of several to choose from. */
+export function ShareChoice({ label, note, chosen, onPress }: { label: string; note?: string; chosen: boolean; onPress: () => void }) {
   return (
     <Pressable
       accessibilityRole="radio"
@@ -34,7 +36,10 @@ function Discount({ label, note, chosen, onPress }: { label: string; note?: stri
   );
 }
 
-/** A signed-in affiliate shares a product or shop: their short link, with one of their discounts if they like. */
+/**
+ * A signed-in affiliate shares a product or shop: their short link, with one of their discounts if they like.
+ * A seller shares the page itself, and can add a coupon when it is their own.
+ */
 export function AffiliateShareSheet() {
   const [share, setShare] = useState<AffiliateShare | null>(null);
   /** undefined: being made; null: this page or person has no short link, so the address is shared. */
@@ -54,7 +59,11 @@ export function AffiliateShareSheet() {
     setProblem(null);
     setCoupon('');
     setCopied('');
-    fetchShortLink(share.url).then(
+    // Without their coupons a seller can still share the page.
+    const making: Promise<ShortLink | null> = share.isSeller
+      ? getShopLinkCoupons(share.url).then((coupons) => ({ link: share.url, clicks: 0, coupons }), () => null)
+      : fetchShortLink(share.url);
+    making.then(
       (made) => current && setShort(made),
       // Never the plain address when the link failed: they would earn nothing and not know.
       (error) => current && setProblem(getErrorMessage(error)),
@@ -67,7 +76,7 @@ export function AffiliateShareSheet() {
   if (!share) return null;
   const coupons = short?.coupons ?? [];
   const offer = coupons.find((c) => c.code === coupon);
-  const link = short ? withCoupon(short.link, coupon) : share.url;
+  const link = share.isSeller && offer ? shopCouponUrl(share.url, coupon) : short ? withCoupon(short.link, coupon) : share.url;
   const title = offer ? `${share.title} (${couponDiscountText(offer)})` : share.title;
 
   return (
@@ -112,9 +121,9 @@ export function AffiliateShareSheet() {
           <AppText variant="bodySmall" color="textSecondary">
             Add a discount? Shoppers get it without typing a code.
           </AppText>
-          <Discount label="No discount" chosen={!offer} onPress={() => setCoupon('')} />
+          <ShareChoice label="No discount" chosen={!offer} onPress={() => setCoupon('')} />
           {coupons.map((c) => (
-            <Discount key={c.code} label={c.code} note={offerText(c)} chosen={c.code === coupon} onPress={() => setCoupon(c.code)} />
+            <ShareChoice key={c.code} label={c.code} note={offerText(c)} chosen={c.code === coupon} onPress={() => setCoupon(c.code)} />
           ))}
         </View>
       ) : null}

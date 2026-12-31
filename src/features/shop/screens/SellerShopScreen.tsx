@@ -126,7 +126,7 @@ export function SellerShopScreen({ route, navigation }: Props) {
     promptShopShare({
       title: getSellerStoreTitle(seller),
       url: shareUrl,
-      isAffiliate: user?.userRole === 'affiliate',
+      role: user?.userRole,
     });
   }, [seller, slug, user?.userRole]);
 

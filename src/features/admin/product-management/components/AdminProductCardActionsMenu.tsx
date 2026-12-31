@@ -14,6 +14,7 @@ export type AdminProductCardActionId =
   | 'surcharges'
   | 'preview'
   | 'duplicate'
+  | 'share'
   | 'changeApprovalStatus'
   | 'approvalPending'
   | 'approvalReview'

@@ -12,6 +12,7 @@ import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { resolveAuthUserId } from '../../../auth/utils/resolveAuthUserId';
 import { CouponListView } from '../../../coupons/CouponListView';
 import { useRequireSeller } from '../../hooks/useRequireSeller';
+import { ShareCouponSheet } from '../components/ShareCouponSheet';
 import { useSellerCouponCardActions, useSellerCouponList } from '../hooks/useSellerCoupons';
 import { navigateToSellerCouponForm } from '../navigation/sellerCouponsNavigation';
 
@@ -24,7 +25,7 @@ export function SellerCouponsScreen({ navigation, route }: Props) {
   const { user } = useAuth();
   const { isAuthorized } = useRequireSeller(RETURN_TO);
   const list = useSellerCouponList(isAuthorized ? resolveAuthUserId(user) : undefined);
-  const { menuCoupon, menuActions, menuTitle, openMenu, closeMenu, handleView, handleMenuAction } =
+  const { menuCoupon, menuActions, menuTitle, openMenu, closeMenu, handleView, handleMenuAction, sharing, stopSharing } =
     useSellerCouponCardActions(navigation, list.deleteCoupon);
   const [notice, setNotice] = useState<string | null>(route.params?.notice ?? null);
 
@@ -58,6 +59,7 @@ export function SellerCouponsScreen({ navigation, route }: Props) {
         onClose={closeMenu}
         onSelect={handleMenuAction}
       />
+      {sharing ? <ShareCouponSheet coupon={sharing} onClose={stopSharing} /> : null}
     </>
   );
 }

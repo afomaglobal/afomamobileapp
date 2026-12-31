@@ -5,18 +5,22 @@ import { colors, spacing } from '../../../../../design-system';
 
 export interface SellerCouponDetailOperationsCardProps {
   isDeleting: boolean;
+  /** Missing when the coupon doesn't work any more. */
+  onSharePress?: () => void;
   onEditPress: () => void;
   onDeletePress: () => void;
 }
 
 export function SellerCouponDetailOperationsCard({
   isDeleting,
+  onSharePress,
   onEditPress,
   onDeletePress,
 }: SellerCouponDetailOperationsCardProps) {
   return (
     <View style={styles.actions}>
-      <AppButton label="Edit" variant="primary" onPress={onEditPress} disabled={isDeleting} fullWidth />
+      {onSharePress ? <AppButton label="Share Link" onPress={onSharePress} disabled={isDeleting} fullWidth /> : null}
+      <AppButton label="Edit" variant={onSharePress ? 'outline' : 'primary'} onPress={onEditPress} disabled={isDeleting} fullWidth />
       <AppButton
         label={isDeleting ? 'Deleting…' : 'Delete'}
         variant="outline"

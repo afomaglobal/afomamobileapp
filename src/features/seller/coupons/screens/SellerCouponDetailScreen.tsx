@@ -17,8 +17,10 @@ import {
 } from '../../../admin/product-management/components/AdminProductCardActionsMenu';
 import type { SellerStackParamList } from '../../../../app/navigation/sellerTypes';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
+import { couponState } from '../../../coupons/couponList';
 import { useRequireSeller } from '../../hooks/useRequireSeller';
 import { deleteSellerCoupon } from '../api/sellerCouponsApi';
+import { ShareCouponSheet } from '../components/ShareCouponSheet';
 import { SellerCouponDetailOperationsCard } from '../components/detail/SellerCouponDetailOperationsCard';
 import { useSellerCouponDetail } from '../hooks/useSellerCoupons';
 import { navigateToSellerCouponForm } from '../navigation/sellerCouponsNavigation';
@@ -45,7 +47,9 @@ export function SellerCouponDetailScreen({ navigation, route }: Props) {
 
   const displayCoupon = (coupon ?? initialCoupon) as AdminCouponListItem | undefined;
 
-  const menuActions = useMemo(() => buildSellerCouponDetailMenuActions(), []);
+  const canShare = Boolean(displayCoupon) && couponState(displayCoupon!) === 'active';
+  const [isSharing, setIsSharing] = useState(false);
+  const menuActions = useMemo(() => buildSellerCouponDetailMenuActions(canShare), [canShare]);
 
   const handleEdit = useCallback(() => {
     if (!couponId) {
@@ -102,6 +106,10 @@ export function SellerCouponDetailScreen({ navigation, route }: Props) {
       setMenuVisible(false);
 
       switch (actionId) {
+        case 'share':
+          // iOS opens the sheet only after the menu is gone.
+          setTimeout(() => setIsSharing(true), 350);
+          break;
         case 'edit':
           handleEdit();
           break;
@@ -183,6 +191,7 @@ export function SellerCouponDetailScreen({ navigation, route }: Props) {
         <AdminCouponDetailInfoCard coupon={displayCoupon} />
         <SellerCouponDetailOperationsCard
           isDeleting={isDeleting}
+          onSharePress={canShare ? () => setIsSharing(true) : undefined}
           onEditPress={handleEdit}
           onDeletePress={handleDeletePress}
         />
@@ -198,6 +207,7 @@ export function SellerCouponDetailScreen({ navigation, route }: Props) {
         onClose={() => setMenuVisible(false)}
         onSelect={handleMenuSelect}
       />
+      {isSharing ? <ShareCouponSheet coupon={displayCoupon} onClose={() => setIsSharing(false)} /> : null}
     </>
   );
 }

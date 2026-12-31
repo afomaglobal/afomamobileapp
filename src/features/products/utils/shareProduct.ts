@@ -26,12 +26,12 @@ function promptStorefrontLinkShare(params: {
   title: string;
   url: string;
   copiedMessage: string;
-  isAffiliate?: boolean;
+  role?: string;
 }): void {
-  const { alertTitle, title, url, copiedMessage, isAffiliate } = params;
-  // Affiliates share their own short link, with one of their discounts if they like.
-  if (isAffiliate) {
-    openAffiliateShare({ heading: alertTitle, title, url });
+  const { alertTitle, title, url, copiedMessage, role } = params;
+  // Affiliates share their own short link, sellers the page; both with one of their discounts if they like.
+  if (role === 'affiliate' || role === 'seller') {
+    openAffiliateShare({ heading: alertTitle, title, url, ...(role === 'seller' ? { isSeller: true } : {}) });
     return;
   }
 
@@ -52,22 +52,23 @@ function promptStorefrontLinkShare(params: {
   ]);
 }
 
-export function promptProductShare(params: { title: string; url: string; isAffiliate?: boolean }): void {
+/** `role`: of who is signed in. */
+export function promptProductShare(params: { title: string; url: string; role?: string }): void {
   promptStorefrontLinkShare({
     alertTitle: 'Share product',
     title: params.title,
     url: params.url,
-    isAffiliate: params.isAffiliate,
+    role: params.role,
     copiedMessage: 'Product link copied to clipboard.',
   });
 }
 
-export function promptShopShare(params: { title: string; url: string; isAffiliate?: boolean }): void {
+export function promptShopShare(params: { title: string; url: string; role?: string }): void {
   promptStorefrontLinkShare({
     alertTitle: 'Share shop',
     title: params.title,
     url: params.url,
-    isAffiliate: params.isAffiliate,
+    role: params.role,
     copiedMessage: 'Shop link copied to clipboard.',
   });
 }

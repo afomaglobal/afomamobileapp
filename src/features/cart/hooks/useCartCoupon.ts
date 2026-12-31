@@ -5,8 +5,8 @@ import { applyCoupon } from '../../../services/api/couponsApi';
 import { ApiError, getErrorMessage } from '../../../services/api/errors';
 import type { CartMap } from '../../../services/types/cart';
 import { normalizeCouponCode, validateCouponCode } from '../../../utils/couponCodeRules';
-import { forgetLinkCoupon, loadAffiliate } from '../../affiliate/utils/affiliateLink';
-import { linkCouponAttempt } from '../utils/linkCoupon';
+import { forgetLinkCoupon, loadLinkCoupons } from '../../affiliate/utils/affiliateLink';
+import { nextLinkCoupon } from '../utils/linkCoupon';
 import { useAppliedCoupon } from './useAppliedCoupon';
 
 export function useCartCoupon(
@@ -76,8 +76,8 @@ export function useCartCoupon(
           setCouponError(getErrorMessage(err, 'Failed to apply promo code'));
         } else if (refusal) {
           setCouponError(`${trimmedCode}: ${getErrorMessage(err)}`);
-          // Below the coupon's minimum it may work after adding more; other refusals stay.
-          if (refusal.code !== 'COUPON_MINIMUM') await forgetLinkCoupon(trimmedCode);
+          // With more in the cart it may work after all; other refusals stay.
+          if (!['COUPON_MINIMUM', 'COUPON_NOT_APPLICABLE'].includes(String(refusal.code))) await forgetLinkCoupon(trimmedCode);
         }
       } finally {
         setIsApplying(false);
@@ -86,21 +86,22 @@ export function useCartCoupon(
     [cart, email, persistAppliedCoupon, userId],
   );
 
-  // The coupon in an affiliate's link is applied by itself, and tried again when the cart changes. Never over another one.
-  const tried = useRef('');
+  // The coupon in an affiliate's or seller's link is applied by itself, and tried again when the cart changes; when
+  // one is refused, the next. Never over another one.
+  const tried = useRef<string[]>([]);
   useFocusEffect(
     useCallback(() => {
       if (!isHydrated || appliedCoupon || isApplying || isPricingDelivery) return undefined;
       let current = true;
-      void loadAffiliate().then((affiliate) => {
-        const attempt = linkCouponAttempt(cart, affiliate?.coupon);
-        if (!current || !attempt || !affiliate?.coupon) return;
+      void loadLinkCoupons(cart).then((coupons) => {
+        if (!current || !coupons.length) return;
         if (!userId || !email) {
-          setCouponMessage(`${affiliate.coupon}: your discount is taken off at checkout.`);
-        } else if (tried.current !== attempt) {
-          tried.current = attempt;
-          void applyPromoCode(affiliate.coupon, true);
+          setCouponMessage(`${coupons[0]}: your discount is taken off at checkout.`);
+          return;
         }
+        const { coupon, attempts } = nextLinkCoupon(cart, coupons, tried.current);
+        tried.current = attempts;
+        if (coupon) void applyPromoCode(coupon, true);
       });
       return () => {
         current = false;

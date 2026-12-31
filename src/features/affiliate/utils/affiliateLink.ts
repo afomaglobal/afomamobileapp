@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { STORAGE_KEYS } from '../../../constants/storageKeys';
 import { apiClient } from '../../../services/api/client';
+import type { CartMap } from '../../../services/types/cart';
 import { getStorefrontBaseUrl } from '../../../utils/storefrontUrl';
 import { couponDiscountText, couponMinimumText } from '../../coupons/couponList';
 
@@ -10,6 +11,8 @@ import { couponDiscountText, couponMinimumText } from '../../coupons/couponList'
  * remembered for 30 days, the last link opened wins, and checkout and seller sign-up send the code.
  * One order per opening: after it, sales count again only when a link is opened again.
  * With &coupon=CODE the link also brings one of the affiliate's coupons, which the cart and checkout use by themselves.
+ * Sellers' links have only ?coupon=CODE, a coupon for their own shop, and nobody earns on them. It is kept apart, so
+ * it takes no sale away from an affiliate.
  */
 export interface Affiliate {
   code: string;
@@ -18,18 +21,20 @@ export interface Affiliate {
   coupon?: string;
 }
 
-/** What an affiliate's coupon gives. */
+/** What the coupon in a link gives. */
 export interface LinkOffer {
   code: string;
   couponType: string;
   discountAmount: number;
   currency: string;
   minimumCartAmount: number;
+  /** A seller's coupon: the shop it works in. */
+  shop?: { _id: string; name: string };
 }
 
-/** "5% off, from NGN 10,000" */
+/** "5% off, from NGN 10,000"; a seller's: "5% off at Ada Crafts, from NGN 10,000" */
 export const offerText = (offer: LinkOffer): string =>
-  `${couponDiscountText(offer)}${Number(offer.minimumCartAmount) ? `, ${couponMinimumText(offer)}` : ''}`;
+  `${couponDiscountText(offer)}${offer.shop ? ` at ${offer.shop.name}` : ''}${Number(offer.minimumCartAmount) ? `, ${couponMinimumText(offer)}` : ''}`;
 
 const DAYS_30 = 30 * 24 * 60 * 60 * 1000;
 /** Other things use ?ref= too, so only what looks like a code. */
@@ -84,13 +89,48 @@ const save = (affiliate: SavedAffiliate) =>
  */
 export async function rememberAffiliateFromUrl(url: string | null | undefined): Promise<LinkOffer | null> {
   const code = affiliateCodeInUrl(url);
-  if (!code) return null;
+  if (!code) return rememberShopCoupon(couponInUrl(url));
   const [{ affiliate, unknown }, offer, before] = await Promise.all([lookUpAffiliate(code), lookUpCoupon(couponInUrl(url)), loadAffiliate()]);
   if (unknown) return null;
   // Another link of the same affiliate, without a coupon, doesn't take the discount away.
   const coupon = offer?.code ?? (before?.code === code ? before.coupon : undefined);
   await save({ ...(affiliate ?? { code }), coupon, until: Date.now() + DAYS_30 });
   return offer;
+}
+
+/** What is kept of a seller's link; `shop`: its _id. */
+interface ShopCoupon {
+  coupon: string;
+  shop: string;
+  until: number;
+}
+
+async function loadShopCoupon(): Promise<ShopCoupon | null> {
+  try {
+    const kept = JSON.parse((await AsyncStorage.getItem(STORAGE_KEYS.shopCouponLink)) ?? 'null') as ShopCoupon | null;
+    return kept?.coupon && kept.shop && kept.until > Date.now() ? kept : null;
+  } catch {
+    return null;
+  }
+}
+
+/** A seller's link was opened. An affiliate's coupon needs their ?ref=. */
+async function rememberShopCoupon(coupon: string | null): Promise<LinkOffer | null> {
+  const offer = await lookUpCoupon(coupon);
+  if (!offer?.shop) return null;
+  const kept: ShopCoupon = { coupon: offer.code, shop: offer.shop._id, until: Date.now() + DAYS_30 };
+  await AsyncStorage.setItem(STORAGE_KEYS.shopCouponLink, JSON.stringify(kept)).catch(() => undefined);
+  return offer;
+}
+
+/** The coupons of opened links to try on this cart, the last opened first. A seller's only with an item of theirs. */
+export async function loadLinkCoupons(cart: CartMap): Promise<string[]> {
+  const [shop, affiliate] = await Promise.all([loadShopCoupon(), loadSaved()]);
+  const inCart = shop && Object.values(cart).some((line) => String(line.productData?.seller?._id) === shop.shop);
+  return [inCart ? shop : null, affiliate?.used ? null : affiliate]
+    .flatMap((link) => (link?.coupon ? [{ coupon: link.coupon, until: link.until }] : []))
+    .sort((a, b) => b.until - a.until)
+    .map((link) => link.coupon);
 }
 
 /** The affiliate whose link was opened last, in the last 30 days; null once an order was placed. */
@@ -122,6 +162,9 @@ async function loadSaved(): Promise<(SavedAffiliate) | null> {
 
 /** The buyer removed this coupon, or it was refused for good: stop trying it. The affiliate stays. */
 export async function forgetLinkCoupon(coupon: string | undefined): Promise<void> {
+  if (coupon && (await loadShopCoupon())?.coupon === coupon) {
+    await AsyncStorage.removeItem(STORAGE_KEYS.shopCouponLink).catch(() => undefined);
+  }
   const saved = await loadSaved();
   if (saved?.coupon && saved.coupon === coupon) await save({ ...saved, coupon: undefined });
 }
@@ -137,6 +180,13 @@ export function affiliateUrl(address: string, code: string, coupon?: string): st
   const [, path = '', query = '', hash = ''] = /^https?:\/\/[^/?#]+([^?#]*)(?:\?([^#]*))?(#.*)?$/i.exec(full) ?? [];
   const kept = query.split('&').filter((part) => part && !/^(ref|coupon)=/.test(part));
   return `${site}${path || '/'}?${[...kept, `ref=${code}`, ...(coupon ? [`coupon=${coupon}`] : [])].join('&')}${hash}`;
+}
+
+/** A seller's link: this AFOMA page (its address or path) with their coupon on it, and nobody's code. */
+export function shopCouponUrl(address: string, coupon: string): string {
+  const [page, query = ''] = (address.startsWith('/') ? `${getStorefrontBaseUrl()}${address}` : address).split('#')[0].split('?');
+  const kept = query.split('&').filter((part) => part && !/^(ref|coupon)=/.test(part));
+  return `${page}?${[...kept, `coupon=${coupon}`].join('&')}`;
 }
 
 const SHORT_LINK = /^https?:\/\/(?:www\.)?([^/?#]+)\/s\/([2-9a-z]{7})(?:\/([a-z0-9-]{3,32}))?\/?(?:[?#].*)?$/i;

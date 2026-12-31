@@ -403,7 +403,7 @@ export function ProductDetailScreen({ route, navigation }: Props) {
     promptProductShare({
       title: getProductDisplayName(product),
       url: shareUrl,
-      isAffiliate: user?.userRole === 'affiliate',
+      role: user?.userRole,
     });
   }, [product, user?.userRole]);
 

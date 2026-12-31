@@ -8,7 +8,7 @@ async function openedLink(url: string | null): Promise<void> {
   if (offer) Alert.alert(`You get ${offerText(offer)}`, 'We take it off in your cart.');
 }
 
-/** Notices affiliate links that open the app, or arrive while it is open. */
+/** Notices affiliates' and sellers' links that open the app, or arrive while it is open. */
 export function useAffiliateLinks(): void {
   useEffect(() => {
     void Linking.getInitialURL().then(openedLink);

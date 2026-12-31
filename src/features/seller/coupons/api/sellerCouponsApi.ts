@@ -1,4 +1,5 @@
 import { apiDelete, apiGet, apiPost, apiPut } from '../../../../services/api/request';
+import type { LinkOffer } from '../../../affiliate/utils/affiliateLink';
 import type { CouponListPage, CouponListQuery } from '../../../coupons/couponList';
 import type {
   GetSellerCouponsParams,
@@ -15,6 +16,24 @@ export async function getSellerCouponsPage(
     { params },
     'Failed to load coupons',
   );
+}
+
+/** A page a coupon link can open: `path` on the website. */
+export interface CouponLinkPage {
+  name: string;
+  path: string;
+}
+
+/** The seller's coupons they can add to this address; none when the page isn't their shop or product. */
+export async function getShopLinkCoupons(address: string): Promise<LinkOffer[]> {
+  const path = address.replace(/^https?:\/\/[^/?#]+/i, '').split(/[?#]/)[0] || '/';
+  const { coupons } = await apiGet<{ coupons?: LinkOffer[] }>('/coupon/links', { params: { path } }, 'Could not load your coupons.');
+  return coupons ?? [];
+}
+
+/** The seller's shop and products (at most 20, by name with `search`) that shoppers can open. */
+export function getCouponLinkPages(search: string): Promise<{ shop: CouponLinkPage | null; products: CouponLinkPage[] }> {
+  return apiGet('/coupon/links/pages', { params: { search } }, 'Could not load your products.');
 }
 
 const DEFAULT_PAGE_SIZE = 10;

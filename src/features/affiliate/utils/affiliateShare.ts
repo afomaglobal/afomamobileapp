@@ -1,8 +1,10 @@
-/** What an affiliate is about to share; `heading` is the sheet's title. */
+/** What an affiliate or seller is about to share; `heading` is the sheet's title. */
 export interface AffiliateShare {
   heading: string;
   title: string;
   url: string;
+  /** A seller: the page's own address, with one of their coupons when the page is theirs. */
+  isSeller?: boolean;
 }
 
 let show: ((share: AffiliateShare) => void) | null = null;

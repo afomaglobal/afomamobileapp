@@ -190,7 +190,8 @@ export function createEmptySellerCouponFormValues(): SellerCouponFormValues {
     minimumCartAmount: '',
     expirationDate: '',
     usageLimitPerCoupon: '',
-    usageLimitPerCustomer: '',
+    // A shared code spreads: once each, unless the seller chooses more.
+    usageLimitPerCustomer: '1',
   };
 }
 

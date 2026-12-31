@@ -6,7 +6,7 @@ import {
   type CheckoutQuoteResult,
 } from '../../../services/api/checkoutQuoteApi';
 import type { CartMap } from '../../../services/types/cart';
-import { loadAffiliate, type Affiliate } from '../../affiliate/utils/affiliateLink';
+import { loadAffiliate, loadLinkCoupons, type Affiliate } from '../../affiliate/utils/affiliateLink';
 import { serviceAddOnIds } from '../../services/utils/serviceCartLine';
 import { isCartLineShippable } from '../utils/buildCheckoutOrderPayload';
 import type { ShippingAddress } from '../types/shippingAddress';
@@ -73,16 +73,18 @@ export function buildCheckoutQuoteRequest(
 }
 
 /**
- * Without a coupon of the buyer's own, the one in the affiliate's link is used: guests and "book now" come here
+ * Without a coupon of the buyer's own, the ones of opened links are tried in turn: guests and "book now" come here
  * without the cart applying it. They didn't type it, so when it is refused (also when the cart did apply it, and got
  * smaller since) the order goes on without it.
  */
-export async function quoteWithLinkCoupon(request: CheckoutQuoteRequest, linkCoupon?: string): Promise<CheckoutQuoteResult> {
-  if (!linkCoupon || (request.couponCode && request.couponCode !== linkCoupon)) return requestCheckoutQuote(request);
-  const result = await requestCheckoutQuote({ ...request, couponCode: linkCoupon });
-  return result.status === 'error' && result.code?.startsWith('COUPON_')
-    ? requestCheckoutQuote({ ...request, couponCode: undefined })
-    : result;
+export async function quoteWithLinkCoupon(request: CheckoutQuoteRequest, linkCoupons: string[]): Promise<CheckoutQuoteResult> {
+  const own = request.couponCode;
+  if (own && !linkCoupons.includes(own)) return requestCheckoutQuote(request);
+  for (const couponCode of [...new Set(own ? [own, ...linkCoupons] : linkCoupons)]) {
+    const result = await requestCheckoutQuote({ ...request, couponCode });
+    if (result.status !== 'error' || !result.code?.startsWith('COUPON_')) return result;
+  }
+  return requestCheckoutQuote({ ...request, couponCode: undefined });
 }
 
 /** Prices the cart on the server whenever the cart, shipping, coupon or currency changes. */
@@ -123,9 +125,11 @@ export function useCheckoutQuote(params: {
     if (!enabled || affiliate === undefined || !request.lines.length) return undefined;
     let cancelled = false;
     setState((prev) => (prev.status === 'ready' ? prev : { status: 'loading' }));
-    void quoteWithLinkCoupon(request, affiliate?.coupon).then((result) => {
-      if (!cancelled) setState(result);
-    });
+    void loadLinkCoupons(cart)
+      .then((coupons) => quoteWithLinkCoupon(request, coupons))
+      .then((result) => {
+        if (!cancelled) setState(result);
+      });
     return () => {
       cancelled = true;
     };
