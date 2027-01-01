@@ -34,6 +34,20 @@ export function payoutAccountText({ account, automatic }: Pick<PayoutAccountOver
     : 'Automatic payouts are not available in your country yet, so AFOMA pays you by hand. If you have a bank or mobile money account in one of our payout countries, you can add it here.';
 }
 
+/** What an admin is told about a seller's payout account. */
+export function sellerPayoutText(account: PayoutAccount | null): string {
+  if (!account) {
+    return 'Only the seller can add it. They sign in, open their account, then Payouts, choose their bank and enter the number. If you pay them before that, we email them a link to set it up.';
+  }
+  if (account.holdUntil) {
+    return `The seller changed this account lately. Payouts start again on ${dayAndTime(account.holdUntil)}.`;
+  }
+  if (account.failed) {
+    return 'The last transfer to this account failed. Ask the seller to check it in their account, under Payouts.';
+  }
+  return 'Payouts go to this account. Only the seller can change it.';
+}
+
 /** Said after saving. The server holds payouts for 48 hours after a change (HOLD_MS in its utils/payoutAccount.js). */
 export function payoutSavedText(account?: Pick<PayoutAccount, 'holdUntil'> | null): string {
   return account?.holdUntil

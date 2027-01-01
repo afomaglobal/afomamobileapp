@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import type { PayoutAccount, PayoutPlan } from '../types/payoutAccount';
-import { accountLine, collectTotal, findSavedBank, payoutAccountText, payoutPlanText, payoutSavedText } from './payoutAccount';
+import { accountLine, collectTotal, findSavedBank, payoutAccountText, payoutPlanText, payoutSavedText, sellerPayoutText } from './payoutAccount';
 
 const account: PayoutAccount = {
   type: 'bank_account',
@@ -34,6 +34,13 @@ test('the card explains each state of the account', () => {
     payoutAccountText({ account: { ...account, holdUntil: '2026-12-25T10:00:00Z' }, automatic: true }),
     /start again on December 25/,
   );
+});
+
+test('an admin is told how a seller is paid', () => {
+  assert.match(sellerPayoutText(null), /Only the seller can add it/);
+  assert.match(sellerPayoutText(account), /Only the seller can change it/);
+  assert.match(sellerPayoutText({ ...account, failed: true }), /transfer to this account failed/);
+  assert.match(sellerPayoutText({ ...account, holdUntil: '2026-12-25T10:00:00Z' }), /start again on December 25/);
 });
 
 test('after saving, a change on hold says payouts pause for 48 hours', () => {

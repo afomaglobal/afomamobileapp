@@ -1,5 +1,6 @@
 import { apiGet, apiPost, apiPut } from '../../../services/api/request';
 import type {
+  PayoutAccount,
   PayoutAccountDetails,
   PayoutAccountOverview,
   PayoutMethodType,
@@ -12,6 +13,11 @@ const FALLBACK = 'Something went wrong. Please try again in a few minutes.';
 
 export function getPayoutAccount(): Promise<PayoutAccountOverview> {
   return apiGet<PayoutAccountOverview>('/payout-account', undefined, FALLBACK);
+}
+
+/** For admins: how a seller is paid. */
+export function getSellerPayout(sellerId: string): Promise<{ automatic: boolean; account: PayoutAccount | null }> {
+  return apiGet(`/payout-account/seller/${sellerId}`, undefined, FALLBACK);
 }
 
 export async function getPayoutProviders(currency: string, type: PayoutMethodType): Promise<PayoutProvider[]> {

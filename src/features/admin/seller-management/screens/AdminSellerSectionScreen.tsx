@@ -21,6 +21,7 @@ import { AdminProductDetailCardShell } from '../../product-management/components
 import type { AdminStackParamList } from '../../navigation/adminTypes';
 import { useRequireAdmin } from '../../hooks/useRequireAdmin';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
+import { AdminSellerPayout } from '../components/AdminSellerPayout';
 import { AdminSellerSectionReadOnly } from '../components/AdminSellerSectionReadOnly';
 import { useAdminSellerDetail } from '../hooks/useAdminSellerDetail';
 import { getAdminSellerDisplayName } from '../utils/adminSellerDisplay';
@@ -131,7 +132,13 @@ export function AdminSellerSectionScreen({ navigation, route }: Props) {
               icon={SECTION_ICONS[sectionId]}
               iconVariant="solid"
             >
-              <AdminSellerSectionReadOnly sectionId={sectionId} seller={displaySeller} />
+              {sectionId === 'payment-information' ? (
+                <AdminSellerPayout sellerId={sellerId} seller={displaySeller}>
+                  <AdminSellerSectionReadOnly sectionId={sectionId} seller={displaySeller} />
+                </AdminSellerPayout>
+              ) : (
+                <AdminSellerSectionReadOnly sectionId={sectionId} seller={displaySeller} />
+              )}
             </AdminProductDetailCardShell>
 
             {error ? (

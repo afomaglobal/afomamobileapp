@@ -16,6 +16,7 @@ import { useRequireAdmin } from '../../hooks/useRequireAdmin';
 import { useSellerSetupImageUpload } from '../../../seller/hooks/useSellerSetupImageUpload';
 import { authReturnTo } from '../../../auth/utils/authNavigation';
 import { AdminSellerSectionEditForm, type AdminSellerSectionEditFormProps } from '../components/AdminSellerSectionEditForm';
+import { AdminSellerPayout } from '../components/AdminSellerPayout';
 import { useAdminSellerDetail } from '../hooks/useAdminSellerDetail';
 import { useAdminSellerSectionSave } from '../hooks/useAdminSellerSectionSave';
 import { getAdminSellerSectionTitle } from '../utils/adminSellerSectionForms';
@@ -96,9 +97,8 @@ export function AdminSellerSectionEditScreen({ navigation, route }: Props) {
     onPickImage: pickAndUpload,
   } as AdminSellerSectionEditFormProps;
 
-  return (
+  const form = (
     <>
-    <KeyboardAwareFormScreen contentContainerStyle={styles.content}>
       <AppCard>
         <AdminSellerSectionEditForm {...sectionFormProps} />
       </AppCard>
@@ -113,6 +113,17 @@ export function AdminSellerSectionEditScreen({ navigation, route }: Props) {
         loading={isSaving}
         disabled={!isDirty || isSaving || isUploading}
       />
+    </>
+  );
+
+  return (
+    <>
+    <KeyboardAwareFormScreen contentContainerStyle={styles.content}>
+      {sectionId === 'payment-information' ? (
+        <AdminSellerPayout sellerId={sellerId} seller={displaySeller}>{form}</AdminSellerPayout>
+      ) : (
+        form
+      )}
     </KeyboardAwareFormScreen>
 
     <ImageUploadSourceSheet {...imageUploadSheetProps} />
