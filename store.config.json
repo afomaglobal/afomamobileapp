@@ -3,35 +3,31 @@
   "apple": {
     "version": "1.0.0",
     "copyright": "2026 AFOMA Marketplace",
-    "categories": [
-      "SHOPPING",
-      "LIFESTYLE"
-    ],
-    "advisory": {
-      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
-      "contests": "NONE",
-      "gamblingSimulated": "NONE",
-      "horrorOrFearThemes": "NONE",
-      "matureOrSuggestiveThemes": "NONE",
-      "medicalOrTreatmentInformation": "NONE",
-      "profanityOrCrudeHumor": "NONE",
-      "sexualContentGraphicAndNudity": "NONE",
-      "sexualContentOrNudity": "NONE",
-      "violenceCartoonOrFantasy": "NONE",
-      "violenceRealistic": "NONE",
-      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
-      "gambling": false,
-      "unrestrictedWebAccess": true,
-      "kidsAgeBand": null,
-      "ageRatingOverride": "NONE",
-      "koreaAgeRatingOverride": "NONE"
+    "release": {
+      "automaticRelease": true
     },
     "info": {
+      "en-GB": {
+        "description": "Discover products and services.\nBrowse seller stores and listings.\nShop through the marketplace.\nCreate a seller account and manage listings.\nManage orders and purchases.\n",
+        "keywords": [
+          "marketplace",
+          "shopping",
+          "online shopping",
+          "sellers",
+          "products",
+          "services",
+          "buy",
+          "sell"
+        ],
+        "marketingUrl": "https://afomamarketplace.com",
+        "promoText": "Discover amazing products and services. Shop from sellers and grow your business with AFOMA.",
+        "supportUrl": "https://afomamarketplace.com",
+        "title": "AFOMA",
+        "subtitle": "Discover, Shop & Sell",
+        "privacyPolicyUrl": "https://afomamarketplace.com/privacy-policy"
+      },
       "en-US": {
-        "title": "AFOMA Marketplace",
-        "subtitle": "Handmade & ethical shopping",
-        "promoText": "Shop handmade goods from artisans worldwide. Browse, checkout securely, track orders, and manage your account from your phone.",
-        "description": "AFOMA Marketplace connects you with independent makers and ethical brands—especially artisans in emerging markets. Discover authentic handmade products, support creative entrepreneurs, and shop with confidence.\n\nSHOP\n• Home, categories, and search\n• Product and service listings with photos, variations, and reviews\n• Seller shops and featured collections\n\nCHECKOUT & ORDERS\n• Cart, shipping quotes, and promo codes\n• Secure payments (card, PayPal, and regional options where enabled)\n• Order history and delivery details\n\nYOUR ACCOUNT\n• Email sign-in with one-time passcode verification\n• Saved addresses, notifications, and referral earnings\n• Buyer–seller messages with report and block tools\n• Delete your account in-app (Account → Account details)\n\nFOR SELLERS\n• Seller dashboard, listings, orders, shipping, coupons, and earnings\n• Create and manage products and services (including photo uploads)\n\nPrivacy policy: https://afomamarketplace.com/privacy-policy\nTerms: https://afomamarketplace.com/terms-conditions\nSupport: contact@afoma.io",
+        "description": "AFOMA Marketplace connects you with independent makers and ethical brands—especially artisans in emerging markets. Discover authentic handmade products, support creative entrepreneurs, and shop with confidence.\n\nSHOP\n• Home, categories, and search\n• Product and service listings with photos, variations, and reviews\n• Seller shops and featured collections\n\nCHECKOUT & ORDERS\n• Cart, shipping quotes, and promo codes\n• Secure payments (card, PayPal, and regional options where enabled)\n• Order history and delivery details\n\nYOUR ACCOUNT\n• Email sign-in with one-time passcode verification\n• Saved addresses and notifications\n• Buyer–seller messages with report and block tools\n• Delete your account in-app (Account tab → menu → Delete Account)\n\nFOR SELLERS\n• Seller dashboard, listings, orders, shipping, coupons, and earnings\n• Create and manage products and services (including photo uploads)\n\nPrivacy policy: https://afomamarketplace.com/privacy-policy\nTerms: https://afomamarketplace.com/terms-conditions\nSupport: contact@afoma.io",
         "keywords": [
           "handmade",
           "marketplace",
@@ -44,15 +40,47 @@
           "fair trade",
           "unique"
         ],
-        "releaseNotes": "Welcome to AFOMA Marketplace on mobile—browse, checkout, and manage your account with the same trusted marketplace experience as the web.",
         "marketingUrl": "https://afomamarketplace.com/",
+        "promoText": "Shop handmade goods from artisans worldwide. Browse, checkout securely, track orders, and manage your account from your phone.",
         "supportUrl": "https://afomamarketplace.com/",
+        "title": "AFOMA Marketplace",
+        "subtitle": "Handmade & ethical shopping",
         "privacyPolicyUrl": "https://afomamarketplace.com/privacy-policy",
         "privacyChoicesUrl": "https://afomamarketplace.com/privacy-policy#account-deletion"
       }
     },
-    "release": {
-      "automaticRelease": true
+    "categories": [
+      "SHOPPING",
+      "LIFESTYLE"
+    ],
+    "advisory": {
+      "ageRatingOverride": "NONE",
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "contests": "NONE",
+      "gambling": false,
+      "gamblingSimulated": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "kidsAgeBand": null,
+      "koreaAgeRatingOverride": "NONE",
+      "lootBox": false,
+      "matureOrSuggestiveThemes": "NONE",
+      "medicalOrTreatmentInformation": "NONE",
+      "profanityOrCrudeHumor": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "unrestrictedWebAccess": true,
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealistic": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "advertising": false,
+      "ageAssurance": false,
+      "ageRatingOverrideV2": "NONE",
+      "developerAgeRatingInfoUrl": null,
+      "gunsOrOtherWeapons": "NONE",
+      "healthOrWellnessTopics": false,
+      "messagingAndChat": false,
+      "parentalControls": false,
+      "userGeneratedContent": false
     },
     "review": {
       "firstName": "AFOMA",
@@ -60,7 +88,7 @@
       "email": "contact@afoma.io",
       "phone": "+13652936113",
       "demoRequired": true,
-      "notes": "AFOMA Marketplace — App Review notes\nSupport during review: +13652936113 / contact@afoma.io\n\n1. SCREEN RECORDING\n{{VIDEO_URL}} — recorded on a physical iPhone with the latest iOS, starting from app launch: registration, sign-in, browsing, cart and checkout, orders, messaging with Report/Block, reporting a listing/review, seller tools, and in-app account deletion.\n\n2. PURPOSE & AUDIENCE\nAFOMA is a marketplace where independent makers and small businesses (mainly in Nigeria) sell handmade goods, local foods, beauty products and in-person beauty/wellness services to adult shoppers. It gives small sellers a storefront, orders and payouts without their own website, and gives buyers one place to discover and safely pay for these goods and services.\n\n3. ACCESS & MAIN FEATURES\nSign-in is email + 6-digit one-time code (no password). Review accounts use a fixed code (no email needed). Same code for all:\n• Buyer: {{BUYER_EMAIL}}\n• Seller (active onboarding): {{SELLER_EMAIL}}\n• Seller (expired onboarding / paused store): {{SELLER_EXPIRED_EMAIL}}\n• Code: {{CODE}}\nAccount → Log in → email → code.\nBuyer: Home/Categories → product → Add to cart → Cart → Checkout → Payment screen → Account → My Orders.\nPayments in this build are live: go to the payment screen; completing payment is optional.{{COUPON_NOTE}}\nMessages: Account → Messages → thread header: flag = Report user, ban icon = Block user.\nReport content: product page → “Report this listing”; under a review → “Report”.\nSeller (active): Account → Seller → Dashboard, Listing Management, Orders, Earnings, Seller plan status (read-only).\nSeller (expired onboarding): sign in as {{SELLER_EXPIRED_EMAIL}} → Dashboard shows “Selling is paused”; Seller plan status shows paused state — no prices, purchase buttons, or links.\nSELLER ONBOARDING AFTER EXPIRY (Guideline 2.1b): There is no In-App Purchase for seller plans. The onboarding period is an AFOMA seller business period (listing limits), not an App Store subscription. When it ends without a paid plan on our website, selling is paused (listings hidden); orders, messages and earnings remain. Plan payment is only on afomamarketplace.com (Stripe/Korapay). The iOS app shows status only (“Plan changes aren't available in the app”). No StoreKit products are configured.\nDelete account: Account → Account details → Delete account (use a new test account, not the review accounts).\nBuyer checkout is for physical goods and in-person services from third-party sellers only.\n\n4. EXTERNAL SERVICES\nStripe (cards, Apple Pay), PayPal and Korapay (payments); Mailjet (email); Expo push with APNs/Firebase (notifications); our own Node.js API and Socket.IO (chat); Sentry (crash reports); Anthropic Claude API (optional AI help drafting seller listing text, reviewed by the seller before publishing).\n\n5. REGIONAL DIFFERENCES\nFeatures are the same in all regions. Prices are shown in the user's local currency. Users paying in African currencies (NGN, GHS, KES, ZAR, etc.) check out with Korapay instead of Stripe. Selling is currently open to Nigeria-based sellers.\n\n6. REGULATED / THIRD-PARTY MATERIAL\nNot a regulated-industry app. Sellers are independent third parties bound by our Terms (https://afomamarketplace.com/terms-conditions). Payments are processed by licensed providers; AFOMA does not store card data. Listings are moderated and can be reported.\n\n7. PRIVACY / ATT (5.1.2)\nThe app does not track users for advertising and does not use App Tracking Transparency (no ad SDKs or cross-app tracking). Purchase and order history are used only for app functionality (orders, delivery, support, seller payouts), not for tracking. App Privacy in App Store Connect is set so Purchase History is not used for tracking and “Data used for tracking” is No. Sentry is crash diagnostics only."
+      "notes": "AFOMA Marketplace — App Review notes (version 1.0.0, build 11)\nSupport during review: +13652936113 / contact@afoma.io\n\n1. SCREEN RECORDING\n{{VIDEO_URL}} — recorded on a physical iPhone from app launch: sign-in, browsing, cart, checkout with Apple Pay, orders, messaging with Report/Block, reporting a listing/review, seller tools and in-app account deletion.\n\n2. PURPOSE & AUDIENCE\nAFOMA is a marketplace where independent makers and small businesses (mainly in Nigeria) sell handmade goods, local foods, beauty products and in-person beauty/wellness services to adult shoppers. Sellers get a storefront, orders and payouts; buyers get one place to discover and safely pay for these goods and services.\n\n3. ACCESS & MAIN FEATURES\nSign-in is email + 6-digit one-time code (no password). Review accounts use a fixed code, entered in the Password field; no email is sent. Same code for all:\n• Buyer: {{BUYER_EMAIL}}\n• Seller (active): {{SELLER_EMAIL}}\n• Seller (trial ended, selling paused): {{SELLER_EXPIRED_EMAIL}}\n• Affiliate: affiliateappreview@afoma.io\n• Code: {{CODE}}\nAccount → Log In → email → code.\nBuyer: Home/Categories → product → Add to Cart → Cart → Checkout → payment → Account → My Orders.\nApple Pay: processed by Stripe in live mode (merchant ID merchant.com.afoma). It shows when a card is set up in Wallet. Card and PayPal are also available.{{COUPON_NOTE}}\nMessages: Account → Messages → thread header: flag = Report user, ban icon = Block user.\nReport content: product page → \"Report this listing\"; under a review → \"Report\".\nSeller (active): Account → Seller → Dashboard, Listings, Orders, Earnings.\nAffiliate: Account → Affiliate → links, coupons and earnings.\nDelete account: Account tab → menu → Delete Account, below Log Out (please use a new account, not the review accounts).\n\n4. AFTER A SELLER'S TRIAL ENDS (2.1b)\nThere is no in-app purchase or subscription in the app. When a seller's trial ends, the shop's listings are paused; the seller can still manage orders, messages and earnings. The app shows the status only, with no prices, purchase buttons or links. No StoreKit products are configured.\nBuyer checkout is for physical goods and in-person services from third-party sellers only.\n\n5. EXTERNAL SERVICES\nStripe (cards, Apple Pay), PayPal and Korapay (payments); Mailjet (email); Expo push with APNs/Firebase (notifications); our own Node.js API and Socket.IO (chat); Sentry (crash reports); Anthropic Claude API (optional help drafting seller listing text, reviewed by the seller before publishing).\n\n6. REGIONAL DIFFERENCES\nFeatures are the same in all regions. Prices show in the user's local currency. Buyers paying in Nigerian naira check out with Korapay. Selling is open to Nigeria-based sellers.\n\n7. REGULATED / THIRD-PARTY MATERIAL\nNot a regulated-industry app. Sellers are independent third parties bound by our Terms. Payments are processed by licensed providers; AFOMA does not store card data. Listings are moderated and can be reported.\n\n8. PRIVACY / TRACKING (5.1.2)\nThe app does not track users and does not use App Tracking Transparency (no ad SDKs, no cross-app tracking). Purchase history is used only for app functionality (orders, delivery, support, payouts). App Privacy shows no data used for tracking. Sentry is crash diagnostics only."
     }
   }
 }
