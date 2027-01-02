@@ -17,6 +17,13 @@ test('live Android submits go to the Production track', () => {
   assert.equal(eas.submit.test.android.applicationId, TEST_APP_ID);
 });
 
+test('iOS store builds use the Xcode image for this Expo SDK', () => {
+  // Xcode 27 ("latest") apps must use scene start-up on iOS 27; Expo 54 doesn't, so they crash on launch.
+  for (const profile of ['test', 'production']) {
+    assert.equal(eas.build[profile].ios?.image, 'sdk-54', profile);
+  }
+});
+
 test('a live build with the test variant is refused', () => {
   const broken = copy();
   broken.build.production.env.APP_VARIANT = 'test';

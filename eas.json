@@ -33,7 +33,7 @@
       "environment": "preview",
       "channel": "test",
       "ios": {
-        "image": "latest"
+        "image": "sdk-54"
       },
       "android": {
         "buildType": "app-bundle"
@@ -49,7 +49,7 @@
       "environment": "production",
       "channel": "production",
       "ios": {
-        "image": "latest"
+        "image": "sdk-54"
       },
       "android": {
         "buildType": "app-bundle"
